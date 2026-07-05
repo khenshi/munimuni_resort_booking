@@ -24,8 +24,8 @@ export default function PackageOfferCard({
         <div className="offerCardDetails">
           {isUnavailable ? <p className="offerUnavailableBadge">Unavailable on selected date</p> : null}
           <h4>{title}</h4>
-          <p className="offerPrice">{offer.priceLabel}</p>
-          {offer.paxLabel ? <p className="paxInfo">{offer.paxLabel}</p> : null}
+          <p className="offerPrice">{"PHP " + offer.basePrice}</p>
+          <p className="paxInfo">good for {offer.maxGuests} pax</p>
           <p>{offer.description}</p>
           <div className="offerCardActions">
             {to ? (

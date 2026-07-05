@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useGroupedPackages } from '../../../../../hooks/useGroupedPackages';
+import { usePackages } from '../../../../../hooks/usePackages'
 import { addOns, cottages, dayTourOffers, overnightOffers } from '../../../../../data/packages'
 import { addDaysToISODate, getStayNightsByTab, getTodayISODate, isItemAvailableForDate } from '../../utils/availability-utils'
 import BookingGuardPopup from '../../feedback/BookingGuardPopup'
@@ -21,6 +23,9 @@ import {
 } from '../../utils/offers-logic'
 
 export default function PackagesOffersSection({ activeTab }) {
+
+  const { dayTours, overnight, isLoading, error } = useGroupedPackages();
+
   const { activeFilters, updateActiveFilters, clearAllFilters } = usePackagesOfferFilters(activeTab)
   const [popupState, setPopupState] = useState({
     isOpen: false,
@@ -45,7 +50,7 @@ export default function PackagesOffersSection({ activeTab }) {
     buildBookingTo(offerType, offerId, checkInDate, checkOutDate, prefillGuestCount)
 
   const sortedOvernightOffers = markAndOrderByAvailability(
-    sortItems(filterByPax(overnightOffers, paxValue, getPaxMax), sortBy, (item) => item.title, (item) => item.price),
+    sortItems(filterByPax(overnight, paxValue, getPaxMax), sortBy, (item) => item.title, (item) => item.price),
     checkInDate,
     requiresStayDates,
     isItemAvailableForDate,
