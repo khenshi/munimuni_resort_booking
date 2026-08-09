@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { addDaysToISODate, getStayNightsByTab, getTodayISODate, isItemAvailableForDate } from '../packages-list-page/utils/availability-utils'
+import { addDaysToISODate, getStayNightsByTab, getTodayISODate, isItemAvailableForDate } from '../../../features/offers/utils/availability'
 
 export default function PackageOfferDateEditor({
   offerType,
@@ -70,38 +70,38 @@ export default function PackageOfferDateEditor({
   }
 
   return (
-    <section className="offerDetailsBookingPanel" aria-labelledby="offer-booking-panel-heading">
-      <div className="offerDetailsBookingPanelHeader">
-        <p className="packagesSectionKicker">Book This Offer</p>
-        <h3 id="offer-booking-panel-heading">Choose your dates</h3>
-        <p className="offerDetailsBookingPanelCopy">
+    <section className="mt-[18px] flex flex-col gap-3.5 rounded-2xl border border-cyan/25 bg-white p-[18px] shadow-[0_10px_24px_rgba(22,32,51,.08)]" aria-labelledby="offer-booking-panel-heading">
+      <div className="flex flex-col gap-1.5">
+        <p className="font-body text-xs tracking-[.2em] text-ink/60 uppercase">Book This Offer</p>
+        <h3 className="text-xl text-ink" id="offer-booking-panel-heading">Choose your dates</h3>
+        <p className="text-sm leading-[1.5] text-ink/70">
           Adjust the stay dates below, then continue straight to booking without returning to the offers list.
         </p>
       </div>
 
-      <div className="offerDetailsBookingFields">
-        <div className="offerDetailsBookingField">
-          <label htmlFor="offer-details-checkin" className="offersSortLabel">
+      <div className="grid grid-cols-2 gap-x-[18px] gap-y-3 max-[860px]:grid-cols-1">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="offer-details-checkin" className="text-[13px] font-semibold text-ink/80">
             Check-in
           </label>
           <input
             id="offer-details-checkin"
             type="date"
             min={minCheckInDate}
-            className="offersRangeInput offersDateInput offerDetailsDateInput"
+            className="w-4/5 rounded-[10px] border border-cyan/35 bg-white px-2.5 py-2 font-body text-[13px] text-ink focus-visible:border-cyan/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/20 max-[860px]:w-[95%]"
             value={checkInDate}
             onChange={(event) => setCheckInDate(event.target.value)}
           />
         </div>
 
-        <div className="offerDetailsBookingField">
-          <label htmlFor="offer-details-checkout" className="offersSortLabel">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="offer-details-checkout" className="text-[13px] font-semibold text-ink/80">
             Check-out
           </label>
           <input
             id="offer-details-checkout"
             type="date"
-            className="offersRangeInput offersDateInput offerDetailsDateInput"
+            className="w-4/5 rounded-[10px] border border-cyan/35 bg-white px-2.5 py-2 font-body text-[13px] text-ink focus-visible:border-cyan/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/20 max-[860px]:w-[95%]"
             value={checkOutDate}
             readOnly
             aria-readonly="true"
@@ -109,14 +109,14 @@ export default function PackageOfferDateEditor({
         </div>
       </div>
 
-      <p className={`offerDetailsBookingNotice ${isUnavailableForSelectedDate ? 'isWarning' : ''}`} role="status" aria-live="polite">
+      <p className={`text-[13px] leading-[1.5] ${isUnavailableForSelectedDate ? 'text-[rgba(154,68,0,.92)]' : 'text-ink/70'}`} role="status" aria-live="polite">
         {statusMessage}
       </p>
 
-      <div className="offerDetailsBookingActions">
+      <div className="flex w-full justify-stretch">
         <button
           type="button"
-          className="cottageSelectBtn"
+          className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[10px] border border-transparent bg-[linear-gradient(135deg,#00a9d8_0%,#0091b8_100%)] px-[18px] py-3 font-body text-sm font-semibold tracking-[.2px] text-white transition hover:-translate-y-px hover:shadow-[0_6px_14px_rgba(0,169,216,.3)] focus-visible:border-ink/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 disabled:transform-none disabled:shadow-none"
           onClick={handleBookNow}
           disabled={!isDateSelected || isPastOrTodaySelected || isUnavailableForSelectedDate}
         >

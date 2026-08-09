@@ -1,16 +1,38 @@
-# React + Vite
+# Muni-Muni Resort Booking Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and Vite frontend for designing and testing the resort's guest booking journey. The application is intentionally self-contained and currently uses typed mock data instead of a backend.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requirements: Node.js 20.19+ or 22.12+ and npm.
 
-## React Compiler
+```bash
+npm install
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+No environment variables or backend services are required.
 
-## Expanding the ESLint configuration
+## Mock data
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The offers feature lives in `src/features/offers`. Mock records are kept in `data/offers.js`, informational copy in `data/offer-content.js`, and shared lookups in `utils/offer-catalog.js`. Package-list components consume the mock records through `hooks/useOffers.ts`.
+
+Backend integration will be designed after the API contract is ready. For now, the feature intentionally stays focused on frontend mock data and UI behavior.
+
+## Quality checks
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm run check
+```
+
+## Current limitations
+
+- Booking, availability, and payment behavior remain frontend simulations.
+- Payments are not verified by a provider or backend.
+- Browser storage is not a production booking database.
+- Server-authoritative pricing, inventory locking, booking lookup, and receipts belong to later milestones.
+
+Do not deploy the current simulated payment flow as a real payment system.

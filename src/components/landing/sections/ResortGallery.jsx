@@ -35,76 +35,76 @@ export default function ResortGallery() {
   }
 
   return (
-    <section className="resortSection" id="resort-gallery">
-      <header className="resortSectionHeader">
-        <p className="resortSectionKicker">At A Glance</p>
-        <h2 className="resortSectionTitle">Resort Gallery</h2>
+    <section className="relative flex flex-col items-center overflow-hidden bg-white px-5 py-20 max-[768px]:px-4 max-[768px]:pt-14 max-[768px]:pb-16" id="resort-gallery">
+      <header className="mx-auto mb-[22px] w-full max-w-[1120px] text-center max-[768px]:mb-4">
+        <p className="font-body text-xs tracking-[.2em] text-[rgba(21,33,49,.62)] uppercase">At A Glance</p>
+        <h2 className="mt-2 text-[clamp(26px,2.4vw,34px)] text-ink max-[768px]:mt-1.5 max-[768px]:mb-6">Resort Gallery</h2>
       </header>
 
-      <div className="sectionFirst">
+      <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-center gap-[clamp(24px,4vw,48px)] max-[768px]:grid-cols-1 max-[768px]:gap-[18px]">
         <div
-          className="resortGallery"
+          className="relative"
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
         >
           <button
             type="button"
-            className="galleryNavButton galleryNavButtonPrev"
+            className="absolute top-[42%] left-3 z-[2] inline-flex size-[38px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[rgba(9,16,25,.52)] text-white transition hover:scale-105 hover:bg-cyan/70 max-[768px]:top-[41%] max-[768px]:left-2 max-[768px]:size-11 max-[768px]:border-0 max-[768px]:bg-[rgba(9,16,25,.62)]"
             onClick={goToPrev}
             aria-label="Previous image"
           >
-            <span aria-hidden="true">‹</span>
+            <span className="text-[22px] leading-none" aria-hidden="true">‹</span>
           </button>
 
           {/* Main image display area, showing the currently active image in the gallery with appropriate alt text for accessibility */}
-          <figure className="resortFrame">
+          <figure className="m-0 overflow-hidden rounded-[22px] border border-[rgba(22,32,51,.14)] shadow-[0_22px_60px_rgba(0,0,0,.22)] max-[768px]:rounded-2xl">
             <img
               src={resortImages[activeIndex].src}
               alt={resortImages[activeIndex].alt}
-              className="resortImg"
+              className="block h-[clamp(280px,34vw,430px)] w-full object-cover max-[768px]:h-[clamp(220px,58vw,320px)]"
             />
           </figure>
 
           <button
             type="button"
-            className="galleryNavButton galleryNavButtonNext"
+            className="absolute top-[42%] right-3 z-[2] inline-flex size-[38px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[rgba(9,16,25,.52)] text-white transition hover:scale-105 hover:bg-cyan/70 max-[768px]:top-[41%] max-[768px]:right-2 max-[768px]:size-11 max-[768px]:border-0 max-[768px]:bg-[rgba(9,16,25,.62)]"
             onClick={goToNext}
             aria-label="Next image"
           >
-            <span aria-hidden="true">›</span>
+            <span className="text-[22px] leading-none" aria-hidden="true">›</span>
           </button>
 
           {/* Thumbnail navigation row, allowing users to click on thumbnails to navigate directly to a specific image in the gallery, with ARIA attributes for accessibility */}
-          <div className="resortThumbRow" role="tablist" aria-label="Resort gallery thumbnails">
+          <div className="mt-3 grid grid-cols-5 gap-2.5 max-[768px]:hidden" role="tablist" aria-label="Resort gallery thumbnails">
             {resortImages.map((image, index) => (
               <button
                 key={image.alt}
                 type="button"
-                className={`resortThumb ${activeIndex === index ? 'isActive' : ''}`}
+                className={`cursor-pointer overflow-hidden rounded-xl border-2 bg-transparent p-0 ${activeIndex === index ? 'border-cyan' : 'border-transparent'}`}
                 onClick={() => setActiveIndex(index)}
                 aria-label={`Show image ${index + 1}`}
                 aria-selected={activeIndex === index}
                 role="tab"
               >
-                <img src={image.src} alt="" aria-hidden="true" />
+                <img className="block h-[88px] w-full object-cover saturate-90" src={image.src} alt="" aria-hidden="true" />
               </button>
             ))}
           </div>
 
           {/* Meta information about the gallery, including the current image index and a hint for users to swipe or tap thumbnails for navigation, with ARIA live region for announcing changes to assistive technologies */}
-          <div className="resortGalleryMeta" aria-live="polite">
-            <span className="resortGalleryCount">
+          <div className="mt-2.5 flex items-center justify-between gap-2.5 max-[768px]:hidden" aria-live="polite">
+            <span className="text-[13px] font-semibold text-[rgba(22,32,51,.82)]">
               {activeIndex + 1} / {resortImages.length}
             </span>
-            <span className="resortGalleryHint">Swipe or tap thumbnails</span>
+            <span className="text-[13px] text-[rgba(22,32,51,.62)]">Swipe or tap thumbnails</span>
           </div>
         </div>
 
-        <div className="textContainer">
-          <h2>Experience Inner Peace</h2>
-          <p>Discover a sanctuary where the rhythm of the waves meets the stillness of the cliffs. Immerse yourself in crystal-clear waters and vibrant coral gardens designed by nature.</p>
-          <p>
+        <div className="max-[768px]:text-center">
+          <h2 className="mb-3 text-[clamp(30px,3.2vw,44px)] text-ink max-[768px]:text-[clamp(26px,7vw,34px)]">Experience Inner Peace</h2>
+          <p className="text-base leading-[1.65] text-[rgba(22,32,51,.78)] max-[768px]:text-[15px]">Discover a sanctuary where the rhythm of the waves meets the stillness of the cliffs. Immerse yourself in crystal-clear waters and vibrant coral gardens designed by nature.</p>
+          <p className="mt-3 text-base leading-[1.65] text-[rgba(22,32,51,.78)] max-[768px]:text-[15px]">
             <strong>Explore Our Oasis</strong>
           </p>
         </div>

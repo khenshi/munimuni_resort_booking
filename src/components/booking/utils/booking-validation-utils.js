@@ -1,21 +1,8 @@
-import { cottages, dayTourOffers, overnightOffers } from '../../../data/packages'
+import { findOffer } from '../../../features/offers/utils/offer-catalog'
 import { isItemAvailableForDate } from '../../packages/packages-list-page'
 
 export function resolveSelectedAvailabilityItem(offerType, offerId) {
-  if (offerType === 'daytour' && offerId === 'basic') {
-    return dayTourOffers.find((item) => item.id === 'basic') ?? null
-  }
-
-  if (offerType === 'daytour' && offerId?.startsWith('cottage-')) {
-    const cottageId = offerId.replace('cottage-', '')
-    return cottages.find((item) => item.id === cottageId) ?? null
-  }
-
-  if (offerType === 'overnight') {
-    return overnightOffers.find((item) => item.id === offerId) ?? null
-  }
-
-  return null
+  return findOffer(offerType, offerId)
 }
 
 export function getMaxAllowedGuests(selectedOffer, selectedAvailabilityItem, checkInDate) {

@@ -7,6 +7,7 @@ import PoliciesAgreementsPage from './pages/content/PoliciesAgreementsPage'
 import FAQPage from './pages/content/FAQPage'
 import PaymentPage from './pages/payment/PaymentPage'
 import { PackagesLayout } from './components/packages/packages-list-page'
+import NotFoundPage from './pages/content/NotFoundPage'
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
         </Route>
         <Route path="/policies" element={<PoliciesAgreementsPage />} />  
         <Route path="/faq" element={<FAQPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   )

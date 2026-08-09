@@ -5,4 +5,4 @@ export { default as PackagesOffersSection } from './sections/package-offers-sect
 export { default as PackageOfferCard } from './sections/package-offers-section/components/PackageOfferCard'
 export { default as BookingGuardPopup } from './feedback/BookingGuardPopup'
 export { readPackagesViewState, writePackagesViewState } from './state/packages-view-state'
-export { addDaysToISODate, getStayNightsByTab, getTodayISODate, isItemAvailableForDate } from './utils/availability-utils'
+export { addDaysToISODate, getStayNightsByTab, getTodayISODate, isItemAvailableForDate } from '../../../features/offers/utils/availability'

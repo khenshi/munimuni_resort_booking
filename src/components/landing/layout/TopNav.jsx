@@ -54,12 +54,12 @@ export default function TopNav({ navItems }) {
   }
 
   return (
-    <header className="navHeader">
-      <div className="navInner">
+    <header className="fixed inset-x-0 top-0 z-50 px-5 py-[18px]">
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 rounded-[20px] border border-white/15 bg-[rgba(10,14,20,.6)] px-[18px] py-3.5 shadow-[0_18px_60px_rgba(0,0,0,.25)] backdrop-blur-[14px]">
 
         {/* to be replaced with logo*/} 
         <ScrollLink
-          className="brand"
+          className="cursor-pointer whitespace-nowrap font-display text-xl font-bold tracking-[.3px] text-white no-underline"
           to="heroSection"
           spy
           smooth
@@ -70,7 +70,7 @@ export default function TopNav({ navItems }) {
           MuniMuni
         </ScrollLink>
 
-        <nav className="navLinks" aria-label="Primary navigation">
+        <nav className="flex flex-1 items-center justify-center gap-7 max-[860px]:hidden" aria-label="Primary navigation">
           {/* Render navigation links using react-scroll's ScrollLink for smooth scrolling to sections */}
           {navItems.map((item) => (
             <ScrollLink
@@ -80,20 +80,20 @@ export default function TopNav({ navItems }) {
               offset={-70}
               duration={450}
               key={item.targetId}
-              className="navLink"
+              className="relative cursor-pointer px-1.5 py-2 font-body text-[15px] font-normal tracking-[.2px] text-white no-underline after:absolute after:inset-x-1.5 after:bottom-0.5 after:h-px after:origin-center after:scale-x-0 after:bg-cyan after:transition-transform after:duration-150 hover:after:scale-x-100 [&.activeNavLink]:after:scale-x-100"
               to={item.targetId}
             >
               {item.label}
             </ScrollLink>
           ))}
-          <a href="/faq" className="navLink" target="_blank" >
+          <a href="/faq" className="relative cursor-pointer px-1.5 py-2 font-body text-[15px] tracking-[.2px] text-white no-underline after:absolute after:inset-x-1.5 after:bottom-0.5 after:h-px after:origin-center after:scale-x-0 after:bg-cyan after:transition-transform hover:after:scale-x-100" target="_blank" >
           FAQ
           </a>
         </nav>
 
-        <div className="navActions">
+        <div className="flex items-center gap-3">
           <RouterLink
-            className="bookNowBtn"
+            className="inline-flex items-center justify-center rounded-[10px] bg-cyan px-4 py-2.5 font-body font-normal tracking-[.2px] text-white no-underline shadow-[0_14px_40px_rgba(0,169,216,.18)] transition hover:-translate-y-px hover:shadow-[0_18px_52px_rgba(0,169,216,.26)]"
             to="/packages"
           >
             Book Here
@@ -102,7 +102,7 @@ export default function TopNav({ navItems }) {
           {/* Mobile menu button, visible on smaller screens */}
           <button
             type="button"
-            className="menuButton"
+            className="hidden cursor-pointer items-center justify-center rounded-[10px] border border-white/20 bg-black/20 px-3 py-2.5 font-body text-white max-[860px]:inline-flex"
             ref={menuButtonRef}
             aria-label="Open menu"
             aria-expanded={menuOpen}
@@ -110,10 +110,10 @@ export default function TopNav({ navItems }) {
               setMenuOpen((prev) => !prev)
             }}
           >
-            <span className="menuIcon" aria-hidden="true">
-              <span />
-              <span />
-              <span />
+            <span className="inline-flex flex-col gap-1" aria-hidden="true">
+              <span className="h-0.5 w-[18px] rounded-sm bg-white/90" />
+              <span className="h-0.5 w-[18px] rounded-sm bg-white/90" />
+              <span className="h-0.5 w-[18px] rounded-sm bg-white/90" />
             </span>
           </button>
         </div>
@@ -121,13 +121,13 @@ export default function TopNav({ navItems }) {
 
       {/* Mobile menu, conditionally rendered based on menuOpen state */}
       {menuOpen && (
-        <div className="mobileMenu" ref={mobileMenuRef} role="dialog" aria-label="Mobile menu">
-          <div className="mobileMenuInner">
+        <div className="absolute inset-x-5 top-[calc(100%-6px)] z-[60] mx-auto max-w-[1200px] max-[860px]:max-w-none" ref={mobileMenuRef} role="dialog" aria-label="Mobile menu">
+          <div className="flex flex-col gap-2.5 rounded-[18px] border border-white/15 bg-[rgba(10,14,20,.52)] p-3.5 shadow-[0_26px_80px_rgba(0,0,0,.35)] backdrop-blur-2xl">
             {navItems.map((item) => (
               <button
                 type="button"
                 key={item.targetId}
-                className="mobileNavLink"
+                className="w-full cursor-pointer rounded-[14px] border-0 bg-white/5 px-3 py-3 text-left font-body font-normal text-white hover:bg-white/10"
                 onClick={(e) => onNavigateTo(e, item.targetId)}
               >
                 {item.label}
@@ -135,7 +135,7 @@ export default function TopNav({ navItems }) {
             ))}
             <RouterLink
               to="/packages"
-              className="mobileBookNow"
+              className="rounded-[10px] bg-cyan px-3 py-3 font-body font-semibold text-white no-underline"
               onClick={onMobileBookNowClick}
             >
               Book Here
@@ -146,4 +146,3 @@ export default function TopNav({ navItems }) {
     </header>
   )
 }
-

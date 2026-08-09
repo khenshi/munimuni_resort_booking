@@ -1,41 +1,41 @@
-import galleryImage1 from '../assets/1.png'
-import galleryImage2 from '../assets/2.png'
-import galleryImage3 from '../assets/3.png'
-import galleryImage4 from '../assets/4.png'
+import galleryImage1 from '../../../assets/1.png'
+import galleryImage2 from '../../../assets/2.png'
+import galleryImage3 from '../../../assets/3.png'
+import galleryImage4 from '../../../assets/4.png'
 
-import cove from '../assets/cove.webp'
-import jungle from '../assets/jungle.webp'
-import cliffside from '../assets/cliffside.webp'
-import seaside from '../assets/seaside.webp'
-import veranda from '../assets/veranda.webp'
-import cabana from '../assets/cabana.webp'
-import alfresco from '../assets/alfresco.webp'
+import cove from '../../../assets/cove.webp'
+import jungle from '../../../assets/jungle.webp'
+import cliffside from '../../../assets/cliffside.webp'
+import seaside from '../../../assets/seaside.webp'
+import veranda from '../../../assets/veranda.webp'
+import cabana from '../../../assets/cabana.webp'
+import alfresco from '../../../assets/alfresco.webp'
 
-import cove1 from '../assets/cove1.webp'
-import cove2 from '../assets/cove2.webp'
-import cove3 from '../assets/cove3.webp'
-import jungle1 from '../assets/jungle1.webp'
-import jungle2 from '../assets/jungle2.webp'
-import seaside1 from '../assets/seaside1.webp'
-import seaside2 from '../assets/seaside2.webp'
-import seaside3 from '../assets/seaside3.webp'
-import veranda1 from '../assets/veranda1.webp'
-import veranda2 from '../assets/veranda2.webp'
-import cabana1 from '../assets/cabana1.webp'
-import cabana2 from '../assets/cabana2.webp'
-import cabana3 from '../assets/cabana3.webp'
-import alfresco1 from '../assets/alfresco1.webp'
-import alfresco2 from '../assets/alfresco2.webp'
-import alfresco3 from '../assets/alfresco3.webp'
-import cliffside1 from '../assets/cliffside1.webp'
-import cliffside2 from '../assets/cliffside2.webp'
-import cliffside3 from '../assets/cliffside3.webp'
-import griller from '../assets/griller.jpg'
-import waterjug from '../assets/waterjug.jpg'
-import orangekayak from '../assets/orangekayak.jpg'
-import bluekayak from '../assets/bluekayak.jpg'
-import snorkling from '../assets/snorkling.jpg'
-import lifevest from '../assets/lifevest.jpg'
+import cove1 from '../../../assets/cove1.webp'
+import cove2 from '../../../assets/cove2.webp'
+import cove3 from '../../../assets/cove3.webp'
+import jungle1 from '../../../assets/jungle1.webp'
+import jungle2 from '../../../assets/jungle2.webp'
+import seaside1 from '../../../assets/seaside1.webp'
+import seaside2 from '../../../assets/seaside2.webp'
+import seaside3 from '../../../assets/seaside3.webp'
+import veranda1 from '../../../assets/veranda1.webp'
+import veranda2 from '../../../assets/veranda2.webp'
+import cabana1 from '../../../assets/cabana1.webp'
+import cabana2 from '../../../assets/cabana2.webp'
+import cabana3 from '../../../assets/cabana3.webp'
+import alfresco1 from '../../../assets/alfresco1.webp'
+import alfresco2 from '../../../assets/alfresco2.webp'
+import alfresco3 from '../../../assets/alfresco3.webp'
+import cliffside1 from '../../../assets/cliffside1.webp'
+import cliffside2 from '../../../assets/cliffside2.webp'
+import cliffside3 from '../../../assets/cliffside3.webp'
+import griller from '../../../assets/griller.jpg'
+import waterjug from '../../../assets/waterjug.jpg'
+import orangekayak from '../../../assets/orangekayak.jpg'
+import bluekayak from '../../../assets/bluekayak.jpg'
+import snorkling from '../../../assets/snorkling.jpg'
+import lifevest from '../../../assets/lifevest.jpg'
 
 
 export const cottages = [
@@ -115,56 +115,6 @@ export const cottages = [
     ],
   },
 ]
-
-export const infoContentByTab = {
-  daytour: {
-    heading: 'Reminders and General Details',
-    reminders: [
-      'No early check-in.',
-      'No speakers, loud music, or karaoke.',
-      'Pets are not allowed.',
-      'Tent setups are not permitted (no campsite available).',
-      'No kitchen access for day tour guests.',
-      'Cooking and grilling are not allowed (grilling is only allowed when a cottage is purchased).',
-    ],
-    details: [
-      'Day tour hours: 8:00 AM to 5:00 PM.',
-      'Walk-ins are welcome, subject to availability.',
-      'Corkage fee: PHP 50 per person for outside food and drinks.',
-      'Food and drinks are also available on-site.',
-    ],
-  },
-  overnight: {
-    heading: 'Overnight Reminders and Details',
-    reminders: [
-      'Check-in and check-out schedules apply by room/cottage type.',
-      'Quiet hours are strictly observed for all overnight guests.',
-      'Guest count should match your confirmed reservation.',
-      'Outside appliances and cooking setups are not allowed unless approved.',
-      'Any additional guest is subject to capacity and extra charge policy.',
-    ],
-    details: [
-      'Overnight bookings are reservation-based and subject to room availability.',
-      'Package inclusions vary depending on selected overnight offer.',
-      'Weekend and holiday rates may differ from weekday rates.',
-      'Food and drink options are available on-site.',
-    ],
-  },
-  addons: {
-    heading: 'Add-Ons Notes and Details',
-    reminders: [
-      'Add-ons are subject to availability on your selected date.',
-      'Add-ons may have separate capacity or usage limits.',
-      'Add-ons are non-transferable once confirmed.',
-      'Add-ons are first-come, first-served and cannot be guaranteed until added to your check in date.',
-    ],
-    details: [
-      'Add-ons are optional and can be combined with day tour or overnight bookings.',
-      'Rates for add-ons are charged on top of your selected package.',
-      'On-site staff can assist with recommended add-ons for your group size.',
-    ],
-  },
-}
 
 export const overnightOffers = [
   {

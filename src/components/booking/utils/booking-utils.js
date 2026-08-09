@@ -1,5 +1,5 @@
-import { cottages, dayTourOffers, overnightOffers } from '../../../data/packages'
-import { addDaysToISODate } from '../../packages/packages-list-page/utils/availability-utils'
+import { findOffer } from '../../../features/offers/utils/offer-catalog'
+import { addDaysToISODate } from '../../../features/offers/utils/availability'
 
 export const stepLabels = ['Stay Details', 'Guest Info', 'Review']
 
@@ -14,7 +14,7 @@ export function resolveSelectedOffer(offerType, offerId) {
   if (!offerType || !offerId) return null
 
   if (offerType === 'daytour' && offerId === 'basic') {
-    const offer = dayTourOffers.find((item) => item.id === 'basic')
+    const offer = findOffer(offerType, offerId)
     if (!offer) return null
     return {
       title: offer.title,
@@ -31,8 +31,7 @@ export function resolveSelectedOffer(offerType, offerId) {
   }
 
   if (offerType === 'daytour' && offerId.startsWith('cottage-')) {
-    const cottageId = offerId.replace('cottage-', '')
-    const cottage = cottages.find((item) => item.id === cottageId)
+    const cottage = findOffer(offerType, offerId)
     if (!cottage) return null
     return {
       title: cottage.name,
@@ -49,7 +48,7 @@ export function resolveSelectedOffer(offerType, offerId) {
   }
 
   if (offerType === 'overnight') {
-    const offer = overnightOffers.find((item) => item.id === offerId)
+    const offer = findOffer(offerType, offerId)
     if (!offer) return null
     return {
       title: offer.title,

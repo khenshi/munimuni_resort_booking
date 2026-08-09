@@ -1,3 +1,78 @@
-@import './styles/base/tokens.css';
-@import './styles/base/globals.css';
-@import './styles/base/typography.css';
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --color-sand-soft: #f8f6ed;
+  --color-sand: #e8d7b7;
+  --color-ink: #162033;
+  --color-ink-soft: rgba(22, 32, 51, 0.78);
+  --color-border-soft: rgba(22, 32, 51, 0.16);
+  --color-cyan: #00a9d8;
+  --color-cyan-soft: rgba(0, 169, 216, 0.16);
+  --color-code-bg: #f1e8d7;
+
+  --font-display: 'Playfair Display', serif;
+  --font-body: 'Montserrat', sans-serif;
+}
+
+@layer base {
+  :root {
+    font: 16px/150% var(--font-body);
+    letter-spacing: 0.18px;
+    color-scheme: light;
+    color: var(--color-ink);
+    background: var(--color-sand-soft);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-sand-soft);
+    color: var(--color-ink-soft);
+  }
+
+  #root {
+    width: 100%;
+    min-height: 100vh;
+  }
+
+  a {
+    cursor: pointer;
+  }
+
+  button {
+    font-family: inherit;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+  }
+
+  h1 {
+    margin: 32px 0;
+    font-size: 56px;
+    letter-spacing: -1.68px;
+  }
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    line-height: 118%;
+    letter-spacing: -0.24px;
+  }
+
+  @media (max-width: 1024px) {
+    h1 {
+      margin: 20px 0;
+      font-size: 36px;
+    }
+
+    h2 {
+      font-size: 20px;
+    }
+  }
+}
