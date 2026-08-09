@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import '../../styles/pages/content-pages.css'
 
 const FAQ_GROUPS = [
   {
@@ -96,28 +95,28 @@ function AccordionCard({ group }) {
   const [openIndex, setOpenIndex] = useState(0)
 
   return (
-    <section className="contentInfoCard" aria-label={group.title}>
-      <h3>{group.title}</h3>
-      <p className="contentPanelCopy">{group.copy}</p>
-      <div className="accordionList">
+    <section className="rounded-[18px] border border-slate-200 bg-white px-[1.15rem] py-[1.1rem]" aria-label={group.title}>
+      <h3 className="mb-[.65rem] text-[1.05rem] text-slate-900">{group.title}</h3>
+      <p className="mt-[.45rem] leading-[1.6] text-slate-600">{group.copy}</p>
+      <div className="grid">
         {group.items.map((item, index) => {
           const isOpen = openIndex === index
           const panelId = `${group.label.toLowerCase()}-faq-${index}`
 
           return (
-            <div className={`accordionItem ${isOpen ? 'isOpen' : ''}`} key={item.question}>
+            <div className="border-t border-slate-200 first:border-t-0" key={item.question}>
               <button
                 type="button"
-                className="accordionButton"
+                className="flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-white px-[1.15rem] py-4 text-left text-slate-900 hover:bg-slate-50"
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => setOpenIndex(isOpen ? -1 : index)}
               >
-                <span className="accordionButtonTitle">{item.question}</span>
-                <span className="accordionIcon" aria-hidden="true">{isOpen ? '−' : '+'}</span>
+                <span className="text-base font-bold leading-[1.45]">{item.question}</span>
+                <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[1.1rem] font-bold ${isOpen ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-900'}`} aria-hidden="true">{isOpen ? '−' : '+'}</span>
               </button>
               {isOpen ? (
-                <div id={panelId} className="accordionPanel">
+                <div id={panelId} className="bg-white px-[1.15rem] pb-4 leading-[1.7] text-slate-600">
                   <p>{item.answer}</p>
                 </div>
               ) : null}
@@ -131,34 +130,34 @@ function AccordionCard({ group }) {
 
 export default function FAQPage() {
   return (
-    <div className="contentPage">
-      <main className="contentPageMain">
-        <section className="contentPageShell">
-          <header className="contentPageHero">
+    <div className="min-h-screen bg-slate-50">
+      <main className="mx-auto max-w-[1200px] px-4 pt-6 pb-12">
+        <section className="grid gap-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_64px_rgba(15,23,42,.08)]">
+          <header className="grid gap-4 border-b border-slate-200 bg-[radial-gradient(circle_at_top_right,rgba(14,165,233,.08),transparent_36%),#f8fafc] p-8 max-[760px]:p-[1.35rem]">
             <div>
-              <p className="contentPageKicker">Guest Support</p>
-              <h1 className="contentPageTitle">Frequently Asked Questions</h1>
-              <p className="contentPageDescription">
+              <p className="text-[.82rem] tracking-[.12em] text-slate-700 uppercase">Guest Support</p>
+              <h1 className="m-0 text-[clamp(2rem,3vw,2.8rem)] leading-[1.08] text-slate-900">Frequently Asked Questions</h1>
+              <p className="max-w-[760px] leading-[1.75] text-slate-600">
                 Find quick answers to the most common questions about bookings, payments,
                 cancellations, and refunds in a clean, easy-to-scan format.
               </p>
             </div>
-            <div className="contentPageBadgeRow" aria-label="FAQ topics">
+            <div className="flex flex-wrap gap-[.7rem]" aria-label="FAQ topics">
               {FAQ_GROUPS.map((group) => (
-                <span key={group.label} className="contentPageBadge">
+                <span key={group.label} className="inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-[.45rem] text-[.9rem] font-semibold text-slate-900">
                   {group.label}
                 </span>
               ))}
             </div>
           </header>
 
-          <div className="contentPageBody">
-            <div className="contentSectionGrid">
+          <div className="grid gap-4 px-8 pb-8 max-[760px]:px-4 max-[760px]:pb-4">
+            <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
               {FAQ_GROUPS.slice(0, 2).map((group) => (
                 <AccordionCard key={group.label} group={group} />
               ))}
             </div>
-            <div className="contentSectionGrid">
+            <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
               {FAQ_GROUPS.slice(2).map((group) => (
                 <AccordionCard key={group.label} group={group} />
               ))}

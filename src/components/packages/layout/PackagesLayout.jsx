@@ -25,7 +25,7 @@ export default function PackagesLayout() {
   }
 
   return (
-    <div className="packagesPage">
+    <div className="min-h-screen bg-sand-soft">
       <PackagesPageHeader activeTab={headerActiveTab} onTabChange={handleTabChange} />
       <Outlet context={{ activeTab: headerActiveTab, onTabChange: handleTabChange }} />
     </div>

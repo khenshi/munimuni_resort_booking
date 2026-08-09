@@ -1,5 +1,3 @@
-import '../../styles/pages/content-pages.css'
-
 const POLICY_GROUPS = [
   {
     label: 'Booking policies',
@@ -41,33 +39,33 @@ const POLICY_GROUPS = [
 
 export default function PoliciesAgreementsPage() {
   return (
-    <div className="contentPage">
-      <main className="contentPageMain">
-        <section className="contentPageShell">
-          <header className="contentPageHero">
+    <div className="min-h-screen bg-slate-50">
+      <main className="mx-auto max-w-[1200px] px-4 pt-6 pb-12">
+        <section className="grid gap-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_64px_rgba(15,23,42,.08)]">
+          <header className="grid gap-4 border-b border-slate-200 bg-[radial-gradient(circle_at_top_right,rgba(14,165,233,.08),transparent_36%),#f8fafc] p-8 max-[760px]:p-[1.35rem]">
             <div>
-              <p className="contentPageKicker">Guest Guidelines</p>
-              <h1 className="contentPageTitle">Policies & Agreements</h1>
-              <p className="contentPageDescription">
+              <p className="text-[.82rem] tracking-[.12em] text-slate-700 uppercase">Guest Guidelines</p>
+              <h1 className="m-0 text-[clamp(2rem,3vw,2.8rem)] leading-[1.08] text-slate-900">Policies & Agreements</h1>
+              <p className="max-w-[760px] leading-[1.75] text-slate-600">
                 Review the resort&apos;s booking rules, refund conditions, terms, and privacy
                 expectations in one consistent reference page.
               </p>
             </div>
-            <div className="contentPageBadgeRow" aria-label="Policy sections">
+            <div className="flex flex-wrap gap-[.7rem]" aria-label="Policy sections">
               {POLICY_GROUPS.map((group) => (
-                <span key={group.label} className="contentPageBadge">
+                <span key={group.label} className="inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-[.45rem] text-[.9rem] font-semibold text-slate-900">
                   {group.label}
                 </span>
               ))}
             </div>
           </header>
 
-          <div className="contentPageBody">
-            <div className="contentSectionGrid">
+          <div className="grid gap-4 px-8 pb-8 max-[760px]:px-4 max-[760px]:pb-4">
+            <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
               {POLICY_GROUPS.slice(0, 2).map((group) => (
-                <article key={group.label} className="contentInfoCard">
-                  <h3>{group.title}</h3>
-                  <ul>
+                <article key={group.label} className="rounded-[18px] border border-slate-200 bg-white px-[1.15rem] py-[1.1rem]">
+                  <h3 className="mb-[.65rem] text-[1.05rem] text-slate-900">{group.title}</h3>
+                  <ul className="m-0 list-disc space-y-[.45rem] pl-[1.1rem] leading-[1.7] text-slate-600">
                     {group.items.map((item) => (
                       <li key={item}>{item}</li>
                     ))}
@@ -75,11 +73,11 @@ export default function PoliciesAgreementsPage() {
                 </article>
               ))}
             </div>
-            <div className="contentSectionGrid">
+            <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
               {POLICY_GROUPS.slice(2).map((group) => (
-                <article key={group.label} className="contentInfoCard">
-                  <h3>{group.title}</h3>
-                  <ul>
+                <article key={group.label} className="rounded-[18px] border border-slate-200 bg-white px-[1.15rem] py-[1.1rem]">
+                  <h3 className="mb-[.65rem] text-[1.05rem] text-slate-900">{group.title}</h3>
+                  <ul className="m-0 list-disc space-y-[.45rem] pl-[1.1rem] leading-[1.7] text-slate-600">
                     {group.items.map((item) => (
                       <li key={item}>{item}</li>
                     ))}

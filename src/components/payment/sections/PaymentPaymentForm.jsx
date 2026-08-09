@@ -20,6 +20,10 @@ export default function PaymentPaymentForm({
     name: '',
   })
   const [localErrors, setLocalErrors] = useState({})
+  const fieldGroupClass = 'mt-4'
+  const labelClass = 'mb-[.45rem] block text-[.85rem] font-bold tracking-[.08em] text-[#3a5876] uppercase'
+  const inputClass = 'box-border w-full rounded-xl border border-ink/20 bg-white px-[.85rem] py-3 font-body text-[.95rem] text-[#11263d] transition focus:border-cyan focus:outline-none focus:ring-3 focus:ring-cyan/10'
+  const errorTextClass = 'mt-[.35rem] block text-[.78rem] font-medium text-red-600'
 
   const handleCardChange = (e) => {
     let { name, value } = e.target
@@ -80,14 +84,14 @@ export default function PaymentPaymentForm({
   }
 
   return (
-    <div className="payment-form">
-      <h2>Payment Details</h2>
+    <div className="mt-4 rounded-[20px] border border-ink/10 bg-white/90 p-5 shadow-[0_18px_44px_rgba(22,32,51,.08)] max-[560px]:rounded-2xl max-[560px]:p-4">
+      <h2 className="mb-5 font-display text-[clamp(1.35rem,2.2vw,1.8rem)] text-ink">Payment Details</h2>
 
       {checkoutMode === 'new' ? (
-        <div className="form-group">
-          <label>Payment Type</label>
-          <div className="paymentTypeOptions">
-            <label>
+        <div className={fieldGroupClass}>
+          <label className={labelClass}>Payment Type</label>
+          <div className="grid grid-cols-2 gap-[.65rem] max-[860px]:grid-cols-1">
+            <label className="flex items-center gap-[.55rem] rounded-xl border border-ink/20 bg-white px-3 py-[.7rem] text-[.95rem] font-semibold text-[#14314d]">
               <input
                 type="radio"
                 name="paymentType"
@@ -97,7 +101,7 @@ export default function PaymentPaymentForm({
               />
               Full Payment
             </label>
-            <label>
+            <label className="flex items-center gap-[.55rem] rounded-xl border border-ink/20 bg-white px-3 py-[.7rem] text-[.95rem] font-semibold text-[#14314d]">
               <input
                 type="radio"
                 name="paymentType"
@@ -110,16 +114,17 @@ export default function PaymentPaymentForm({
           </div>
         </div>
       ) : (
-        <div className="form-group">
-          <label>Payment Type</label>
-          <p>Balance Payment (Remaining amount only)</p>
+        <div className={fieldGroupClass}>
+          <label className={labelClass}>Payment Type</label>
+          <p className="text-ink-soft">Balance Payment (Remaining amount only)</p>
         </div>
       )}
 
-      <div className="form-group">
-        <label htmlFor="payment-method">Payment Method</label>
+      <div className={fieldGroupClass}>
+        <label className={labelClass} htmlFor="payment-method">Payment Method</label>
         <select
           id="payment-method"
+          className="box-border w-full rounded-xl border border-ink/20 bg-white px-[.8rem] py-[.68rem] font-body text-[#11263d] focus:border-cyan focus:outline-none focus:ring-4 focus:ring-cyan/15"
           value={paymentMethod}
           onChange={(event) => {
             setPaymentMethod(event.target.value)
@@ -133,79 +138,79 @@ export default function PaymentPaymentForm({
       </div>
 
       {(paymentMethod === 'Credit Card' || paymentMethod === 'Debit Card') && (
-        <div className="card-details-fields">
-          <div className="form-group">
-            <label>Cardholder Name</label>
+        <div className="mt-5 flex flex-col gap-[.85rem] border-t border-dashed border-ink/15 pt-5">
+          <div>
+            <label className={labelClass}>Cardholder Name</label>
             <input
               type="text"
               name="name"
               placeholder="John Doe"
-              className={localErrors.name ? 'input-error' : ''}
+              className={`${inputClass} ${localErrors.name ? 'border-red-500 bg-[#fffcfc] focus:ring-red-500/10' : ''}`}
               value={cardDetails.name}
               onChange={handleCardChange}
             />
-            {localErrors.name && <span className="error-text">{localErrors.name}</span>}
+            {localErrors.name && <span className={errorTextClass}>{localErrors.name}</span>}
           </div>
-          <div className="form-group">
-            <label>Card Number</label>
+          <div>
+            <label className={labelClass}>Card Number</label>
             <input
               type="text"
               name="number"
               placeholder="0000 0000 0000 0000"
-              className={localErrors.number ? 'input-error' : ''}
+              className={`${inputClass} ${localErrors.number ? 'border-red-500 bg-[#fffcfc] focus:ring-red-500/10' : ''}`}
               value={cardDetails.number}
               onChange={handleCardChange}
             />
-            {localErrors.number && <span className="error-text">{localErrors.number}</span>}
+            {localErrors.number && <span className={errorTextClass}>{localErrors.number}</span>}
           </div>
-          <div className="card-row">
-            <div className="form-group">
-              <label>Expiry Date</label>
+          <div className="grid grid-cols-2 gap-[.85rem] max-[860px]:grid-cols-1">
+            <div>
+              <label className={labelClass}>Expiry Date</label>
               <input
                 type="text"
                 name="expiry"
                 placeholder="MM/YY"
-                className={localErrors.expiry ? 'input-error' : ''}
+                className={`${inputClass} ${localErrors.expiry ? 'border-red-500 bg-[#fffcfc] focus:ring-red-500/10' : ''}`}
                 value={cardDetails.expiry}
                 onChange={handleCardChange}
               />
-              {localErrors.expiry && <span className="error-text">{localErrors.expiry}</span>}
+              {localErrors.expiry && <span className={errorTextClass}>{localErrors.expiry}</span>}
             </div>
-            <div className="form-group">
-              <label>CVV</label>
+            <div>
+              <label className={labelClass}>CVV</label>
               <input
                 type="password"
                 name="cvv"
                 placeholder="***"
-                className={localErrors.cvv ? 'input-error' : ''}
+                className={`${inputClass} ${localErrors.cvv ? 'border-red-500 bg-[#fffcfc] focus:ring-red-500/10' : ''}`}
                 value={cardDetails.cvv}
                 onChange={handleCardChange}
               />
-              {localErrors.cvv && <span className="error-text">{localErrors.cvv}</span>}
+              {localErrors.cvv && <span className={errorTextClass}>{localErrors.cvv}</span>}
             </div>
           </div>
         </div>
       )}
 
       {paymentMethod === 'QR Ph' && (
-        <div className="qr-code-container">
-          <img src="/images/qr-ph-demo.png" alt="QR Ph" className="qr-code-img" />
-          <p>Scan the code above to pay using any QR Ph-compatible app</p>
+        <div className="mt-5 flex flex-col items-center gap-4 rounded-[18px] border border-ink/10 bg-white p-6">
+          <img src="/images/qr-ph-demo.png" alt="QR Ph" className="h-auto w-full max-w-60 rounded-xl shadow-[0_10px_25px_rgba(0,0,0,.06)]" />
+          <p className="max-w-60 text-center text-[.88rem] leading-[1.5] text-slate-600">Scan the code above to pay using any QR Ph-compatible app</p>
         </div>
       )}
 
-      <div className="payment-preview">
+      <div className="mt-4 rounded-[14px] border border-cyan/25 bg-cyan/10 px-[.85rem] py-[.7rem] text-[#123451] [&_p]:my-1">
         <p><strong>Payable Now:</strong> {formatCurrency(paymentAmount)}</p>
         <p><strong>Outstanding After Payment:</strong> {formatCurrency(remainingBalanceAfterPayment)}</p>
       </div>
 
-      {externalErrorMessage ? <p className="payment-error">{externalErrorMessage}</p> : null}
+      {externalErrorMessage ? <p className="mt-3 rounded-[10px] border border-red-500 bg-red-50 px-[.65rem] py-[.55rem] text-[.9rem] text-red-800">{externalErrorMessage}</p> : null}
 
       <button
         type="button"
         onClick={validateAndSubmit}
         disabled={isProcessing || paymentAmount <= 0}
-        className="confirm-payment-btn"
+        className="mt-4 cursor-pointer rounded-xl border border-transparent bg-[#11263d] px-[1.1rem] py-[.82rem] font-body font-bold text-white transition-all hover:-translate-y-px hover:shadow-[0_12px_24px_rgba(17,38,61,.3)] disabled:cursor-not-allowed disabled:opacity-55 disabled:transform-none disabled:shadow-none"
       >
         {isProcessing ? 'Processing...' : checkoutMode === 'new' ? 'Confirm Payment' : 'Settle Balance'}
       </button>

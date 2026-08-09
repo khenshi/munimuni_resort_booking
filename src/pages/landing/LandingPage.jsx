@@ -7,7 +7,6 @@ import {
   ResortHighlights,
   TopNav,
 } from '../../components/landing'
-import '../../styles/pages/landing-page.css'
 
 export default function LandingPage() {
   const navItems = [
@@ -18,7 +17,7 @@ export default function LandingPage() {
   ]
 
   return (
-    <div>
+    <div className="min-h-screen bg-sand-soft">
       <TopNav navItems={navItems} />
       <Hero />
       <ResortHighlights />
@@ -29,4 +28,3 @@ export default function LandingPage() {
     </div>
   )
 }
-

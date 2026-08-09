@@ -6,8 +6,6 @@ import {
   PaymentSuccessState,
   usePaymentPageLogic,
 } from '../../components/payment'
-import '../../styles/components/payment/page.css'
-
 export default function PaymentPage() {
   const {
     checkoutMode,
