@@ -17,7 +17,7 @@ export const createTransaction = ({
   amountPaid = totalAmount,
   amountDue = 0,
   paymentType = 'full',
-  status = 'completed'
+  status = 'completed',
 }) => ({
   transactionId,
   bookingId,
@@ -29,7 +29,7 @@ export const createTransaction = ({
   amountPaid,
   amountDue,
   paymentType,
-  status
+  status,
 })
 
 // Utility Functions for localStorage
@@ -40,16 +40,16 @@ export const saveTransaction = (transaction) => {
     const existingTransactions = getAllTransactions()
     // Check if transaction with same transactionId already exists
     const existingIndex = existingTransactions.findIndex(
-      (existing) => existing.transactionId === transaction.transactionId
+      (existing) => existing.transactionId === transaction.transactionId,
     )
-    
+
     if (existingIndex >= 0) {
       // Update existing transaction instead of adding duplicate
       existingTransactions[existingIndex] = transaction
     } else {
       existingTransactions.push(transaction)
     }
-    
+
     localStorage.setItem(STORAGE_KEY, JSON.stringify(existingTransactions))
     return true
   } catch (error) {
@@ -82,7 +82,10 @@ export const calculateBookingCosts = (booking) => {
 
   let roomCost = 0
   let rentalsCost = 0
-  const guestCount = Math.max(1, Number.parseInt(booking?.guests, 10) || Number.parseInt(booking?.guestCount, 10) || 1)
+  const guestCount = Math.max(
+    1,
+    Number.parseInt(booking?.guests, 10) || Number.parseInt(booking?.guestCount, 10) || 1,
+  )
 
   const selectedOffer = booking?.selectedOffer
   if (selectedOffer?.price) {
@@ -108,7 +111,7 @@ export const calculateBookingCosts = (booking) => {
 
   const itemizedCosts = {
     room: roomCost,
-    rentals: rentalsCost
+    rentals: rentalsCost,
   }
 
   const totalAmount = roomCost + rentalsCost

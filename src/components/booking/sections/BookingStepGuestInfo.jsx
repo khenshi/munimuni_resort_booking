@@ -1,13 +1,16 @@
 export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChange }) {
   const fieldClass = 'grid gap-1.5'
   const labelClass = 'text-[13px] text-ink/80'
-  const inputClass = 'box-border w-full rounded-[10px] border border-ink/20 bg-white px-3 py-2.5 text-ink'
+  const inputClass =
+    'box-border w-full rounded-[10px] border border-ink/20 bg-white px-3 py-2.5 text-ink'
   const errorClass = 'text-xs leading-[1.35] text-[rgba(179,66,0,.92)]'
 
   return (
     <div className="grid grid-cols-2 items-start gap-3 max-[900px]:grid-cols-1">
       <div className={fieldClass}>
-        <label className={labelClass} htmlFor="firstName">First Name</label>
+        <label className={labelClass} htmlFor="firstName">
+          First Name
+        </label>
         <input
           id="firstName"
           type="text"
@@ -16,11 +19,15 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
           onChange={(e) => onChange('firstName', e.target.value)}
           required
         />
-        {guestInfoErrors?.firstName ? <p className={errorClass}>{guestInfoErrors.firstName}</p> : null}
+        {guestInfoErrors?.firstName ? (
+          <p className={errorClass}>{guestInfoErrors.firstName}</p>
+        ) : null}
       </div>
 
       <div className={fieldClass}>
-        <label className={labelClass} htmlFor="lastName">Last Name</label>
+        <label className={labelClass} htmlFor="lastName">
+          Last Name
+        </label>
         <input
           id="lastName"
           type="text"
@@ -29,11 +36,15 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
           onChange={(e) => onChange('lastName', e.target.value)}
           required
         />
-        {guestInfoErrors?.lastName ? <p className={errorClass}>{guestInfoErrors.lastName}</p> : null}
+        {guestInfoErrors?.lastName ? (
+          <p className={errorClass}>{guestInfoErrors.lastName}</p>
+        ) : null}
       </div>
 
       <div className={fieldClass}>
-        <label className={labelClass} htmlFor="phone">Mobile Number</label>
+        <label className={labelClass} htmlFor="phone">
+          Mobile Number
+        </label>
         <input
           id="phone"
           type="tel"
@@ -49,7 +60,9 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
       </div>
 
       <div className={fieldClass}>
-        <label className={labelClass} htmlFor="email">Email Address</label>
+        <label className={labelClass} htmlFor="email">
+          Email Address
+        </label>
         <input
           id="email"
           type="email"
@@ -62,7 +75,9 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
       </div>
 
       <div className={`${fieldClass} col-span-full`}>
-        <label className={labelClass} htmlFor="address">Address (Optional)</label>
+        <label className={labelClass} htmlFor="address">
+          Address (Optional)
+        </label>
         <input
           id="address"
           type="text"

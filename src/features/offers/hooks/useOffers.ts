@@ -1,4 +1,4 @@
-import { addOns, cottages, dayTourOffers, overnightOffers } from '../data/offers';
+import { addOns, cottages, dayTourOffers, overnightOffers } from '../data/offers'
 
 export const useOffers = () => {
   return {
@@ -9,5 +9,5 @@ export const useOffers = () => {
     isLoading: false,
     error: null,
     retry: () => {},
-  };
-};
+  }
+}

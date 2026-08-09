@@ -12,12 +12,14 @@ export default function OffersCardsByTab({
   onBookNowClick,
 }) {
   const gridClass = 'grid grid-cols-1 gap-3'
-  const statusPanelClass = 'my-3 mb-[18px] rounded-xl border border-cyan/30 bg-white/90 p-[18px] text-ink/80'
-  const activeOffers = activeTab === 'overnight'
-    ? sortedOvernightOffers
-    : activeTab === 'addons'
-      ? sortedAddOns
-      : [...sortedDayTourOffers, ...sortedCottages]
+  const statusPanelClass =
+    'my-3 mb-[18px] rounded-xl border border-cyan/30 bg-white/90 p-[18px] text-ink/80'
+  const activeOffers =
+    activeTab === 'overnight'
+      ? sortedOvernightOffers
+      : activeTab === 'addons'
+        ? sortedAddOns
+        : [...sortedDayTourOffers, ...sortedCottages]
 
   if (activeOffers.length === 0) {
     return (
@@ -61,14 +63,18 @@ export default function OffersCardsByTab({
                 bookingTo={buildBookingTo('daytour', offer.id)}
                 bookingState={bookingPrefillState}
                 isUnavailable={offer.isUnavailableForSelectedDate}
-                onBookNowClick={() => onBookNowClick(offer.title, offer.isUnavailableForSelectedDate)}
+                onBookNowClick={() =>
+                  onBookNowClick(offer.title, offer.isUnavailableForSelectedDate)
+                }
               />
             ))}
           </div>
 
           <div className="mt-[18px]">
             <h3 className="text-ink">Cottage Rental Choices</h3>
-            <p className="mt-1.5 text-ink/70">Select one cottage option to add to your day tour booking.</p>
+            <p className="mt-1.5 text-ink/70">
+              Select one cottage option to add to your day tour booking.
+            </p>
           </div>
 
           <div className={`${gridClass} mt-3.5`} role="list" aria-label="Available cottage options">
@@ -80,7 +86,9 @@ export default function OffersCardsByTab({
                 bookingTo={buildBookingTo('daytour', `cottage-${cottage.id}`)}
                 bookingState={bookingPrefillState}
                 isUnavailable={cottage.isUnavailableForSelectedDate}
-                onBookNowClick={() => onBookNowClick(cottage.name, cottage.isUnavailableForSelectedDate)}
+                onBookNowClick={() =>
+                  onBookNowClick(cottage.name, cottage.isUnavailableForSelectedDate)
+                }
               />
             ))}
           </div>

@@ -12,7 +12,8 @@ export default function BookingStepStayDetails({
   const maxGuests = Number.isFinite(Number(maxAllowedGuests)) ? Number(maxAllowedGuests) : undefined
   const fieldClass = 'grid gap-1.5'
   const labelClass = 'text-[13px] text-ink/80'
-  const inputClass = 'box-border w-full rounded-[10px] border border-ink/20 bg-white px-3 py-2.5 text-ink'
+  const inputClass =
+    'box-border w-full rounded-[10px] border border-ink/20 bg-white px-3 py-2.5 text-ink'
   const errorClass = 'text-xs leading-[1.35] text-[rgba(179,66,0,.92)]'
 
   return (
@@ -42,7 +43,9 @@ export default function BookingStepStayDetails({
       </div>
 
       <div className={fieldClass}>
-        <label className={labelClass} htmlFor="checkInDate">Check-in / Visit Date</label>
+        <label className={labelClass} htmlFor="checkInDate">
+          Check-in / Visit Date
+        </label>
         <input
           id="checkInDate"
           type="date"
@@ -56,7 +59,9 @@ export default function BookingStepStayDetails({
       </div>
 
       <div className={fieldClass}>
-        <label className={labelClass} htmlFor="checkOutDate">Check-out Date</label>
+        <label className={labelClass} htmlFor="checkOutDate">
+          Check-out Date
+        </label>
         <input
           id="checkOutDate"
           type="date"
@@ -66,10 +71,16 @@ export default function BookingStepStayDetails({
         />
       </div>
 
-      {availabilityMessage ? <p className="col-span-full my-0.5 rounded-[10px] border border-[rgba(179,66,0,.32)] bg-[rgba(255,179,71,.14)] px-2.5 py-2 text-[13px] leading-[1.4] text-[rgba(97,41,0,.9)]">{availabilityMessage}</p> : null}
+      {availabilityMessage ? (
+        <p className="col-span-full my-0.5 rounded-[10px] border border-[rgba(179,66,0,.32)] bg-[rgba(255,179,71,.14)] px-2.5 py-2 text-[13px] leading-[1.4] text-[rgba(97,41,0,.9)]">
+          {availabilityMessage}
+        </p>
+      ) : null}
 
       <div className={fieldClass}>
-        <label className={labelClass} htmlFor="guests">Number of Guests</label>
+        <label className={labelClass} htmlFor="guests">
+          Number of Guests
+        </label>
         <input
           id="guests"
           type="number"
@@ -82,11 +93,15 @@ export default function BookingStepStayDetails({
           required
         />
         {guestValidationMessage ? <p className={errorClass}>{guestValidationMessage}</p> : null}
-        {guestCapacityHint ? <p className="text-xs leading-[1.35] text-ink/70">{guestCapacityHint}</p> : null}
+        {guestCapacityHint ? (
+          <p className="text-xs leading-[1.35] text-ink/70">{guestCapacityHint}</p>
+        ) : null}
       </div>
 
       <div className={`${fieldClass} col-span-full`}>
-        <label className={labelClass} htmlFor="specialRequest">Special Request (Optional)</label>
+        <label className={labelClass} htmlFor="specialRequest">
+          Special Request (Optional)
+        </label>
         <textarea
           id="specialRequest"
           rows="3"

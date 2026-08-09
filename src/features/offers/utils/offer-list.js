@@ -13,7 +13,11 @@ export const sortByLabelByValue = {
 }
 
 export function getOffersHeading(activeTab) {
-  return activeTab === 'overnight' ? 'Overnight Offers' : activeTab === 'addons' ? 'Add-Ons List' : 'Day Tour Options'
+  return activeTab === 'overnight'
+    ? 'Overnight Offers'
+    : activeTab === 'addons'
+      ? 'Add-Ons List'
+      : 'Day Tour Options'
 }
 
 export function sortItems(items, sortBy, getTitle, getPrice) {
@@ -45,7 +49,12 @@ export function filterByPax(items, paxValue, getPax) {
   })
 }
 
-export function markAndOrderByAvailability(items, checkInDate, requiresStayDates, isItemAvailableForDate) {
+export function markAndOrderByAvailability(
+  items,
+  checkInDate,
+  requiresStayDates,
+  isItemAvailableForDate,
+) {
   if (!requiresStayDates || !checkInDate) {
     return items.map((item) => ({ ...item, isUnavailableForSelectedDate: false }))
   }

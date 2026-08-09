@@ -7,11 +7,16 @@ export default function PackagesInfoSection({ activeTab }) {
   const contentId = 'packages-info-content'
 
   return (
-    <section className="rounded-[20px] border border-border-soft bg-white p-6 shadow-[0_18px_50px_rgba(22,32,51,.12)]" aria-labelledby="packages-info-heading">
+    <section
+      className="rounded-[20px] border border-border-soft bg-white p-6 shadow-[0_18px_50px_rgba(22,32,51,.12)]"
+      aria-labelledby="packages-info-heading"
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-body text-xs tracking-[.2em] text-ink/60 uppercase">Before You Book</p>
-          <h2 className="mt-2 mb-[18px] text-ink" id="packages-info-heading">{content.heading}</h2>
+          <h2 className="mt-2 mb-[18px] text-ink" id="packages-info-heading">
+            {content.heading}
+          </h2>
         </div>
         <button
           type="button"

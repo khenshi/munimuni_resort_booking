@@ -31,5 +31,9 @@ export function getCheckInValidationMessage(checkInDate, todayISODate) {
 }
 
 export function getActiveDateUnavailable(selectedAvailabilityItem, checkInDate) {
-  return Boolean(checkInDate && selectedAvailabilityItem && !isItemAvailableForDate(selectedAvailabilityItem, checkInDate))
+  return Boolean(
+    checkInDate &&
+    selectedAvailabilityItem &&
+    !isItemAvailableForDate(selectedAvailabilityItem, checkInDate),
+  )
 }

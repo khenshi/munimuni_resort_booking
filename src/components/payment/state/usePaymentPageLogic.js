@@ -31,9 +31,9 @@ function calculateBookingFinancials(booking) {
   const fallbackCost = calculateBookingCosts(booking)
   const itemizedCosts = booking.itemizedCosts ?? fallbackCost.itemizedCosts
   const totalAmount = roundCurrency(
-    Number(booking.totalAmount)
-      || Number(itemizedCosts?.room || 0) + Number(itemizedCosts?.rentals || 0)
-      || fallbackCost.totalAmount,
+    Number(booking.totalAmount) ||
+      Number(itemizedCosts?.room || 0) + Number(itemizedCosts?.rentals || 0) ||
+      fallbackCost.totalAmount,
   )
 
   return {
@@ -57,9 +57,10 @@ export default function usePaymentPageLogic() {
 
   useEffect(() => {
     const routeState = location.state ?? {}
-    const draft = routeState.bookingDraft && typeof routeState.bookingDraft === 'object'
-      ? routeState.bookingDraft
-      : null
+    const draft =
+      routeState.bookingDraft && typeof routeState.bookingDraft === 'object'
+        ? routeState.bookingDraft
+        : null
 
     const isNewBookingDraft = Boolean(draft && draft.bookingReference == null)
 
@@ -110,22 +111,24 @@ export default function usePaymentPageLogic() {
         status: bookingStatus,
       }
 
-      saveTransaction(createTransaction({
-        transactionId: generateTransactionId(),
-        bookingId: reference,
-        guestDetails: {
-          name: bookingPayload.fullName,
-          email: bookingPayload.email,
-          phone: bookingPayload.phone || '',
-        },
-        itemizedCosts: bookingPayload.itemizedCosts,
-        paymentMethod,
-        totalAmount: bookingPayload.totalAmount,
-        amountPaid: paymentAmount,
-        amountDue: remainingBalanceAfterPayment,
-        paymentType: paymentOption,
-        status: 'completed',
-      }))
+      saveTransaction(
+        createTransaction({
+          transactionId: generateTransactionId(),
+          bookingId: reference,
+          guestDetails: {
+            name: bookingPayload.fullName,
+            email: bookingPayload.email,
+            phone: bookingPayload.phone || '',
+          },
+          itemizedCosts: bookingPayload.itemizedCosts,
+          paymentMethod,
+          totalAmount: bookingPayload.totalAmount,
+          amountPaid: paymentAmount,
+          amountDue: remainingBalanceAfterPayment,
+          paymentType: paymentOption,
+          status: 'completed',
+        }),
+      )
 
       setBookingData(bookingPayload)
       setTransactionSummary({

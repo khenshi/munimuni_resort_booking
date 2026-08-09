@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { resortImages } from '../../../data/landing'
 
 export default function ResortGallery() {
-  const [activeIndex, setActiveIndex] = useState(0)   // State to track the currently active image index in the gallery
+  const [activeIndex, setActiveIndex] = useState(0) // State to track the currently active image index in the gallery
   const touchStartX = useRef(0) // Ref to store the starting X coordinate of a touch event for swipe detection
   const touchCurrentX = useRef(0) // Ref to store the current X coordinate during a touch move event for swipe detection
 
@@ -12,7 +12,7 @@ export default function ResortGallery() {
   }
 
   const goToNext = () => {
-    setActiveIndex((index) => (index + 1) % resortImages.length) 
+    setActiveIndex((index) => (index + 1) % resortImages.length)
   }
 
   // Handlers for touch events to enable swipe navigation on mobile devices
@@ -35,10 +35,17 @@ export default function ResortGallery() {
   }
 
   return (
-    <section className="relative flex flex-col items-center overflow-hidden bg-white px-5 py-20 max-[768px]:px-4 max-[768px]:pt-14 max-[768px]:pb-16" id="resort-gallery">
+    <section
+      className="relative flex flex-col items-center overflow-hidden bg-white px-5 py-20 max-[768px]:px-4 max-[768px]:pt-14 max-[768px]:pb-16"
+      id="resort-gallery"
+    >
       <header className="mx-auto mb-[22px] w-full max-w-[1120px] text-center max-[768px]:mb-4">
-        <p className="font-body text-xs tracking-[.2em] text-[rgba(21,33,49,.62)] uppercase">At A Glance</p>
-        <h2 className="mt-2 text-[clamp(26px,2.4vw,34px)] text-ink max-[768px]:mt-1.5 max-[768px]:mb-6">Resort Gallery</h2>
+        <p className="font-body text-xs tracking-[.2em] text-[rgba(21,33,49,.62)] uppercase">
+          At A Glance
+        </p>
+        <h2 className="mt-2 text-[clamp(26px,2.4vw,34px)] text-ink max-[768px]:mt-1.5 max-[768px]:mb-6">
+          Resort Gallery
+        </h2>
       </header>
 
       <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-center gap-[clamp(24px,4vw,48px)] max-[768px]:grid-cols-1 max-[768px]:gap-[18px]">
@@ -54,7 +61,9 @@ export default function ResortGallery() {
             onClick={goToPrev}
             aria-label="Previous image"
           >
-            <span className="text-[22px] leading-none" aria-hidden="true">‹</span>
+            <span className="text-[22px] leading-none" aria-hidden="true">
+              ‹
+            </span>
           </button>
 
           {/* Main image display area, showing the currently active image in the gallery with appropriate alt text for accessibility */}
@@ -72,11 +81,17 @@ export default function ResortGallery() {
             onClick={goToNext}
             aria-label="Next image"
           >
-            <span className="text-[22px] leading-none" aria-hidden="true">›</span>
+            <span className="text-[22px] leading-none" aria-hidden="true">
+              ›
+            </span>
           </button>
 
           {/* Thumbnail navigation row, allowing users to click on thumbnails to navigate directly to a specific image in the gallery, with ARIA attributes for accessibility */}
-          <div className="mt-3 grid grid-cols-5 gap-2.5 max-[768px]:hidden" role="tablist" aria-label="Resort gallery thumbnails">
+          <div
+            className="mt-3 grid grid-cols-5 gap-2.5 max-[768px]:hidden"
+            role="tablist"
+            aria-label="Resort gallery thumbnails"
+          >
             {resortImages.map((image, index) => (
               <button
                 key={image.alt}
@@ -87,13 +102,21 @@ export default function ResortGallery() {
                 aria-selected={activeIndex === index}
                 role="tab"
               >
-                <img className="block h-[88px] w-full object-cover saturate-90" src={image.src} alt="" aria-hidden="true" />
+                <img
+                  className="block h-[88px] w-full object-cover saturate-90"
+                  src={image.src}
+                  alt=""
+                  aria-hidden="true"
+                />
               </button>
             ))}
           </div>
 
           {/* Meta information about the gallery, including the current image index and a hint for users to swipe or tap thumbnails for navigation, with ARIA live region for announcing changes to assistive technologies */}
-          <div className="mt-2.5 flex items-center justify-between gap-2.5 max-[768px]:hidden" aria-live="polite">
+          <div
+            className="mt-2.5 flex items-center justify-between gap-2.5 max-[768px]:hidden"
+            aria-live="polite"
+          >
             <span className="text-[13px] font-semibold text-[rgba(22,32,51,.82)]">
               {activeIndex + 1} / {resortImages.length}
             </span>
@@ -102,8 +125,13 @@ export default function ResortGallery() {
         </div>
 
         <div className="max-[768px]:text-center">
-          <h2 className="mb-3 text-[clamp(30px,3.2vw,44px)] text-ink max-[768px]:text-[clamp(26px,7vw,34px)]">Experience Inner Peace</h2>
-          <p className="text-base leading-[1.65] text-[rgba(22,32,51,.78)] max-[768px]:text-[15px]">Discover a sanctuary where the rhythm of the waves meets the stillness of the cliffs. Immerse yourself in crystal-clear waters and vibrant coral gardens designed by nature.</p>
+          <h2 className="mb-3 text-[clamp(30px,3.2vw,44px)] text-ink max-[768px]:text-[clamp(26px,7vw,34px)]">
+            Experience Inner Peace
+          </h2>
+          <p className="text-base leading-[1.65] text-[rgba(22,32,51,.78)] max-[768px]:text-[15px]">
+            Discover a sanctuary where the rhythm of the waves meets the stillness of the cliffs.
+            Immerse yourself in crystal-clear waters and vibrant coral gardens designed by nature.
+          </p>
           <p className="mt-3 text-base leading-[1.65] text-[rgba(22,32,51,.78)] max-[768px]:text-[15px]">
             <strong>Explore Our Oasis</strong>
           </p>

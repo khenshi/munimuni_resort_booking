@@ -6,10 +6,15 @@ export default function LandingFooter() {
       <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[1.3fr_1fr_1.2fr] items-start gap-5 max-[900px]:grid-cols-1 max-[900px]:gap-4">
         <div>
           <h3 className="m-0 text-2xl text-white">MuniMuni Beach Resort</h3>
-          <p className="mt-2 leading-[1.6] text-white/70">Relax by the shore, stay for the memories.</p>
+          <p className="mt-2 leading-[1.6] text-white/70">
+            Relax by the shore, stay for the memories.
+          </p>
         </div>
 
-        <nav className="grid gap-2.5 [&_a]:text-white [&_a]:no-underline [&_a]:transition-colors [&_a]:duration-150 [&_a:hover]:text-cyan" aria-label="Footer navigation">
+        <nav
+          className="grid gap-2.5 [&_a]:text-white [&_a]:no-underline [&_a]:transition-colors [&_a]:duration-150 [&_a:hover]:text-cyan"
+          aria-label="Footer navigation"
+        >
           <a href="/#resort-highlights">Highlights</a>
           <a href="/#resort-gallery">Gallery</a>
           <a href="/#featured-offers">Offers</a>
@@ -28,7 +33,9 @@ export default function LandingFooter() {
         </div>
       </div>
 
-      <p className="mx-auto mt-[22px] w-full max-w-[1120px] border-t border-white/15 pt-3.5 text-[13px] text-white/65">{currentYear} MuniMuni Beach Resort. All rights reserved.</p>
+      <p className="mx-auto mt-[22px] w-full max-w-[1120px] border-t border-white/15 pt-3.5 text-[13px] text-white/65">
+        {currentYear} MuniMuni Beach Resort. All rights reserved.
+      </p>
     </footer>
   )
 }

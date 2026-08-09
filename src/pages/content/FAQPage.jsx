@@ -95,7 +95,10 @@ function AccordionCard({ group }) {
   const [openIndex, setOpenIndex] = useState(0)
 
   return (
-    <section className="rounded-[18px] border border-slate-200 bg-white px-[1.15rem] py-[1.1rem]" aria-label={group.title}>
+    <section
+      className="rounded-[18px] border border-slate-200 bg-white px-[1.15rem] py-[1.1rem]"
+      aria-label={group.title}
+    >
       <h3 className="mb-[.65rem] text-[1.05rem] text-slate-900">{group.title}</h3>
       <p className="mt-[.45rem] leading-[1.6] text-slate-600">{group.copy}</p>
       <div className="grid">
@@ -113,10 +116,18 @@ function AccordionCard({ group }) {
                 onClick={() => setOpenIndex(isOpen ? -1 : index)}
               >
                 <span className="text-base font-bold leading-[1.45]">{item.question}</span>
-                <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[1.1rem] font-bold ${isOpen ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-900'}`} aria-hidden="true">{isOpen ? '−' : '+'}</span>
+                <span
+                  className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[1.1rem] font-bold ${isOpen ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-900'}`}
+                  aria-hidden="true"
+                >
+                  {isOpen ? '−' : '+'}
+                </span>
               </button>
               {isOpen ? (
-                <div id={panelId} className="bg-white px-[1.15rem] pb-4 leading-[1.7] text-slate-600">
+                <div
+                  id={panelId}
+                  className="bg-white px-[1.15rem] pb-4 leading-[1.7] text-slate-600"
+                >
                   <p>{item.answer}</p>
                 </div>
               ) : null}
@@ -135,8 +146,12 @@ export default function FAQPage() {
         <section className="grid gap-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_64px_rgba(15,23,42,.08)]">
           <header className="grid gap-4 border-b border-slate-200 bg-[radial-gradient(circle_at_top_right,rgba(14,165,233,.08),transparent_36%),#f8fafc] p-8 max-[760px]:p-[1.35rem]">
             <div>
-              <p className="text-[.82rem] tracking-[.12em] text-slate-700 uppercase">Guest Support</p>
-              <h1 className="m-0 text-[clamp(2rem,3vw,2.8rem)] leading-[1.08] text-slate-900">Frequently Asked Questions</h1>
+              <p className="text-[.82rem] tracking-[.12em] text-slate-700 uppercase">
+                Guest Support
+              </p>
+              <h1 className="m-0 text-[clamp(2rem,3vw,2.8rem)] leading-[1.08] text-slate-900">
+                Frequently Asked Questions
+              </h1>
               <p className="max-w-[760px] leading-[1.75] text-slate-600">
                 Find quick answers to the most common questions about bookings, payments,
                 cancellations, and refunds in a clean, easy-to-scan format.
@@ -144,7 +159,10 @@ export default function FAQPage() {
             </div>
             <div className="flex flex-wrap gap-[.7rem]" aria-label="FAQ topics">
               {FAQ_GROUPS.map((group) => (
-                <span key={group.label} className="inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-[.45rem] text-[.9rem] font-semibold text-slate-900">
+                <span
+                  key={group.label}
+                  className="inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-[.45rem] text-[.9rem] font-semibold text-slate-900"
+                >
                   {group.label}
                 </span>
               ))}

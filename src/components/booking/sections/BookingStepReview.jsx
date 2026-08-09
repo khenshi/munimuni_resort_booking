@@ -71,9 +71,15 @@ export default function BookingStepReview({ formData, selectedOffer, onChange })
         />
         <span>
           I agree to the{' '}
-          <a className="text-[#007bff] underline" href="/policies" target="_blank" rel="noopener noreferrer">
+          <a
+            className="text-[#007bff] underline"
+            href="/policies"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             booking and cancellation policy
-          </a>.
+          </a>
+          .
         </span>
       </label>
     </div>

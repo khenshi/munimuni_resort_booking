@@ -20,7 +20,7 @@ export default function App() {
           <Route index element={<PackagesPage />} />
           <Route path="offers/:offerType/:offerId" element={<PackageOfferDetailsPage />} />
         </Route>
-        <Route path="/policies" element={<PoliciesAgreementsPage />} />  
+        <Route path="/policies" element={<PoliciesAgreementsPage />} />
         <Route path="/faq" element={<FAQPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

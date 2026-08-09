@@ -20,9 +20,11 @@ export function findOffer(offerType, offerId) {
 
 export function findOfferByTitle(title) {
   if (!title) return null
-  return [...cottages, ...overnightOffers, ...dayTourOffers, ...addOns].find(
-    (item) => item.name === title || item.title === title,
-  ) ?? null
+  return (
+    [...cottages, ...overnightOffers, ...dayTourOffers, ...addOns].find(
+      (item) => item.name === title || item.title === title,
+    ) ?? null
+  )
 }
 
 export function getFeaturedCottages(limit = 3) {

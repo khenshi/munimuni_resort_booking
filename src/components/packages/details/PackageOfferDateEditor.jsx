@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { addDaysToISODate, getStayNightsByTab, getTodayISODate, isItemAvailableForDate } from '../../../features/offers/utils/availability'
+import {
+  addDaysToISODate,
+  getStayNightsByTab,
+  getTodayISODate,
+  isItemAvailableForDate,
+} from '../../../features/offers/utils/availability'
 
 export default function PackageOfferDateEditor({
   offerType,
@@ -18,12 +23,18 @@ export default function PackageOfferDateEditor({
   const minCheckInDate = addDaysToISODate(todayISODate, 1)
 
   const stayNights = getStayNightsByTab(offerType)
-  const checkOutDate = useMemo(() => addDaysToISODate(checkInDate, stayNights), [checkInDate, stayNights])
+  const checkOutDate = useMemo(
+    () => addDaysToISODate(checkInDate, stayNights),
+    [checkInDate, stayNights],
+  )
 
   const isDateSelected = Boolean(checkInDate)
   const isPastOrTodaySelected = isDateSelected && checkInDate <= todayISODate
   const isUnavailableForSelectedDate = Boolean(
-    isDateSelected && !isPastOrTodaySelected && selectedAvailabilityItem && !isItemAvailableForDate(selectedAvailabilityItem, checkInDate),
+    isDateSelected &&
+    !isPastOrTodaySelected &&
+    selectedAvailabilityItem &&
+    !isItemAvailableForDate(selectedAvailabilityItem, checkInDate),
   )
 
   const statusMessage = !isDateSelected
@@ -70,12 +81,18 @@ export default function PackageOfferDateEditor({
   }
 
   return (
-    <section className="mt-[18px] flex flex-col gap-3.5 rounded-2xl border border-cyan/25 bg-white p-[18px] shadow-[0_10px_24px_rgba(22,32,51,.08)]" aria-labelledby="offer-booking-panel-heading">
+    <section
+      className="mt-[18px] flex flex-col gap-3.5 rounded-2xl border border-cyan/25 bg-white p-[18px] shadow-[0_10px_24px_rgba(22,32,51,.08)]"
+      aria-labelledby="offer-booking-panel-heading"
+    >
       <div className="flex flex-col gap-1.5">
         <p className="font-body text-xs tracking-[.2em] text-ink/60 uppercase">Book This Offer</p>
-        <h3 className="text-xl text-ink" id="offer-booking-panel-heading">Choose your dates</h3>
+        <h3 className="text-xl text-ink" id="offer-booking-panel-heading">
+          Choose your dates
+        </h3>
         <p className="text-sm leading-[1.5] text-ink/70">
-          Adjust the stay dates below, then continue straight to booking without returning to the offers list.
+          Adjust the stay dates below, then continue straight to booking without returning to the
+          offers list.
         </p>
       </div>
 
@@ -109,7 +126,11 @@ export default function PackageOfferDateEditor({
         </div>
       </div>
 
-      <p className={`text-[13px] leading-[1.5] ${isUnavailableForSelectedDate ? 'text-[rgba(154,68,0,.92)]' : 'text-ink/70'}`} role="status" aria-live="polite">
+      <p
+        className={`text-[13px] leading-[1.5] ${isUnavailableForSelectedDate ? 'text-[rgba(154,68,0,.92)]' : 'text-ink/70'}`}
+        role="status"
+        aria-live="polite"
+      >
         {statusMessage}
       </p>
 

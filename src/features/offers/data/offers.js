@@ -37,7 +37,6 @@ import bluekayak from '../../../assets/bluekayak.jpg'
 import snorkling from '../../../assets/snorkling.jpg'
 import lifevest from '../../../assets/lifevest.jpg'
 
-
 export const cottages = [
   {
     id: 'cove',
@@ -48,7 +47,8 @@ export const cottages = [
     paxMin: 10,
     paxMax: 15,
     paxLabel: '10-15 pax',
-    description: 'Relax by the water and enjoy a refreshing day right by the shore — perfect for groups who want comfort and a stunning sea view.',
+    description:
+      'Relax by the water and enjoy a refreshing day right by the shore — perfect for groups who want comfort and a stunning sea view.',
     imageUrl: cove,
     alt: 'Cove cottage with ocean-facing lounge area',
     availability: {
@@ -62,7 +62,7 @@ export const cottages = [
       'Amenities: Pisonet Wifi, Shower and toilet, and Limited free parking',
       'Corkage Fee: ₱50 per person for outside food and drinks (Food/drinks also available on-site)',
       'Reminders: No early check-in, no pets, no tents, and no loud music/karaoke',
-      ],
+    ],
   },
   {
     id: 'jungle',
@@ -73,7 +73,8 @@ export const cottages = [
     paxMin: 10,
     paxMax: 15,
     paxLabel: '10-15 pax',
-    description: 'Unwind in a shaded spot by the sea and let the cool breeze wash your worries away — a peaceful escape surrounded by nature.',
+    description:
+      'Unwind in a shaded spot by the sea and let the cool breeze wash your worries away — a peaceful escape surrounded by nature.',
     imageUrl: jungle,
     alt: 'Jungle cottage surrounded by trees near the beach',
     availability: {
@@ -98,7 +99,8 @@ export const cottages = [
     paxMin: 20,
     paxMax: 30,
     paxLabel: '20-30 pax',
-    description: 'Relax above the sea on our signature overhanging net and feel the ocean breeze beneath you — a serene and scenic spot best enjoyed by adults or older children.',
+    description:
+      'Relax above the sea on our signature overhanging net and feel the ocean breeze beneath you — a serene and scenic spot best enjoyed by adults or older children.',
     imageUrl: cliffside,
     alt: 'Cliffside cottage with overhanging net escape',
     availability: {
@@ -125,7 +127,8 @@ export const overnightOffers = [
     paxMin: 2,
     paxMax: 2,
     paxLabel: 'Good for 2 guests',
-    description: 'An intimate seaside hideaway offering comfort, privacy, and a beautiful view of the beach — perfect for couples seeking a peaceful retreat.',
+    description:
+      'An intimate seaside hideaway offering comfort, privacy, and a beautiful view of the beach — perfect for couples seeking a peaceful retreat.',
     imageUrl: seaside,
     alt: 'Seaside Room private escape for two',
     availability: {
@@ -143,7 +146,7 @@ export const overnightOffers = [
       'Strictly Prohibited: No walk-ins, no pets, no speakers/loud music/karaoke, and no tent setups.',
       'Exclusions: Toiletries and kitchen/grilling facilities are not included.',
     ],
-  } ,
+  },
   {
     id: 'veranda-room',
     title: 'Veranda',
@@ -152,7 +155,8 @@ export const overnightOffers = [
     paxMin: 1,
     paxMax: 6,
     paxLabel: '1-6 guests',
-    description: 'A spacious dormitory-style room ideal for groups or families looking to relax together by the beach.',
+    description:
+      'A spacious dormitory-style room ideal for groups or families looking to relax together by the beach.',
     imageUrl: veranda,
     alt: 'Veranda Room dormitory-style room for families and barkadas',
     availability: {
@@ -177,7 +181,8 @@ export const overnightOffers = [
     paxMin: 10,
     paxMax: 13,
     paxLabel: '10-13 guests',
-    description: 'Enjoy the waves and scenic beauty just steps away from your cozy open-air room, with the ocean right at your doorstep — perfect for groups or families seeking a beachside getaway.',
+    description:
+      'Enjoy the waves and scenic beauty just steps away from your cozy open-air room, with the ocean right at your doorstep — perfect for groups or families seeking a beachside getaway.',
     imageUrl: cabana,
     alt: 'Cabana Room open-air oceanfront retreat',
     availability: {
@@ -203,7 +208,8 @@ export const overnightOffers = [
     paxMin: 15,
     paxMax: 18,
     paxLabel: '15-18 guests',
-    description: 'Feel the gentle breeze as you indulge in captivating views of the sea — perfect for large groups or families seeking a scenic, relaxing getaway.',
+    description:
+      'Feel the gentle breeze as you indulge in captivating views of the sea — perfect for large groups or families seeking a scenic, relaxing getaway.',
     imageUrl: alfresco,
     alt: 'Al Fresco Room open-air seaside breeze escape',
     availability: {
@@ -317,9 +323,7 @@ export const addOns = [
     paxLabel: 'Per hour',
     description: 'Standard blue kayak for ocean exploration.',
     imageUrl: bluekayak,
-    details: [
-      'Rate: ₱500 per hour of use.',
-    ],
+    details: ['Rate: ₱500 per hour of use.'],
   },
   {
     id: 'snorkeling-gear-addon',
@@ -331,10 +335,7 @@ export const addOns = [
     paxLabel: 'Per hour',
     description: 'Discover the underwater beauty of the cove.',
     imageUrl: snorkling,
-    details: [
-      'Rate: ₱100 per hour.',
-      'Includes: Mask and snorkel set.',
-    ],
+    details: ['Rate: ₱100 per hour.', 'Includes: Mask and snorkel set.'],
   },
   {
     id: 'life-vest-addon',

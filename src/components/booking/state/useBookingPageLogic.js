@@ -19,7 +19,6 @@ import {
   resolveSelectedAvailabilityItem,
 } from '../utils/booking-validation-utils'
 
-
 function calculateCostBreakdown(selectedOffer, formData) {
   const guestCount = Math.max(1, Number.parseInt(formData.guests, 10) || 1)
   let offerCost = Number(selectedOffer?.price) || 0
@@ -71,18 +70,24 @@ export default function useBookingPageLogic() {
   }, [selectedOffer, offerType, offerId])
 
   const selectedAvailabilityItem = useMemo(
-    () => resolveSelectedAvailabilityItem(selectedOffer?.offerType ?? offerType, selectedOffer?.offerId ?? offerId),
+    () =>
+      resolveSelectedAvailabilityItem(
+        selectedOffer?.offerType ?? offerType,
+        selectedOffer?.offerId ?? offerId,
+      ),
     [selectedOffer, offerType, offerId],
   )
 
   const [step, setStep] = useState(1)
   const stayTab = (selectedOffer?.offerType ?? offerType) === 'overnight' ? 'overnight' : 'daytour'
-  const [formData, setFormData] = useState(() => createInitialBookingFormData({
-    prefilledCheckInDate,
-    prefilledCheckOutDate,
-    prefilledGuests,
-    stayTab,
-  }))
+  const [formData, setFormData] = useState(() =>
+    createInitialBookingFormData({
+      prefilledCheckInDate,
+      prefilledCheckOutDate,
+      prefilledGuests,
+      stayTab,
+    }),
+  )
   const todayISODate = getTodayISODate()
   const minCheckInDate = addDaysToISODate(todayISODate, 1)
 
@@ -118,16 +123,24 @@ export default function useBookingPageLogic() {
     setFormData((prev) => ({ ...prev, [key]: value }))
   }
 
-  const guestValidationMessage = useMemo(() => getGuestValidationMessage(formData.guests, maxAllowedGuests), [formData.guests, maxAllowedGuests])
-  const guestInfoErrors = useMemo(
-    () => getGuestInfoErrors(formData),
-    [formData],
+  const guestValidationMessage = useMemo(
+    () => getGuestValidationMessage(formData.guests, maxAllowedGuests),
+    [formData.guests, maxAllowedGuests],
   )
+  const guestInfoErrors = useMemo(() => getGuestInfoErrors(formData), [formData])
   const hasGuestInfoErrors = Object.values(guestInfoErrors).some(Boolean)
-  const checkInValidationMessage = useMemo(() => getCheckInValidationMessage(formData.checkInDate, todayISODate), [formData.checkInDate, todayISODate])
+  const checkInValidationMessage = useMemo(
+    () => getCheckInValidationMessage(formData.checkInDate, todayISODate),
+    [formData.checkInDate, todayISODate],
+  )
 
   const prefilledDateUnavailable = useMemo(
-    () => Boolean(prefilledCheckInDate && selectedAvailabilityItem && !isItemAvailableForDate(selectedAvailabilityItem, prefilledCheckInDate)),
+    () =>
+      Boolean(
+        prefilledCheckInDate &&
+        selectedAvailabilityItem &&
+        !isItemAvailableForDate(selectedAvailabilityItem, prefilledCheckInDate),
+      ),
     [prefilledCheckInDate, selectedAvailabilityItem],
   )
   const isMissingPrefilledDate = Boolean(selectedAvailabilityItem) && !prefilledCheckInDate
@@ -146,7 +159,8 @@ export default function useBookingPageLogic() {
   const canProceed = useMemo(() => {
     if (step === 1) {
       const guestCount = Number.parseInt(formData.guests, 10)
-      const hasBasicDetails = Boolean(formData.checkInDate) && Number.isFinite(guestCount) && guestCount > 0
+      const hasBasicDetails =
+        Boolean(formData.checkInDate) && Number.isFinite(guestCount) && guestCount > 0
       if (!hasBasicDetails) return false
       if (checkInValidationMessage) return false
       if (guestValidationMessage) return false
@@ -155,7 +169,10 @@ export default function useBookingPageLogic() {
       return isItemAvailableForDate(selectedAvailabilityItem, formData.checkInDate)
     }
     if (step === 2) {
-      return Boolean(formData.firstName && formData.lastName && formData.phone && formData.email) && !hasGuestInfoErrors
+      return (
+        Boolean(formData.firstName && formData.lastName && formData.phone && formData.email) &&
+        !hasGuestInfoErrors
+      )
     }
     if (step === 3) return Boolean(formData.termsAccepted)
     return false

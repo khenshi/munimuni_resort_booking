@@ -14,10 +14,12 @@ export default function TopNav({ navItems }) {
 
   useEffect(() => {
     const onDocMouseDown = (event) => {
-      if (!menuButtonRef.current?.contains(event.target) && !mobileMenuRef.current?.contains(event.target)) {
+      if (
+        !menuButtonRef.current?.contains(event.target) &&
+        !mobileMenuRef.current?.contains(event.target)
+      ) {
         setMenuOpen(false)
       }
-
     }
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
@@ -56,8 +58,7 @@ export default function TopNav({ navItems }) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-5 py-[18px]">
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 rounded-[20px] border border-white/15 bg-[rgba(10,14,20,.6)] px-[18px] py-3.5 shadow-[0_18px_60px_rgba(0,0,0,.25)] backdrop-blur-[14px]">
-
-        {/* to be replaced with logo*/} 
+        {/* to be replaced with logo*/}
         <ScrollLink
           className="cursor-pointer whitespace-nowrap font-display text-xl font-bold tracking-[.3px] text-white no-underline"
           to="heroSection"
@@ -70,7 +71,10 @@ export default function TopNav({ navItems }) {
           MuniMuni
         </ScrollLink>
 
-        <nav className="flex flex-1 items-center justify-center gap-7 max-[860px]:hidden" aria-label="Primary navigation">
+        <nav
+          className="flex flex-1 items-center justify-center gap-7 max-[860px]:hidden"
+          aria-label="Primary navigation"
+        >
           {/* Render navigation links using react-scroll's ScrollLink for smooth scrolling to sections */}
           {navItems.map((item) => (
             <ScrollLink
@@ -86,8 +90,12 @@ export default function TopNav({ navItems }) {
               {item.label}
             </ScrollLink>
           ))}
-          <a href="/faq" className="relative cursor-pointer px-1.5 py-2 font-body text-[15px] tracking-[.2px] text-white no-underline after:absolute after:inset-x-1.5 after:bottom-0.5 after:h-px after:origin-center after:scale-x-0 after:bg-cyan after:transition-transform hover:after:scale-x-100" target="_blank" >
-          FAQ
+          <a
+            href="/faq"
+            className="relative cursor-pointer px-1.5 py-2 font-body text-[15px] tracking-[.2px] text-white no-underline after:absolute after:inset-x-1.5 after:bottom-0.5 after:h-px after:origin-center after:scale-x-0 after:bg-cyan after:transition-transform hover:after:scale-x-100"
+            target="_blank"
+          >
+            FAQ
           </a>
         </nav>
 
@@ -121,7 +129,12 @@ export default function TopNav({ navItems }) {
 
       {/* Mobile menu, conditionally rendered based on menuOpen state */}
       {menuOpen && (
-        <div className="absolute inset-x-5 top-[calc(100%-6px)] z-[60] mx-auto max-w-[1200px] max-[860px]:max-w-none" ref={mobileMenuRef} role="dialog" aria-label="Mobile menu">
+        <div
+          className="absolute inset-x-5 top-[calc(100%-6px)] z-[60] mx-auto max-w-[1200px] max-[860px]:max-w-none"
+          ref={mobileMenuRef}
+          role="dialog"
+          aria-label="Mobile menu"
+        >
           <div className="flex flex-col gap-2.5 rounded-[18px] border border-white/15 bg-[rgba(10,14,20,.52)] p-3.5 shadow-[0_26px_80px_rgba(0,0,0,.35)] backdrop-blur-2xl">
             {navItems.map((item) => (
               <button

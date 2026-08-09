@@ -23,7 +23,9 @@ export function createInitialBookingFormData({
 }
 
 export function sanitizeGuestCountInput(rawValue, maxAllowedGuests) {
-  const digitsOnly = String(rawValue ?? '').replace(/\D/g, '').slice(0, 3)
+  const digitsOnly = String(rawValue ?? '')
+    .replace(/\D/g, '')
+    .slice(0, 3)
   if (!digitsOnly) return ''
 
   let nextGuestCount = Number.parseInt(digitsOnly, 10)
@@ -107,7 +109,8 @@ export function buildFullName(firstName, lastName) {
 }
 
 export function getGuestCapacityHint(selectedOffer, checkInDate, maxAllowedGuests) {
-  const isBasicDayTour = selectedOffer?.offerType === 'daytour' && selectedOffer?.offerId === 'basic'
+  const isBasicDayTour =
+    selectedOffer?.offerType === 'daytour' && selectedOffer?.offerId === 'basic'
   if (!isBasicDayTour || !checkInDate || maxAllowedGuests === null) return ''
 
   if (maxAllowedGuests > 0) {

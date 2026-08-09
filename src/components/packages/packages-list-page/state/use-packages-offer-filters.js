@@ -22,14 +22,18 @@ function normalizeFilters(entry) {
   return {
     sortBy: typeof entry.sortBy === 'string' ? entry.sortBy : defaultFilters.sortBy,
     paxValue: typeof entry.paxValue === 'string' ? entry.paxValue : defaultFilters.paxValue,
-    checkInDate: typeof entry.checkInDate === 'string' ? entry.checkInDate : defaultFilters.checkInDate,
+    checkInDate:
+      typeof entry.checkInDate === 'string' ? entry.checkInDate : defaultFilters.checkInDate,
   }
 }
 
 export default function usePackagesOfferFilters(activeTab) {
   const [filtersByTab, setFiltersByTab] = useState(() => readStoredFilters())
 
-  const activeFilters = useMemo(() => normalizeFilters(filtersByTab?.[activeTab]), [filtersByTab, activeTab])
+  const activeFilters = useMemo(
+    () => normalizeFilters(filtersByTab?.[activeTab]),
+    [filtersByTab, activeTab],
+  )
 
   const updateActiveFilters = (patch) => {
     setFiltersByTab((prev) => ({
