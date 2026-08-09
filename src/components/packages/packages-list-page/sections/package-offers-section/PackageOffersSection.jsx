@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { useGroupedPackages } from '../../../../../hooks/useGroupedPackages';
-import { usePackages } from '../../../../../hooks/usePackages'
-import { addOns, cottages, dayTourOffers, overnightOffers } from '../../../../../data/packages'
-import { addDaysToISODate, getStayNightsByTab, getTodayISODate, isItemAvailableForDate } from '../../utils/availability-utils'
+import { useOffers } from '../../../../../features/offers/hooks/useOffers';
+import { addDaysToISODate, getStayNightsByTab, getTodayISODate, isItemAvailableForDate } from '../../../../../features/offers/utils/availability'
 import BookingGuardPopup from '../../feedback/BookingGuardPopup'
 import usePackagesOfferFilters from '../../state/use-packages-offer-filters'
 import OffersActiveFilters from './components/OffersActiveFilters'
@@ -20,11 +18,11 @@ import {
   hasActiveFilters,
   markAndOrderByAvailability,
   sortItems,
-} from '../../utils/offers-logic'
+} from '../../../../../features/offers/utils/offer-list'
 
 export default function PackagesOffersSection({ activeTab }) {
 
-  const { dayTours, overnight, isLoading, error } = useGroupedPackages();
+  const { dayTours, overnight, cottages, addOns, isLoading, error, retry } = useOffers();
 
   const { activeFilters, updateActiveFilters, clearAllFilters } = usePackagesOfferFilters(activeTab)
   const [popupState, setPopupState] = useState({
@@ -64,7 +62,7 @@ export default function PackagesOffersSection({ activeTab }) {
   )
 
   const sortedDayTourOffers = markAndOrderByAvailability(
-    sortItems(filterByPax(dayTourOffers, paxValue, () => Number.POSITIVE_INFINITY), sortBy, (item) => item.title, (item) => item.price),
+    sortItems(filterByPax(dayTours, paxValue, () => Number.POSITIVE_INFINITY), sortBy, (item) => item.title, (item) => item.price),
     checkInDate,
     requiresStayDates,
     isItemAvailableForDate,
@@ -123,7 +121,22 @@ export default function PackagesOffersSection({ activeTab }) {
       <p className="packagesSectionKicker">Our Offers</p>
       <h2 id="packages-list-heading">{heading}</h2>
 
-      <OffersFiltersBar
+      {isLoading ? (
+        <div className="offersStatusPanel" role="status" aria-live="polite">
+          <h3>Loading offers</h3>
+          <p>We are preparing the latest resort options.</p>
+        </div>
+      ) : null}
+
+      {!isLoading && error ? (
+        <div className="offersStatusPanel isError" role="alert">
+          <h3>Offers could not be loaded</h3>
+          <p>{error}</p>
+          <button type="button" className="bookingGuardPopupBtn" onClick={retry}>Try again</button>
+        </div>
+      ) : null}
+
+      {!isLoading && !error ? <OffersFiltersBar
         sortBy={sortBy}
         paxValue={paxValue}
         checkInDate={checkInDate}
@@ -133,11 +146,11 @@ export default function PackagesOffersSection({ activeTab }) {
         onSortChange={(value) => updateActiveFilters({ sortBy: value })}
         onPaxValueChange={(value) => updateActiveFilters({ paxValue: value })}
         onCheckInDateChange={(value) => updateActiveFilters({ checkInDate: value })}
-      />
+      /> : null}
 
-      <OffersActiveFilters hasActiveFilters={showActiveFilters} activeFilterChips={activeFilterChips} onClearAll={clearAllFilters} />
+      {!isLoading && !error ? <OffersActiveFilters hasActiveFilters={showActiveFilters} activeFilterChips={activeFilterChips} onClearAll={clearAllFilters} /> : null}
 
-      <OffersDateNotices
+      {!isLoading && !error ? <OffersDateNotices
         requiresStayDates={requiresStayDates}
         checkInDate={checkInDate}
         isPastOrTodaySelected={isPastOrTodaySelected}
@@ -145,9 +158,9 @@ export default function PackagesOffersSection({ activeTab }) {
         overnightAvailableCount={overnightAvailableCount}
         daytourAvailableCount={daytourAvailableCount}
         cottagesAvailableCount={cottagesAvailableCount}
-      />
+      /> : null}
 
-      <OffersCardsByTab
+      {!isLoading && !error ? <OffersCardsByTab
         activeTab={activeTab}
         sortedOvernightOffers={sortedOvernightOffers}
         sortedAddOns={sortedAddOns}
@@ -157,7 +170,7 @@ export default function PackagesOffersSection({ activeTab }) {
         buildBookingTo={buildBookingToForFilters}
         bookingPrefillState={bookingPrefillState}
         onBookNowClick={handleBookNowClick}
-      />
+      /> : null}
 
       <BookingGuardPopup
         isOpen={popupState.isOpen}

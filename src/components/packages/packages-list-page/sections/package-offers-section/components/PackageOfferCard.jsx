@@ -9,14 +9,14 @@ export default function PackageOfferCard({
   bookingState,
   onBookNowClick,
 }) {
-  const title = offer.name ?? offer.title
+  const title = offer.title
 
   const handleBookNowClick = (event) => {
     const canProceed = onBookNowClick ? onBookNowClick() : true
     if (!canProceed) event.preventDefault()
   }
 
-  const imageAlt = `${title} resort offer`
+  const imageAlt = offer.imageAlt || offer.alt || `${title} resort offer`
 
   return (
     <article className={`${cardClassName} ${isUnavailable ? 'isUnavailable' : ''}`} role="listitem" key={offer.id ?? title}>
@@ -24,8 +24,8 @@ export default function PackageOfferCard({
         <div className="offerCardDetails">
           {isUnavailable ? <p className="offerUnavailableBadge">Unavailable on selected date</p> : null}
           <h4>{title}</h4>
-          <p className="offerPrice">{"PHP " + offer.basePrice}</p>
-          <p className="paxInfo">good for {offer.maxGuests} pax</p>
+          <p className="offerPrice">{offer.priceLabel}</p>
+          <p className="paxInfo">{offer.paxLabel}</p>
           <p>{offer.description}</p>
           <div className="offerCardActions">
             {to ? (

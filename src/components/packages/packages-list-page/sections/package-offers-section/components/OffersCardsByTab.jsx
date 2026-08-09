@@ -11,6 +11,21 @@ export default function OffersCardsByTab({
   bookingPrefillState,
   onBookNowClick,
 }) {
+  const activeOffers = activeTab === 'overnight'
+    ? sortedOvernightOffers
+    : activeTab === 'addons'
+      ? sortedAddOns
+      : [...sortedDayTourOffers, ...sortedCottages]
+
+  if (activeOffers.length === 0) {
+    return (
+      <div className="offersStatusPanel" role="status">
+        <h3>No offers found</h3>
+        <p>There are no active offers in this category right now. Please check again later.</p>
+      </div>
+    )
+  }
+
   return (
     <div className="offersCardsScroll" aria-label="Offers cards scroll area">
       {activeTab === 'overnight' ? (

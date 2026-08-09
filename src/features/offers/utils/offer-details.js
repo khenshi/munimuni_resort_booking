@@ -1,4 +1,4 @@
-import { cottages, dayTourOffers, overnightOffers } from '../../../../data/packages'
+import { findOffer } from './offer-catalog'
 
 export const tabByType = {
   daytour: 'daytour',
@@ -7,7 +7,7 @@ export const tabByType = {
 
 export function resolveOfferDetail(offerType, offerId) {
   if (offerType === 'daytour' && offerId === 'basic') {
-    const basicOffer = dayTourOffers.find((item) => item.id === 'basic')
+    const basicOffer = findOffer(offerType, offerId)
 
     return {
       title: 'Basic Type - Entrance Fee',
@@ -24,8 +24,7 @@ export function resolveOfferDetail(offerType, offerId) {
   }
 
   if (offerType === 'daytour' && offerId?.startsWith('cottage-')) {
-    const cottageId = offerId.replace('cottage-', '')
-    const cottage = cottages.find((item) => item.id === cottageId)
+    const cottage = findOffer(offerType, offerId)
     if (!cottage) return null
 
     return {
@@ -38,7 +37,7 @@ export function resolveOfferDetail(offerType, offerId) {
   }
 
   if (offerType === 'overnight') {
-    const offer = overnightOffers.find((item) => item.id === offerId)
+    const offer = findOffer(offerType, offerId)
     if (!offer) return null
 
     return {
@@ -54,18 +53,5 @@ export function resolveOfferDetail(offerType, offerId) {
 }
 
 export function resolveSelectedAvailabilityItem(offerType, offerId) {
-  if (offerType === 'daytour' && offerId === 'basic') {
-    return dayTourOffers.find((item) => item.id === 'basic') ?? null
-  }
-
-  if (offerType === 'daytour' && offerId?.startsWith('cottage-')) {
-    const cottageId = offerId.replace('cottage-', '')
-    return cottages.find((item) => item.id === cottageId) ?? null
-  }
-
-  if (offerType === 'overnight') {
-    return overnightOffers.find((item) => item.id === offerId) ?? null
-  }
-
-  return null
+  return findOffer(offerType, offerId)
 }

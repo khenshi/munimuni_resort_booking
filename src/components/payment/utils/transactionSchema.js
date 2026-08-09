@@ -3,7 +3,7 @@
  * Defines the standardized Transaction Object and provides localStorage utilities
  */
 
-import { cottages, overnightOffers, dayTourOffers } from '../../../data/packages'
+import { findOfferByTitle } from '../../../features/offers/utils/offer-catalog'
 
 // Transaction Object Structure
 export const createTransaction = ({
@@ -68,37 +68,6 @@ export const getAllTransactions = () => {
   }
 }
 
-// Helper function to ensure booking has valid itemizedCosts and totalAmount
-export const ensureBookingCosts = (booking) => {
-  if (!booking.itemizedCosts) {
-    // Calculate costs based on propertyName or bookingReference
-    let roomCost = 0
-    if (booking.propertyName) {
-      if (booking.propertyName.toLowerCase().includes('day tour') || booking.propertyName.toLowerCase().includes('day')) {
-        roomCost = 1000 // ₱1000 for Day Tour
-      } else if (booking.propertyName.toLowerCase().includes('overnight') || booking.propertyName.toLowerCase().includes('night')) {
-        roomCost = 2500 // ₱2500 for Overnight
-      } else {
-        roomCost = 1000 // Default to ₱1000
-      }
-    } else {
-      roomCost = 1000 // Default if no propertyName
-    }
-
-    booking.itemizedCosts = {
-      room: roomCost,
-      addOns: 0,
-      rentals: 0
-    }
-  }
-
-  // Ensure totalAmount is calculated
-  booking.totalAmount = (booking.itemizedCosts.room || 0) + 
-                       (booking.itemizedCosts.rentals || 0)
-
-  return booking
-}
-
 // Helper function to calculate booking costs from official package data
 export const calculateBookingCosts = (booking) => {
   if (Number.isFinite(Number(booking?.totalAmount)) && booking?.itemizedCosts) {
@@ -125,13 +94,7 @@ export const calculateBookingCosts = (booking) => {
 
   // Find room/cottage price
   if (!roomCost) {
-    const allPackages = [...cottages, ...overnightOffers, ...dayTourOffers]
-    const matchedPackage = allPackages.find(pkg => 
-      pkg.name === booking.propertyName || 
-      pkg.title === booking.propertyName ||
-      pkg.name === booking.title || 
-      pkg.title === booking.title
-    )
+    const matchedPackage = findOfferByTitle(booking.propertyName || booking.title)
     if (matchedPackage) {
       roomCost = matchedPackage.price
     } else {
@@ -151,11 +114,6 @@ export const calculateBookingCosts = (booking) => {
   const totalAmount = roomCost + rentalsCost
 
   return { itemizedCosts, totalAmount }
-}
-
-export const getTransactionById = (transactionId) => {
-  const transactions = getAllTransactions()
-  return transactions.find(t => t.transactionId === transactionId)
 }
 
 export const generateTransactionId = () => {

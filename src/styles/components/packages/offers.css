@@ -56,6 +56,26 @@
   color: rgba(22, 32, 51, 0.72);
 }
 
+.offersStatusPanel {
+  margin: 12px 0 18px;
+  padding: 18px;
+  border: 1px solid rgba(var(--color-cyan-rgb), 0.3);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  color: rgba(22, 32, 51, 0.78);
+}
+
+.offersStatusPanel.isError {
+  border-color: rgba(184, 55, 55, 0.35);
+  background: rgba(255, 246, 246, 0.94);
+}
+
+.offersStatusPanel h3 {
+  margin: 0 0 6px;
+  color: var(--color-ink);
+  font-size: 17px;
+}
+
 .offersActiveFilters {
   margin-bottom: 14px;
   display: flex;

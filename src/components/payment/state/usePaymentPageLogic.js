@@ -145,7 +145,6 @@ export default function usePaymentPageLogic() {
   return {
     checkoutMode,
     bookingData,
-    payableBookings: [],
     paymentMethod,
     setPaymentMethod,
     paymentOption,

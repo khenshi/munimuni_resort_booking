@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { defaultFilters } from '../utils/offers-logic'
+import { defaultFilters } from '../../../../features/offers/utils/offer-list'
 
 const OFFERS_FILTERS_STORAGE_KEY = 'resortPackagesOffersFiltersV1'
 

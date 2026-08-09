@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { infoContentByTab } from '../../../../data/packages'
+import { getOfferInfoContent } from '../../../../features/offers/utils/offer-catalog'
 
 export default function PackagesInfoSection({ activeTab }) {
-  const content = infoContentByTab[activeTab] ?? infoContentByTab.daytour
+  const content = getOfferInfoContent(activeTab)
   const [isExpanded, setIsExpanded] = useState(false)
   const contentId = 'packages-info-content'
 
