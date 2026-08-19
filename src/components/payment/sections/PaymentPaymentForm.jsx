@@ -20,12 +20,10 @@ export default function PaymentPaymentForm({
     name: '',
   })
   const [localErrors, setLocalErrors] = useState({})
-  const fieldGroupClass = 'mt-4'
-  const labelClass =
-    'mb-[.45rem] block text-[.85rem] font-bold tracking-[.08em] text-[#3a5876] uppercase'
-  const inputClass =
-    'box-border w-full rounded-xl border border-ink/20 bg-white px-[.85rem] py-3 font-body text-[.95rem] text-[#11263d] transition focus:border-cyan focus:outline-none focus:ring-3 focus:ring-cyan/10'
-  const errorTextClass = 'mt-[.35rem] block text-[.78rem] font-medium text-red-600'
+  const fieldGroupClass = 'mt-5'
+  const labelClass = 'ui-label mb-1.5 block'
+  const inputClass = 'ui-field'
+  const errorTextClass = 'ui-field-error mt-1.5 block'
 
   const handleCardChange = (e) => {
     let { name, value } = e.target
@@ -93,40 +91,63 @@ export default function PaymentPaymentForm({
   }
 
   return (
-    <div className="mt-4 rounded-[20px] border border-ink/10 bg-white/90 p-5 shadow-[0_18px_44px_rgba(22,32,51,.08)] max-[560px]:rounded-2xl max-[560px]:p-4">
-      <h2 className="mb-5 font-display text-[clamp(1.35rem,2.2vw,1.8rem)] text-ink">
-        Payment Details
-      </h2>
+    <section
+      className="ui-surface min-w-0 p-6 max-[560px]:p-4"
+      aria-labelledby="payment-details-heading"
+    >
+      <header className="border-b border-ink/10 pb-5">
+        <p className="ui-eyebrow">Final Step</p>
+        <h2 className="mt-1.5 font-display text-[28px] text-ink" id="payment-details-heading">
+          Payment details
+        </h2>
+        <p className="mt-1 text-sm leading-[1.6] text-ink/60">
+          Choose how much to pay today, then select your preferred payment method.
+        </p>
+      </header>
 
       {checkoutMode === 'new' ? (
         <div className={fieldGroupClass}>
-          <label className={labelClass}>Payment Type</label>
-          <div className="grid grid-cols-2 gap-[.65rem] max-[860px]:grid-cols-1">
-            <label className="flex items-center gap-[.55rem] rounded-xl border border-ink/20 bg-white px-3 py-[.7rem] text-[.95rem] font-semibold text-[#14314d]">
+          <p className={labelClass}>Payment amount</p>
+          <div className="grid grid-cols-2 gap-3 max-[620px]:grid-cols-1">
+            <label
+              className={`flex cursor-pointer items-center gap-3 rounded-[12px] border px-3.5 py-3 text-sm font-semibold transition-colors ${
+                paymentOption === 'full'
+                  ? 'border-cyan/45 bg-cyan/[.08] text-ink'
+                  : 'border-ink/15 bg-white text-ink/70 hover:border-cyan/25'
+              }`}
+            >
               <input
+                className="accent-cyan"
                 type="radio"
                 name="paymentType"
                 value="full"
                 checked={paymentOption === 'full'}
                 onChange={(event) => setPaymentOption(event.target.value)}
               />
-              Full Payment
+              Full payment
             </label>
-            <label className="flex items-center gap-[.55rem] rounded-xl border border-ink/20 bg-white px-3 py-[.7rem] text-[.95rem] font-semibold text-[#14314d]">
+            <label
+              className={`flex cursor-pointer items-center gap-3 rounded-[12px] border px-3.5 py-3 text-sm font-semibold transition-colors ${
+                paymentOption === 'downpayment'
+                  ? 'border-cyan/45 bg-cyan/[.08] text-ink'
+                  : 'border-ink/15 bg-white text-ink/70 hover:border-cyan/25'
+              }`}
+            >
               <input
+                className="accent-cyan"
                 type="radio"
                 name="paymentType"
                 value="downpayment"
                 checked={paymentOption === 'downpayment'}
                 onChange={(event) => setPaymentOption(event.target.value)}
               />
-              Downpayment (50%)
+              50% downpayment
             </label>
           </div>
         </div>
       ) : (
         <div className={fieldGroupClass}>
-          <label className={labelClass}>Payment Type</label>
+          <p className={labelClass}>Payment amount</p>
           <p className="text-ink-soft">Balance Payment (Remaining amount only)</p>
         </div>
       )}
@@ -137,7 +158,7 @@ export default function PaymentPaymentForm({
         </label>
         <select
           id="payment-method"
-          className="box-border w-full rounded-xl border border-ink/20 bg-white px-[.8rem] py-[.68rem] font-body text-[#11263d] focus:border-cyan focus:outline-none focus:ring-4 focus:ring-cyan/15"
+          className="ui-field"
           value={paymentMethod}
           onChange={(event) => {
             setPaymentMethod(event.target.value)
@@ -151,10 +172,13 @@ export default function PaymentPaymentForm({
       </div>
 
       {(paymentMethod === 'Credit Card' || paymentMethod === 'Debit Card') && (
-        <div className="mt-5 flex flex-col gap-[.85rem] border-t border-dashed border-ink/15 pt-5">
+        <div className="mt-5 flex flex-col gap-4 border-t border-ink/10 pt-5">
           <div>
-            <label className={labelClass}>Cardholder Name</label>
+            <label className={labelClass} htmlFor="cardholder-name">
+              Cardholder name
+            </label>
             <input
+              id="cardholder-name"
               type="text"
               name="name"
               placeholder="John Doe"
@@ -165,8 +189,11 @@ export default function PaymentPaymentForm({
             {localErrors.name && <span className={errorTextClass}>{localErrors.name}</span>}
           </div>
           <div>
-            <label className={labelClass}>Card Number</label>
+            <label className={labelClass} htmlFor="card-number">
+              Card number
+            </label>
             <input
+              id="card-number"
               type="text"
               name="number"
               placeholder="0000 0000 0000 0000"
@@ -176,10 +203,13 @@ export default function PaymentPaymentForm({
             />
             {localErrors.number && <span className={errorTextClass}>{localErrors.number}</span>}
           </div>
-          <div className="grid grid-cols-2 gap-[.85rem] max-[860px]:grid-cols-1">
+          <div className="grid grid-cols-2 gap-4 max-[620px]:grid-cols-1">
             <div>
-              <label className={labelClass}>Expiry Date</label>
+              <label className={labelClass} htmlFor="card-expiry">
+                Expiry date
+              </label>
               <input
+                id="card-expiry"
                 type="text"
                 name="expiry"
                 placeholder="MM/YY"
@@ -190,8 +220,11 @@ export default function PaymentPaymentForm({
               {localErrors.expiry && <span className={errorTextClass}>{localErrors.expiry}</span>}
             </div>
             <div>
-              <label className={labelClass}>CVV</label>
+              <label className={labelClass} htmlFor="card-cvv">
+                CVV
+              </label>
               <input
+                id="card-cvv"
                 type="password"
                 name="cvv"
                 placeholder="***"
@@ -206,7 +239,7 @@ export default function PaymentPaymentForm({
       )}
 
       {paymentMethod === 'QR Ph' && (
-        <div className="mt-5 flex flex-col items-center gap-4 rounded-[18px] border border-ink/10 bg-white p-6">
+        <div className="mt-5 flex flex-col items-center gap-4 rounded-[18px] border border-cyan/15 bg-cyan/[.045] p-6">
           <img
             src="/images/qr-ph-demo.png"
             alt="QR Ph"
@@ -218,13 +251,18 @@ export default function PaymentPaymentForm({
         </div>
       )}
 
-      <div className="mt-4 rounded-[14px] border border-cyan/25 bg-cyan/10 px-[.85rem] py-[.7rem] text-[#123451] [&_p]:my-1">
-        <p>
-          <strong>Payable Now:</strong> {formatCurrency(paymentAmount)}
-        </p>
-        <p>
-          <strong>Outstanding After Payment:</strong> {formatCurrency(remainingBalanceAfterPayment)}
-        </p>
+      <div className="mt-5 rounded-[14px] border border-cyan/20 bg-cyan/[.07] p-4 text-ink">
+        <div className="flex items-end justify-between gap-4">
+          <span className="text-sm font-semibold">Payable now</span>
+          <strong className="font-display text-[26px] leading-none text-cyan">
+            {formatCurrency(paymentAmount)}
+          </strong>
+        </div>
+        {remainingBalanceAfterPayment > 0 ? (
+          <p className="mt-2 border-t border-cyan/15 pt-2 text-xs text-ink/60">
+            Remaining balance after payment: {formatCurrency(remainingBalanceAfterPayment)}
+          </p>
+        ) : null}
       </div>
 
       {externalErrorMessage ? (
@@ -237,7 +275,7 @@ export default function PaymentPaymentForm({
         type="button"
         onClick={validateAndSubmit}
         disabled={isProcessing || paymentAmount <= 0}
-        className="mt-4 cursor-pointer rounded-xl border border-transparent bg-[#11263d] px-[1.1rem] py-[.82rem] font-body font-bold text-white transition-all hover:-translate-y-px hover:shadow-[0_12px_24px_rgba(17,38,61,.3)] disabled:cursor-not-allowed disabled:opacity-55 disabled:transform-none disabled:shadow-none"
+        className="ui-button ui-button-primary mt-5 min-h-12 w-full text-sm"
       >
         {isProcessing
           ? 'Processing...'
@@ -245,6 +283,6 @@ export default function PaymentPaymentForm({
             ? 'Confirm Payment'
             : 'Settle Balance'}
       </button>
-    </div>
+    </section>
   )
 }

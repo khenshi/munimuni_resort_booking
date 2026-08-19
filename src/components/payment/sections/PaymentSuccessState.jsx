@@ -12,19 +12,24 @@ export default function PaymentSuccessState({
     'Resort Stay'
 
   return (
-    <>
-      <div className="mt-3 mb-4 rounded-[18px] border border-cyan/35 bg-cyan/10 px-5 py-[1.15rem]">
-        <p className="mt-1.5 text-ink-soft">
+    <div className="max-w-[760px]">
+      <div className="mb-4 rounded-[18px] border border-cyan/25 bg-cyan/[.08] p-5">
+        <span
+          className="inline-flex size-11 items-center justify-center rounded-full bg-cyan text-xl text-white"
+          aria-hidden="true"
+        >
+          ✓
+        </span>
+        <h2 className="mt-3 font-display text-[28px] text-ink">Your reservation is confirmed</h2>
+        <p className="mt-2 leading-[1.65] text-ink/65">
           Booking {transactionSummary.bookingReference} was confirmed with a{' '}
           {transactionSummary.paymentType} payment.
         </p>
       </div>
 
-      <div className="mb-4 rounded-[20px] border border-ink/10 bg-white/90 p-5 shadow-[0_18px_44px_rgba(22,32,51,.08)] max-[560px]:rounded-2xl max-[560px]:p-4">
-        <h2 className="mb-5 font-display text-[clamp(1.35rem,2.2vw,1.8rem)] text-ink">
-          Transaction Summary
-        </h2>
-        <div className="mt-[.9rem] grid grid-cols-2 gap-x-5 gap-y-[.55rem] text-[.95rem] text-ink-soft [&_strong]:text-[#102841] max-[860px]:grid-cols-1">
+      <div className="ui-surface p-5 max-[560px]:p-4">
+        <h2 className="font-display text-[24px] text-ink">Transaction summary</h2>
+        <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm text-ink/65 [&_strong]:text-ink max-[620px]:grid-cols-1">
           <p>
             <strong>Booking Reference:</strong> {transactionSummary.bookingReference}
           </p>
@@ -47,15 +52,11 @@ export default function PaymentSuccessState({
         </div>
       </div>
 
-      <div className="mt-[1.1rem] flex flex-wrap gap-[.65rem]">
-        <button
-          type="button"
-          onClick={onReturnHome}
-          className="mt-4 cursor-pointer rounded-xl border border-transparent bg-[#11263d] px-[1.1rem] py-[.82rem] font-body font-bold text-white transition-all hover:-translate-y-px hover:shadow-[0_12px_24px_rgba(17,38,61,.3)]"
-        >
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button type="button" onClick={onReturnHome} className="ui-button ui-button-primary">
           Return Home
         </button>
       </div>
-    </>
+    </div>
   )
 }

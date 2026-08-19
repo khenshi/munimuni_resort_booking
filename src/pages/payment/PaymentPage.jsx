@@ -55,25 +55,29 @@ export default function PaymentPage() {
 
   return (
     <PaymentPageShell title="Complete Your Payment" onBack={goToPackages}>
-      <PaymentBookingSummary
-        bookingData={bookingData}
-        totalAmount={totalAmount}
-        formatCurrency={formatCurrency}
-      />
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(290px,360px)] items-start gap-6 max-[920px]:grid-cols-1">
+        <PaymentPaymentForm
+          checkoutMode={checkoutMode}
+          paymentOption={paymentOption}
+          setPaymentOption={setPaymentOption}
+          paymentMethod={paymentMethod}
+          setPaymentMethod={setPaymentMethod}
+          paymentAmount={paymentAmount}
+          remainingBalanceAfterPayment={remainingBalanceAfterPayment}
+          errorMessage={errorMessage}
+          isProcessing={isProcessing}
+          onSubmit={handlePayment}
+          formatCurrency={formatCurrency}
+        />
 
-      <PaymentPaymentForm
-        checkoutMode={checkoutMode}
-        paymentOption={paymentOption}
-        setPaymentOption={setPaymentOption}
-        paymentMethod={paymentMethod}
-        setPaymentMethod={setPaymentMethod}
-        paymentAmount={paymentAmount}
-        remainingBalanceAfterPayment={remainingBalanceAfterPayment}
-        errorMessage={errorMessage}
-        isProcessing={isProcessing}
-        onSubmit={handlePayment}
-        formatCurrency={formatCurrency}
-      />
+        <div className="sticky top-[108px] max-[920px]:static max-[920px]:order-first">
+          <PaymentBookingSummary
+            bookingData={bookingData}
+            totalAmount={totalAmount}
+            formatCurrency={formatCurrency}
+          />
+        </div>
+      </div>
     </PaymentPageShell>
   )
 }
