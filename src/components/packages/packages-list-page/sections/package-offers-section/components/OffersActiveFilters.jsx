@@ -6,7 +6,7 @@ export default function OffersActiveFilters({ hasActiveFilters, activeFilterChip
       <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
         {activeFilterChips.map((chip) => (
           <span
-            className="inline-flex items-center rounded-full border border-cyan/30 bg-cyan/10 px-2.5 py-1.5 text-xs font-semibold text-ink/80"
+            className="inline-flex items-center rounded-full border border-cyan/25 bg-cyan/[.08] px-2.5 py-1.5 text-xs font-medium text-ink/75"
             key={chip}
           >
             {chip}
@@ -15,7 +15,7 @@ export default function OffersActiveFilters({ hasActiveFilters, activeFilterChip
       </div>
       <button
         type="button"
-        className="cursor-pointer rounded-[10px] border border-cyan/35 bg-white px-[11px] py-[7px] font-body text-xs font-semibold text-ink hover:bg-cyan/10"
+        className="cursor-pointer rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 font-body text-xs font-semibold text-ink/65 transition hover:border-cyan/20 hover:bg-cyan/[.08] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70"
         onClick={onClearAll}
       >
         Clear all
