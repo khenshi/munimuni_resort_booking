@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import BookingStateNotice from './BookingStateNotice'
 import BookingStepContent from './BookingStepContent'
 import BookingStepsIndicator from '../layout/BookingStepsIndicator'
@@ -24,8 +25,26 @@ export default function BookingPageFlow({
   activeDateUnavailable,
   detailsTo,
 }) {
+  const formRef = useRef(null)
   const actionButtonClass = 'ui-button ui-button-secondary max-[900px]:w-full'
-  const primaryActionClass = 'ui-button ui-button-primary max-[900px]:w-full'
+  const primaryActionClass =
+    'ui-button ui-button-primary min-w-[180px] max-[900px]:min-w-0 max-[900px]:w-full'
+
+  const scrollToForm = () => {
+    window.requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
+
+  const moveToStep = (direction) => {
+    setStep((currentStep) => Math.min(3, Math.max(1, currentStep + direction)))
+    scrollToForm()
+  }
+
+  const editStep = (targetStep) => {
+    setStep(targetStep)
+    scrollToForm()
+  }
 
   return (
     <main className="inner-page-container pt-28 pb-9 max-[900px]:pt-[104px] max-[900px]:pb-6">
@@ -58,7 +77,11 @@ export default function BookingPageFlow({
           />
         ) : (
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(290px,360px)] items-start gap-6 max-[980px]:grid-cols-1 max-[980px]:gap-4">
-            <form className="ui-surface min-w-0 p-[18px]" onSubmit={submitBooking}>
+            <form
+              className="ui-surface min-w-0 scroll-mt-[104px] p-[18px] max-[560px]:p-4"
+              onSubmit={submitBooking}
+              ref={formRef}
+            >
               <BookingStepsIndicator step={step} />
 
               <div className="ui-surface-muted p-3.5">
@@ -73,6 +96,7 @@ export default function BookingPageFlow({
                   guestCapacityHint={guestCapacityHint}
                   maxAllowedGuests={maxAllowedGuests}
                   onChange={onChange}
+                  onEditStep={editStep}
                   availabilityMessage={
                     activeDateUnavailable
                       ? `This offer is unavailable on ${formData.checkInDate}. Pick another check-in date to continue.`
@@ -81,14 +105,14 @@ export default function BookingPageFlow({
                 />
               </div>
 
-              <div className="mt-3.5 flex items-center justify-start gap-2.5 max-[900px]:flex-col">
+              <div className="mt-5 flex items-center gap-3 border-t border-ink/10 pt-4 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-20 max-[900px]:grid max-[900px]:grid-cols-[minmax(0,.72fr)_minmax(0,1.28fr)] max-[900px]:rounded-[14px] max-[900px]:border max-[900px]:border-ink/10 max-[900px]:bg-white/95 max-[900px]:p-2.5 max-[900px]:shadow-[0_-10px_30px_rgba(22,32,51,.08)] max-[900px]:backdrop-blur-md">
                 <button
                   type="button"
                   className={actionButtonClass}
                   disabled={step === 1}
-                  onClick={() => setStep((s) => Math.max(1, s - 1))}
+                  onClick={() => moveToStep(-1)}
                 >
-                  Previous
+                  <span aria-hidden="true">←</span> Previous
                 </button>
 
                 {step < 3 ? (
@@ -96,9 +120,9 @@ export default function BookingPageFlow({
                     type="button"
                     className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
                     disabled={!canProceed}
-                    onClick={() => setStep((s) => Math.min(3, s + 1))}
+                    onClick={() => moveToStep(1)}
                   >
-                    Next Step
+                    Continue <span aria-hidden="true">→</span>
                   </button>
                 ) : (
                   <button
@@ -106,7 +130,7 @@ export default function BookingPageFlow({
                     className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
                     disabled={!canProceed}
                   >
-                    Proceed to Payment
+                    Continue to payment <span aria-hidden="true">→</span>
                   </button>
                 )}
               </div>
