@@ -82,43 +82,45 @@ export default function PackageOfferDateEditor({
 
   return (
     <section
-      className="mt-[18px] flex flex-col gap-3.5 rounded-2xl border border-cyan/25 bg-white p-[18px] shadow-[0_10px_24px_rgba(22,32,51,.08)]"
+      className="flex flex-col gap-4 rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_20px_50px_rgba(22,32,51,.12)] max-[560px]:p-4"
       aria-labelledby="offer-booking-panel-heading"
     >
-      <div className="flex flex-col gap-1.5">
-        <p className="font-body text-xs tracking-[.2em] text-ink/60 uppercase">Book This Offer</p>
-        <h3 className="text-xl text-ink" id="offer-booking-panel-heading">
-          Choose your dates
+      <div className="border-b border-ink/10 pb-4">
+        <p className="ui-eyebrow">Reserve Your Escape</p>
+        <h3
+          className="mt-1.5 font-display text-[25px] leading-tight text-ink"
+          id="offer-booking-panel-heading"
+        >
+          {offerTitle}
         </h3>
-        <p className="text-sm leading-[1.5] text-ink/70">
-          Adjust the stay dates below, then continue straight to booking without returning to the
-          offers list.
+        <p className="mt-2 text-lg font-semibold text-cyan">
+          {offerPriceInfo ?? 'Price available upon confirmation'}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-[18px] gap-y-3 max-[860px]:grid-cols-1">
+      <div className="grid gap-3">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <label htmlFor="offer-details-checkin" className="text-[13px] font-semibold text-ink/80">
-            Check-in
+          <label htmlFor="offer-details-checkin" className="ui-label">
+            Check-in / visit date
           </label>
           <input
             id="offer-details-checkin"
             type="date"
             min={minCheckInDate}
-            className="w-4/5 rounded-[10px] border border-cyan/35 bg-white px-2.5 py-2 font-body text-[13px] text-ink focus-visible:border-cyan/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/20 max-[860px]:w-[95%]"
+            className="ui-field text-[13px]"
             value={checkInDate}
             onChange={(event) => setCheckInDate(event.target.value)}
           />
         </div>
 
         <div className="flex min-w-0 flex-col gap-1.5">
-          <label htmlFor="offer-details-checkout" className="text-[13px] font-semibold text-ink/80">
+          <label htmlFor="offer-details-checkout" className="ui-label">
             Check-out
           </label>
           <input
             id="offer-details-checkout"
             type="date"
-            className="w-4/5 rounded-[10px] border border-cyan/35 bg-white px-2.5 py-2 font-body text-[13px] text-ink focus-visible:border-cyan/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/20 max-[860px]:w-[95%]"
+            className="ui-field text-[13px]"
             value={checkOutDate}
             readOnly
             aria-readonly="true"
@@ -127,7 +129,13 @@ export default function PackageOfferDateEditor({
       </div>
 
       <p
-        className={`text-[13px] leading-[1.5] ${isUnavailableForSelectedDate ? 'text-[rgba(154,68,0,.92)]' : 'text-ink/70'}`}
+        className={`rounded-[10px] border px-3 py-2.5 text-[12px] leading-[1.5] ${
+          isUnavailableForSelectedDate || isPastOrTodaySelected
+            ? 'border-[rgba(179,66,0,.2)] bg-[rgba(255,179,71,.1)] text-[rgba(117,53,7,.92)]'
+            : isDateSelected
+              ? 'border-cyan/20 bg-cyan/[.07] text-ink/70'
+              : 'border-ink/10 bg-ink/[.025] text-ink/60'
+        }`}
         role="status"
         aria-live="polite"
       >
@@ -137,13 +145,17 @@ export default function PackageOfferDateEditor({
       <div className="flex w-full justify-stretch">
         <button
           type="button"
-          className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[10px] border border-transparent bg-[linear-gradient(135deg,#00a9d8_0%,#0091b8_100%)] px-[18px] py-3 font-body text-sm font-semibold tracking-[.2px] text-white transition hover:-translate-y-px hover:shadow-[0_6px_14px_rgba(0,169,216,.3)] focus-visible:border-ink/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 disabled:transform-none disabled:shadow-none"
+          className="ui-button ui-button-primary min-h-12 w-full text-sm"
           onClick={handleBookNow}
           disabled={!isDateSelected || isPastOrTodaySelected || isUnavailableForSelectedDate}
         >
           Book now
         </button>
       </div>
+
+      <p className="text-center text-[11px] leading-[1.5] text-ink/50">
+        You can review guest and payment details before confirmation.
+      </p>
     </section>
   )
 }

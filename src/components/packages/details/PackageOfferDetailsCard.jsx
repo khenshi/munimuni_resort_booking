@@ -28,16 +28,6 @@ export default function PackageOfferDetailsCard({ detail, headingId }) {
       {detail.priceInfo ? (
         <p className="mt-3 text-lg font-semibold text-cyan">{detail.priceInfo}</p>
       ) : null}
-      <ul className="mt-5 grid list-none grid-cols-2 gap-x-6 gap-y-2.5 border-t border-ink/10 pt-5 text-sm leading-[1.55] text-ink/75 max-[760px]:grid-cols-1">
-        {detail.details.map((item) => (
-          <li
-            className="relative pl-4 before:absolute before:top-[.55em] before:left-0 before:size-1.5 before:rounded-full before:bg-cyan"
-            key={item}
-          >
-            {item}
-          </li>
-        ))}
-      </ul>
     </div>
   )
 }
