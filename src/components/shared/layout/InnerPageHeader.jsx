@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import logo from '../../../assets/logo.png'
 
 export default function InnerPageHeader({
   children,
@@ -13,15 +14,14 @@ export default function InnerPageHeader({
       >
         <Link
           to="/"
-          className={`group inline-flex shrink-0 items-baseline text-ink no-underline focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan/80 ${brandClassName}`}
+          className={`group inline-flex shrink-0 items-center text-ink no-underline focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan/80 ${brandClassName}`}
           aria-label={brandLabel}
         >
-          <span className="whitespace-nowrap font-display text-[22px] font-semibold leading-none tracking-[-.2px] transition-colors group-hover:text-cyan max-[420px]:text-xl">
-            MuniMuni
-          </span>
-          <span className="ml-1 text-lg leading-none text-cyan" aria-hidden="true">
-            ·
-          </span>
+          <img
+            src={logo}
+            alt="MuniMuni logo"
+            className="h-10 w-auto object-contain max-[860px]:h-9"
+          />
         </Link>
 
         {children}

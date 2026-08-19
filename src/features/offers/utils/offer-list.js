@@ -120,9 +120,15 @@ export function hasActiveFilters(sortBy, paxValue, checkInDate) {
 export function getActiveFilterChips(sortBy, paxValue, checkInDate) {
   const chips = []
 
-  if (sortBy !== defaultFilters.sortBy) chips.push(`Sort: ${sortByLabelByValue[sortBy] ?? sortBy}`)
-  if (paxValue) chips.push(`Pax: ${paxValue}+`)
-  if (checkInDate) chips.push(`Check-in: ${checkInDate}`)
+  if (paxValue) {
+    chips.push({ key: 'pax', label: `Pax: ${paxValue}+` })
+  }
+  if (checkInDate) {
+    chips.push({ key: 'checkInDate', label: `Check-in: ${checkInDate}` })
+  }
+  if (sortBy !== defaultFilters.sortBy) {
+    chips.push({ key: 'sortBy', label: `Sort: ${sortByLabelByValue[sortBy] ?? sortBy}` })
+  }
 
   return chips
 }

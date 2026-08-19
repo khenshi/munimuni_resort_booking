@@ -8,9 +8,7 @@ import {
 } from '../../../../../features/offers/utils/availability'
 import BookingGuardPopup from '../../feedback/BookingGuardPopup'
 import usePackagesOfferFilters from '../../state/use-packages-offer-filters'
-import OffersActiveFilters from './components/OffersActiveFilters'
 import OffersCardsByTab from './components/OffersCardsByTab'
-import OffersDateNotices from './components/OffersDateNotices'
 import OffersFiltersBar from './components/OffersFiltersBar'
 import {
   buildBookingTo,
@@ -148,6 +146,12 @@ export default function PackagesOffersSection({ activeTab }) {
     return true
   }
 
+  const handleRemoveFilter = (filterKey) => {
+    if (filterKey === 'pax') updateActiveFilters({ paxValue: '' })
+    if (filterKey === 'checkInDate') updateActiveFilters({ checkInDate: '' })
+    if (filterKey === 'sortBy') updateActiveFilters({ sortBy: 'recommended' })
+  }
+
   const showActiveFilters = hasActiveFilters(sortBy, paxValue, checkInDate)
   const activeFilterChips = getActiveFilterChips(sortBy, paxValue, checkInDate)
   const statusPanelClass =
@@ -155,12 +159,8 @@ export default function PackagesOffersSection({ activeTab }) {
   const actionButtonClass = 'ui-button ui-button-primary mt-4'
 
   return (
-    <section className="flex flex-col py-4" aria-labelledby="packages-list-heading">
-      <p className="ui-eyebrow">Our Offers</p>
-      <h2
-        className="mt-2 mb-5 font-display text-[clamp(28px,3vw,38px)] text-ink"
-        id="packages-list-heading"
-      >
+    <section className="flex flex-col" aria-labelledby="packages-list-heading">
+      <h2 className="sr-only" id="packages-list-heading">
         {heading}
       </h2>
 
@@ -192,29 +192,18 @@ export default function PackagesOffersSection({ activeTab }) {
           checkOutDate={checkOutDate}
           requiresStayDates={requiresStayDates}
           minCheckInDate={minCheckInDate}
-          onSortChange={(value) => updateActiveFilters({ sortBy: value })}
-          onPaxValueChange={(value) => updateActiveFilters({ paxValue: value })}
-          onCheckInDateChange={(value) => updateActiveFilters({ checkInDate: value })}
-        />
-      ) : null}
-
-      {!isLoading && !error ? (
-        <OffersActiveFilters
-          hasActiveFilters={showActiveFilters}
-          activeFilterChips={activeFilterChips}
-          onClearAll={clearAllFilters}
-        />
-      ) : null}
-
-      {!isLoading && !error ? (
-        <OffersDateNotices
-          requiresStayDates={requiresStayDates}
-          checkInDate={checkInDate}
           isPastOrTodaySelected={isPastOrTodaySelected}
           activeTab={activeTab}
           overnightAvailableCount={overnightAvailableCount}
           daytourAvailableCount={daytourAvailableCount}
           cottagesAvailableCount={cottagesAvailableCount}
+          activeFilterChips={activeFilterChips}
+          hasActiveFilters={showActiveFilters}
+          onSortChange={(value) => updateActiveFilters({ sortBy: value })}
+          onPaxValueChange={(value) => updateActiveFilters({ paxValue: value })}
+          onCheckInDateChange={(value) => updateActiveFilters({ checkInDate: value })}
+          onRemoveFilter={handleRemoveFilter}
+          onClearAll={clearAllFilters}
         />
       ) : null}
 

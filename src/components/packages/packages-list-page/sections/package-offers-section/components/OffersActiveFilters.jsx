@@ -4,14 +4,18 @@ export default function OffersActiveFilters({ hasActiveFilters, activeFilterChip
   return (
     <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5" aria-live="polite">
       <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
-        {activeFilterChips.map((chip) => (
-          <span
-            className="inline-flex items-center rounded-full border border-cyan/25 bg-cyan/[.08] px-2.5 py-1.5 text-xs font-medium text-ink/75"
-            key={chip}
-          >
-            {chip}
-          </span>
-        ))}
+        {activeFilterChips.map((chip) => {
+          const key = typeof chip === 'object' ? chip.key : chip
+          const label = typeof chip === 'object' ? chip.label : chip
+          return (
+            <span
+              className="inline-flex items-center rounded-full border border-cyan/25 bg-cyan/[.08] px-2.5 py-1.5 text-xs font-medium text-ink/75"
+              key={key}
+            >
+              {label}
+            </span>
+          )
+        })}
       </div>
       <button
         type="button"
