@@ -1,31 +1,26 @@
 import { Link } from 'react-router-dom'
+import InnerPageHeader from '../../shared/layout/InnerPageHeader'
+
+const headerLinkClass =
+  'inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 font-body text-[13px] tracking-[.2px] text-white/75 no-underline transition-all hover:border-white/10 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80 max-[560px]:px-2.5 max-[560px]:text-xs'
 
 export default function BookingPageHeader({ detailsTo = '/packages' }) {
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-cyan/35 bg-white px-5 py-[18px]">
-      <div className="relative mx-auto flex max-w-[1200px] items-center justify-between gap-10">
-        <Link
-          to="/"
-          className="whitespace-nowrap font-display text-xl font-bold tracking-[.3px] text-ink no-underline transition-colors hover:text-cyan"
-        >
-          MuniMuni
+    <InnerPageHeader
+      brandLabel="Return to MuniMuni home"
+      contentClassName="justify-between max-[560px]:gap-2"
+    >
+      <nav
+        className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/[.07] p-1"
+        aria-label="Booking navigation"
+      >
+        <Link to="/packages" className={headerLinkClass}>
+          All Packages
         </Link>
-
-        <nav className="flex items-center gap-3 rounded-xl border border-cyan/25 bg-cyan/10 p-1.5 max-[860px]:gap-2 max-[860px]:p-1">
-          <Link
-            to="/packages"
-            className="inline-block cursor-pointer whitespace-nowrap rounded-lg bg-transparent px-3.5 py-2 font-body text-[13px] tracking-[.2px] text-ink/80 no-underline transition-all hover:bg-cyan/15 hover:text-ink max-[860px]:px-3 max-[860px]:py-1.5 max-[860px]:text-xs"
-          >
-            View More Packages
-          </Link>
-          <Link
-            to={detailsTo}
-            className="inline-block cursor-pointer whitespace-nowrap rounded-lg bg-transparent px-3.5 py-2 font-body text-[13px] tracking-[.2px] text-ink/80 no-underline transition-all hover:bg-cyan/15 hover:text-ink max-[860px]:px-3 max-[860px]:py-1.5 max-[860px]:text-xs"
-          >
-            ← Back to Details
-          </Link>
-        </nav>
-      </div>
-    </header>
+        <Link to={detailsTo} className={headerLinkClass}>
+          <span aria-hidden="true">←</span> Back to Offer
+        </Link>
+      </nav>
+    </InnerPageHeader>
   )
 }
