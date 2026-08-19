@@ -152,15 +152,11 @@ export default function PackagesOffersSection({ activeTab }) {
   const activeFilterChips = getActiveFilterChips(sortBy, paxValue, checkInDate)
   const statusPanelClass =
     'my-3 mb-[18px] rounded-xl border border-cyan/30 bg-white/90 p-[18px] text-ink/80'
-  const actionButtonClass =
-    'mt-4 inline-flex cursor-pointer items-center justify-center rounded-[10px] border border-transparent bg-[linear-gradient(135deg,#00a9d8_0%,#0091b8_100%)] px-3.5 py-2.5 font-body text-[13px] font-semibold tracking-[.2px] text-white'
+  const actionButtonClass = 'ui-button ui-button-primary mt-4'
 
   return (
-    <section
-      className="flex flex-col rounded-[20px] border border-border-soft bg-white p-6 shadow-[0_18px_50px_rgba(22,32,51,.12)]"
-      aria-labelledby="packages-list-heading"
-    >
-      <p className="font-body text-xs tracking-[.2em] text-ink/60 uppercase">Our Offers</p>
+    <section className="ui-surface flex flex-col p-6" aria-labelledby="packages-list-heading">
+      <p className="ui-eyebrow">Our Offers</p>
       <h2 className="mt-2 mb-[18px] text-ink" id="packages-list-heading">
         {heading}
       </h2>

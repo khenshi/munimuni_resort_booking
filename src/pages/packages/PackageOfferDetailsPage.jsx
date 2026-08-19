@@ -27,13 +27,13 @@ export default function PackageOfferDetailsPage() {
   )
 
   return (
-    <div className="min-h-screen bg-sand-soft">
-      <main className="mx-auto min-h-screen max-w-[1200px] px-5 pt-[116px] pb-9 max-[860px]:px-4 max-[860px]:pt-[132px] max-[860px]:pb-6">
+    <div className="inner-page-shell">
+      <main className="inner-page-container min-h-screen pt-[116px] pb-9 max-[860px]:pt-[132px] max-[860px]:pb-6">
         <section
-          className="mt-5 flex flex-col rounded-[20px] border border-border-soft bg-white p-6 shadow-[0_18px_50px_rgba(22,32,51,.12)]"
+          className="ui-surface mt-5 flex flex-col p-6"
           aria-labelledby="offer-detail-heading"
         >
-          <p className="font-body text-xs tracking-[.2em] text-ink/60 uppercase">Offer Details</p>
+          <p className="ui-eyebrow">Offer Details</p>
 
           <PackageOfferDetailsCard detail={detail} headingId="offer-detail-heading" />
 

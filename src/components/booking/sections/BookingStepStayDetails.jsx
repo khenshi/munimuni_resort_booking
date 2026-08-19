@@ -11,10 +11,9 @@ export default function BookingStepStayDetails({
 }) {
   const maxGuests = Number.isFinite(Number(maxAllowedGuests)) ? Number(maxAllowedGuests) : undefined
   const fieldClass = 'grid gap-1.5'
-  const labelClass = 'text-[13px] text-ink/80'
-  const inputClass =
-    'box-border w-full rounded-[10px] border border-ink/20 bg-white px-3 py-2.5 text-ink'
-  const errorClass = 'text-xs leading-[1.35] text-[rgba(179,66,0,.92)]'
+  const labelClass = 'ui-label'
+  const inputClass = 'ui-field'
+  const errorClass = 'ui-field-error'
 
   return (
     <div className="grid grid-cols-2 items-start gap-3 max-[900px]:grid-cols-1">
