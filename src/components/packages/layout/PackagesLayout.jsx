@@ -29,7 +29,7 @@ export default function PackagesLayout() {
 
   return (
     <div className="inner-page-shell">
-      <PackagesPageHeader activeTab={headerActiveTab} onTabChange={handleTabChange} />
+      <PackagesPageHeader />
       <Outlet context={{ activeTab: headerActiveTab, onTabChange: handleTabChange }} />
     </div>
   )
