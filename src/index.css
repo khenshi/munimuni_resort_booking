@@ -30,6 +30,7 @@
 
   body {
     margin: 0;
+    overflow-x: hidden;
     background: var(--color-sand-soft);
     color: var(--color-ink-soft);
   }
@@ -45,6 +46,10 @@
 
   button {
     font-family: inherit;
+  }
+
+  :where(a, button, input, select, textarea):focus-visible {
+    outline-color: var(--color-cyan);
   }
 
   h1,
@@ -73,6 +78,17 @@
 
     h2 {
       font-size: 20px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
     }
   }
 }

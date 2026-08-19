@@ -31,6 +31,17 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
     else goToPrevious()
   }
 
+  const handleGalleryKeyDown = (event) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      goToPrevious()
+    }
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      goToNext()
+    }
+  }
+
   return (
     <section className="mt-7" aria-labelledby={headingId}>
       <div>
@@ -67,7 +78,16 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
           </>
         ) : null}
 
-        <figure className="m-0 overflow-hidden rounded-[20px] border border-ink/10 bg-white p-2 shadow-[0_18px_44px_rgba(22,32,51,.12)]">
+        <figure
+          className="m-0 overflow-hidden rounded-[20px] border border-ink/10 bg-white p-2 shadow-[0_18px_44px_rgba(22,32,51,.12)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
+          tabIndex={galleryImages.length > 1 ? 0 : undefined}
+          onKeyDown={handleGalleryKeyDown}
+          aria-label={
+            galleryImages.length > 1
+              ? 'Package image gallery. Use the left and right arrow keys to change images.'
+              : 'Package image'
+          }
+        >
           <img
             className="block aspect-[16/10] w-full rounded-[15px] object-cover max-[560px]:aspect-[4/3]"
             src={galleryImages[activeIndex]}

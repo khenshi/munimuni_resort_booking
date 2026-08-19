@@ -10,8 +10,9 @@ export default function PackagesInfoSection({ activeTab }) {
   useEffect(() => {
     if (!isExpanded) return
 
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     sectionRef.current?.scrollIntoView({
-      behavior: 'smooth',
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
       block: 'start',
     })
   }, [isExpanded])

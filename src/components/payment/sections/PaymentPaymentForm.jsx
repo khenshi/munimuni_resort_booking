@@ -106,8 +106,8 @@ export default function PaymentPaymentForm({
       </header>
 
       {checkoutMode === 'new' ? (
-        <div className={fieldGroupClass}>
-          <p className={labelClass}>Payment amount</p>
+        <fieldset className={`${fieldGroupClass} border-0 p-0`}>
+          <legend className={labelClass}>Payment amount</legend>
           <div className="grid grid-cols-2 gap-3 max-[620px]:grid-cols-1">
             <label
               className={`flex cursor-pointer items-center gap-3 rounded-[12px] border px-3.5 py-3 text-sm font-semibold transition-colors ${
@@ -144,7 +144,7 @@ export default function PaymentPaymentForm({
               50% downpayment
             </label>
           </div>
-        </div>
+        </fieldset>
       ) : (
         <div className={fieldGroupClass}>
           <p className={labelClass}>Payment amount</p>
@@ -182,11 +182,18 @@ export default function PaymentPaymentForm({
               type="text"
               name="name"
               placeholder="John Doe"
+              autoComplete="cc-name"
               className={`${inputClass} ${localErrors.name ? 'border-red-500 bg-[#fffcfc] focus:ring-red-500/10' : ''}`}
               value={cardDetails.name}
               onChange={handleCardChange}
+              aria-invalid={Boolean(localErrors.name)}
+              aria-describedby={localErrors.name ? 'cardholder-name-error' : undefined}
             />
-            {localErrors.name && <span className={errorTextClass}>{localErrors.name}</span>}
+            {localErrors.name && (
+              <span className={errorTextClass} id="cardholder-name-error" role="alert">
+                {localErrors.name}
+              </span>
+            )}
           </div>
           <div>
             <label className={labelClass} htmlFor="card-number">
@@ -197,11 +204,19 @@ export default function PaymentPaymentForm({
               type="text"
               name="number"
               placeholder="0000 0000 0000 0000"
+              inputMode="numeric"
+              autoComplete="cc-number"
               className={`${inputClass} ${localErrors.number ? 'border-red-500 bg-[#fffcfc] focus:ring-red-500/10' : ''}`}
               value={cardDetails.number}
               onChange={handleCardChange}
+              aria-invalid={Boolean(localErrors.number)}
+              aria-describedby={localErrors.number ? 'card-number-error' : undefined}
             />
-            {localErrors.number && <span className={errorTextClass}>{localErrors.number}</span>}
+            {localErrors.number && (
+              <span className={errorTextClass} id="card-number-error" role="alert">
+                {localErrors.number}
+              </span>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-4 max-[620px]:grid-cols-1">
             <div>
@@ -213,11 +228,19 @@ export default function PaymentPaymentForm({
                 type="text"
                 name="expiry"
                 placeholder="MM/YY"
+                inputMode="numeric"
+                autoComplete="cc-exp"
                 className={`${inputClass} ${localErrors.expiry ? 'border-red-500 bg-[#fffcfc] focus:ring-red-500/10' : ''}`}
                 value={cardDetails.expiry}
                 onChange={handleCardChange}
+                aria-invalid={Boolean(localErrors.expiry)}
+                aria-describedby={localErrors.expiry ? 'card-expiry-error' : undefined}
               />
-              {localErrors.expiry && <span className={errorTextClass}>{localErrors.expiry}</span>}
+              {localErrors.expiry && (
+                <span className={errorTextClass} id="card-expiry-error" role="alert">
+                  {localErrors.expiry}
+                </span>
+              )}
             </div>
             <div>
               <label className={labelClass} htmlFor="card-cvv">
@@ -228,11 +251,19 @@ export default function PaymentPaymentForm({
                 type="password"
                 name="cvv"
                 placeholder="***"
+                inputMode="numeric"
+                autoComplete="cc-csc"
                 className={`${inputClass} ${localErrors.cvv ? 'border-red-500 bg-[#fffcfc] focus:ring-red-500/10' : ''}`}
                 value={cardDetails.cvv}
                 onChange={handleCardChange}
+                aria-invalid={Boolean(localErrors.cvv)}
+                aria-describedby={localErrors.cvv ? 'card-cvv-error' : undefined}
               />
-              {localErrors.cvv && <span className={errorTextClass}>{localErrors.cvv}</span>}
+              {localErrors.cvv && (
+                <span className={errorTextClass} id="card-cvv-error" role="alert">
+                  {localErrors.cvv}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -266,7 +297,10 @@ export default function PaymentPaymentForm({
       </div>
 
       {externalErrorMessage ? (
-        <p className="mt-3 rounded-[10px] border border-red-500 bg-red-50 px-[.65rem] py-[.55rem] text-[.9rem] text-red-800">
+        <p
+          className="mt-3 rounded-[10px] border border-red-500 bg-red-50 px-[.65rem] py-[.55rem] text-[.9rem] text-red-800"
+          role="alert"
+        >
           {externalErrorMessage}
         </p>
       ) : null}
@@ -275,6 +309,7 @@ export default function PaymentPaymentForm({
         type="button"
         onClick={validateAndSubmit}
         disabled={isProcessing || paymentAmount <= 0}
+        aria-busy={isProcessing}
         className="ui-button ui-button-primary mt-5 min-h-12 w-full text-sm"
       >
         {isProcessing

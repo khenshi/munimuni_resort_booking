@@ -94,6 +94,7 @@ export default function TopNav({ navItems }) {
             href="/faq"
             className="relative cursor-pointer px-1.5 py-2 font-body text-[15px] tracking-[.2px] text-white no-underline after:absolute after:inset-x-1.5 after:bottom-0.5 after:h-px after:origin-center after:scale-x-0 after:bg-cyan after:transition-transform hover:after:scale-x-100"
             target="_blank"
+            rel="noreferrer"
           >
             FAQ
           </a>
