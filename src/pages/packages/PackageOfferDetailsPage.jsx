@@ -29,10 +29,7 @@ export default function PackageOfferDetailsPage() {
   return (
     <div className="inner-page-shell">
       <main className="inner-page-container min-h-screen pt-[108px] pb-9 max-[860px]:pt-[104px] max-[860px]:pb-6">
-        <section
-          className="ui-surface mt-5 flex flex-col p-6"
-          aria-labelledby="offer-detail-heading"
-        >
+        <section className="mt-5 flex flex-col" aria-labelledby="offer-detail-heading">
           <p className="ui-eyebrow">Offer Details</p>
 
           <PackageOfferDetailsCard detail={detail} headingId="offer-detail-heading" />

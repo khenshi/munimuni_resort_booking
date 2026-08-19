@@ -1,4 +1,5 @@
 import { useOutletContext } from 'react-router-dom'
+import { LandingFooter } from '../../components/landing'
 import {
   PackagesCatalogueIntro,
   PackagesInfoSection,
@@ -15,6 +16,7 @@ export default function PackagesPage() {
         <PackagesOffersSection activeTab={activeTab} />
         <PackagesInfoSection activeTab={activeTab} />
       </main>
+      <LandingFooter />
     </div>
   )
 }

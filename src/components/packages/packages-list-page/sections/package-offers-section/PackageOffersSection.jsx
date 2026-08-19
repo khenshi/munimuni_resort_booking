@@ -155,9 +155,12 @@ export default function PackagesOffersSection({ activeTab }) {
   const actionButtonClass = 'ui-button ui-button-primary mt-4'
 
   return (
-    <section className="ui-surface flex flex-col p-6" aria-labelledby="packages-list-heading">
+    <section className="flex flex-col py-4" aria-labelledby="packages-list-heading">
       <p className="ui-eyebrow">Our Offers</p>
-      <h2 className="mt-2 mb-[18px] text-ink" id="packages-list-heading">
+      <h2
+        className="mt-2 mb-5 font-display text-[clamp(28px,3vw,38px)] text-ink"
+        id="packages-list-heading"
+      >
         {heading}
       </h2>
 
