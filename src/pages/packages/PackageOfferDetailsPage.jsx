@@ -33,7 +33,6 @@ export default function PackageOfferDetailsPage() {
         <section className="mt-5 flex flex-col" aria-labelledby="offer-detail-heading">
           <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(300px,.65fr)] items-start gap-8 max-[980px]:grid-cols-1 max-[980px]:gap-6">
             <div className="min-w-0">
-              <p className="ui-eyebrow">Offer Details</p>
               <PackageOfferDetailsCard detail={detail} headingId="offer-detail-heading" />
 
               {detail ? (

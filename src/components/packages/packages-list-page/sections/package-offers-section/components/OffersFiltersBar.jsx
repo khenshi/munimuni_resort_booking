@@ -179,16 +179,36 @@ export default function OffersFiltersBar({
 
             <button
               type="button"
-              className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-body text-xs font-semibold text-cyan transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70"
+              className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-body text-xs font-semibold shadow-xs transition-all hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70 ${
+                showReminders
+                  ? 'border-cyan bg-cyan text-white shadow-[0_4px_12px_rgba(0,169,216,.25)]'
+                  : 'border-cyan/35 bg-cyan/[.09] text-[#0e6f94] hover:border-cyan hover:bg-cyan/[.16] hover:text-[#0b536e]'
+              }`}
               aria-expanded={showReminders}
               onClick={() => setShowReminders((prev) => !prev)}
             >
+              <svg
+                className={`size-3.5 shrink-0 ${showReminders ? 'text-white' : 'text-cyan'}`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4" />
+                <path d="M12 8h.01" />
+              </svg>
               <span>
-                {showReminders ? 'Hide resort reminders' : 'Review resort reminders & details'}
+                {showReminders
+                  ? 'Hide resort reminders & details'
+                  : 'Review resort reminders & details'}
               </span>
               <span
                 className={`text-[10px] leading-none transition-transform duration-200 ${
-                  showReminders ? 'rotate-180' : ''
+                  showReminders ? 'rotate-180 text-white' : 'text-cyan'
                 }`}
                 aria-hidden="true"
               >
@@ -233,16 +253,36 @@ export default function OffersFiltersBar({
 
             <button
               type="button"
-              className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-body text-xs font-semibold text-cyan transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70"
+              className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-body text-xs font-semibold shadow-xs transition-all hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70 ${
+                showReminders
+                  ? 'border-cyan bg-cyan text-white shadow-[0_4px_12px_rgba(0,169,216,.25)]'
+                  : 'border-cyan/35 bg-cyan/[.09] text-[#0e6f94] hover:border-cyan hover:bg-cyan/[.16] hover:text-[#0b536e]'
+              }`}
               aria-expanded={showReminders}
               onClick={() => setShowReminders((prev) => !prev)}
             >
+              <svg
+                className={`size-3.5 shrink-0 ${showReminders ? 'text-white' : 'text-cyan'}`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4" />
+                <path d="M12 8h.01" />
+              </svg>
               <span>
-                {showReminders ? 'Hide resort reminders' : 'Review resort reminders & details'}
+                {showReminders
+                  ? 'Hide resort reminders & details'
+                  : 'Review resort reminders & details'}
               </span>
               <span
                 className={`text-[10px] leading-none transition-transform duration-200 ${
-                  showReminders ? 'rotate-180' : ''
+                  showReminders ? 'rotate-180 text-white' : 'text-cyan'
                 }`}
                 aria-hidden="true"
               >

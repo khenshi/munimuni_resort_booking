@@ -86,9 +86,8 @@ export default function PackageOfferDateEditor({
       aria-labelledby="offer-booking-panel-heading"
     >
       <div className="border-b border-ink/10 pb-4">
-        <p className="ui-eyebrow">Reserve Your Escape</p>
         <h3
-          className="mt-1.5 font-display text-[25px] leading-tight text-ink"
+          className="m-0 font-display text-[25px] leading-tight text-ink"
           id="offer-booking-panel-heading"
         >
           {offerTitle}

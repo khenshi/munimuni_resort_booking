@@ -45,8 +45,7 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
   return (
     <section className="mt-7" aria-labelledby={headingId}>
       <div>
-        <p className="ui-eyebrow">A Closer Look</p>
-        <h3 className="mt-1.5 font-display text-[28px] text-ink" id={headingId}>
+        <h3 className="m-0 font-display text-[26px] font-semibold text-ink" id={headingId}>
           Explore the space
         </h3>
       </div>
