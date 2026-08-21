@@ -8,9 +8,7 @@ import {
 } from '../../../../../features/offers/utils/availability'
 import BookingGuardPopup from '../../feedback/BookingGuardPopup'
 import usePackagesOfferFilters from '../../state/use-packages-offer-filters'
-import OffersActiveFilters from './components/OffersActiveFilters'
 import OffersCardsByTab from './components/OffersCardsByTab'
-import OffersDateNotices from './components/OffersDateNotices'
 import OffersFiltersBar from './components/OffersFiltersBar'
 import {
   buildBookingTo,
@@ -148,20 +146,21 @@ export default function PackagesOffersSection({ activeTab }) {
     return true
   }
 
+  const handleRemoveFilter = (filterKey) => {
+    if (filterKey === 'pax') updateActiveFilters({ paxValue: '' })
+    if (filterKey === 'checkInDate') updateActiveFilters({ checkInDate: '' })
+    if (filterKey === 'sortBy') updateActiveFilters({ sortBy: 'recommended' })
+  }
+
   const showActiveFilters = hasActiveFilters(sortBy, paxValue, checkInDate)
   const activeFilterChips = getActiveFilterChips(sortBy, paxValue, checkInDate)
   const statusPanelClass =
     'my-3 mb-[18px] rounded-xl border border-cyan/30 bg-white/90 p-[18px] text-ink/80'
-  const actionButtonClass =
-    'mt-4 inline-flex cursor-pointer items-center justify-center rounded-[10px] border border-transparent bg-[linear-gradient(135deg,#00a9d8_0%,#0091b8_100%)] px-3.5 py-2.5 font-body text-[13px] font-semibold tracking-[.2px] text-white'
+  const actionButtonClass = 'ui-button ui-button-primary mt-4'
 
   return (
-    <section
-      className="flex flex-col rounded-[20px] border border-border-soft bg-white p-6 shadow-[0_18px_50px_rgba(22,32,51,.12)]"
-      aria-labelledby="packages-list-heading"
-    >
-      <p className="font-body text-xs tracking-[.2em] text-ink/60 uppercase">Our Offers</p>
-      <h2 className="mt-2 mb-[18px] text-ink" id="packages-list-heading">
+    <section className="flex flex-col" aria-labelledby="packages-list-heading">
+      <h2 className="sr-only" id="packages-list-heading">
         {heading}
       </h2>
 
@@ -193,29 +192,18 @@ export default function PackagesOffersSection({ activeTab }) {
           checkOutDate={checkOutDate}
           requiresStayDates={requiresStayDates}
           minCheckInDate={minCheckInDate}
-          onSortChange={(value) => updateActiveFilters({ sortBy: value })}
-          onPaxValueChange={(value) => updateActiveFilters({ paxValue: value })}
-          onCheckInDateChange={(value) => updateActiveFilters({ checkInDate: value })}
-        />
-      ) : null}
-
-      {!isLoading && !error ? (
-        <OffersActiveFilters
-          hasActiveFilters={showActiveFilters}
-          activeFilterChips={activeFilterChips}
-          onClearAll={clearAllFilters}
-        />
-      ) : null}
-
-      {!isLoading && !error ? (
-        <OffersDateNotices
-          requiresStayDates={requiresStayDates}
-          checkInDate={checkInDate}
           isPastOrTodaySelected={isPastOrTodaySelected}
           activeTab={activeTab}
           overnightAvailableCount={overnightAvailableCount}
           daytourAvailableCount={daytourAvailableCount}
           cottagesAvailableCount={cottagesAvailableCount}
+          activeFilterChips={activeFilterChips}
+          hasActiveFilters={showActiveFilters}
+          onSortChange={(value) => updateActiveFilters({ sortBy: value })}
+          onPaxValueChange={(value) => updateActiveFilters({ paxValue: value })}
+          onCheckInDateChange={(value) => updateActiveFilters({ checkInDate: value })}
+          onRemoveFilter={handleRemoveFilter}
+          onClearAll={clearAllFilters}
         />
       ) : null}
 

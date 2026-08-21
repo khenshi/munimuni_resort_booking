@@ -11,7 +11,7 @@ export default function OffersCardsByTab({
   bookingPrefillState,
   onBookNowClick,
 }) {
-  const gridClass = 'grid grid-cols-1 gap-3'
+  const gridClass = 'grid grid-cols-2 items-stretch gap-5 max-[820px]:grid-cols-1 max-[560px]:gap-4'
   const statusPanelClass =
     'my-3 mb-[18px] rounded-xl border border-cyan/30 bg-white/90 p-[18px] text-ink/80'
   const activeOffers =
@@ -31,7 +31,7 @@ export default function OffersCardsByTab({
   }
 
   return (
-    <div className="min-h-0 flex-auto pr-1" aria-label="Offers cards scroll area">
+    <div className="min-h-0 flex-auto" aria-label="Available resort offers">
       {activeTab === 'overnight' ? (
         <div className={gridClass} role="list" aria-label="Overnight package offers">
           {sortedOvernightOffers.map((offer) => (
@@ -59,6 +59,7 @@ export default function OffersCardsByTab({
               <PackageOfferCard
                 key={offer.id}
                 offer={offer}
+                featured
                 to={buildDetailsTo(`/packages/offers/daytour/${offer.id}`)}
                 bookingTo={buildBookingTo('daytour', offer.id)}
                 bookingState={bookingPrefillState}
@@ -70,9 +71,10 @@ export default function OffersCardsByTab({
             ))}
           </div>
 
-          <div className="mt-[18px]">
-            <h3 className="text-ink">Cottage Rental Choices</h3>
-            <p className="mt-1.5 text-ink/70">
+          <div className="mt-8 border-t border-ink/10 pt-7">
+            <p className="ui-eyebrow">Complete Your Day</p>
+            <h3 className="mt-1.5 font-display text-[26px] text-ink">Cottage Rental Choices</h3>
+            <p className="mt-1.5 max-w-[620px] text-sm leading-[1.6] text-ink/65">
               Select one cottage option to add to your day tour booking.
             </p>
           </div>

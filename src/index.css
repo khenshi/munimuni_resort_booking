@@ -30,6 +30,7 @@
 
   body {
     margin: 0;
+    overflow-x: hidden;
     background: var(--color-sand-soft);
     color: var(--color-ink-soft);
   }
@@ -45,6 +46,10 @@
 
   button {
     font-family: inherit;
+  }
+
+  :where(a, button, input, select, textarea):focus-visible {
+    outline-color: var(--color-cyan);
   }
 
   h1,
@@ -74,5 +79,62 @@
     h2 {
       font-size: 20px;
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}
+
+@layer components {
+  .inner-page-shell {
+    @apply min-h-screen bg-sand-soft;
+  }
+
+  .inner-page-container {
+    @apply mx-auto w-full max-w-[1200px] px-5 max-[860px]:px-4;
+  }
+
+  .ui-surface {
+    @apply rounded-[20px] border border-border-soft bg-white shadow-[0_18px_50px_rgba(22,32,51,.1)];
+  }
+
+  .ui-surface-muted {
+    @apply rounded-[14px] border border-ink/10 bg-[rgba(246,251,255,.82)];
+  }
+
+  .ui-eyebrow {
+    @apply font-body text-xs tracking-[.2em] text-ink/60 uppercase;
+  }
+
+  .ui-label {
+    @apply text-[13px] font-medium text-ink/80;
+  }
+
+  .ui-field {
+    @apply box-border min-h-11 w-full rounded-[10px] border border-ink/20 bg-white px-3 py-2.5 font-body text-ink transition-[border-color,box-shadow,background-color] placeholder:text-ink/45 focus-visible:border-cyan/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/15 disabled:cursor-not-allowed disabled:bg-ink/5 disabled:text-ink/55 read-only:bg-ink/[.035];
+  }
+
+  .ui-field-error {
+    @apply text-xs leading-[1.35] text-[rgba(179,66,0,.92)];
+  }
+
+  .ui-button {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border px-4 py-2.5 font-body text-[13px] font-semibold tracking-[.2px] no-underline transition-[transform,box-shadow,background-color,border-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70 disabled:cursor-not-allowed disabled:opacity-50 disabled:transform-none disabled:shadow-none;
+  }
+
+  .ui-button-primary {
+    @apply border-transparent bg-[linear-gradient(135deg,#00a9d8_0%,#0091b8_100%)] text-white hover:shadow-[0_8px_20px_rgba(0,169,216,.28)];
+  }
+
+  .ui-button-secondary {
+    @apply border-ink/20 bg-white text-ink hover:border-cyan/45 hover:bg-cyan/10;
   }
 }

@@ -1,7 +1,7 @@
 import { findOffer } from '../../../features/offers/utils/offer-catalog'
 import { addDaysToISODate } from '../../../features/offers/utils/availability'
 
-export const stepLabels = ['Stay Details', 'Guest Info', 'Review']
+export const stepLabels = ['Your stay', 'Guest details', 'Review']
 
 export function resolveAutoCheckOutDate(checkInDate, stayTab) {
   if (!checkInDate) return ''

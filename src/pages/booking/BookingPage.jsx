@@ -3,7 +3,7 @@ export default function BookingPage() {
   const booking = useBookingPageLogic()
 
   return (
-    <div className="min-h-screen bg-sand-soft">
+    <div className="inner-page-shell">
       <BookingPageHeader detailsTo={booking.detailsTo} />
       <BookingPageFlow {...booking} />
     </div>

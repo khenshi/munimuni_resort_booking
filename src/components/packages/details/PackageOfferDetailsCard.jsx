@@ -17,23 +17,17 @@ export default function PackageOfferDetailsCard({ detail, headingId }) {
   }
 
   return (
-    <div
-      className="rounded-[14px] border border-cyan/30 bg-cyan/5 p-[18px]"
-      role="article"
-      aria-label="Selected offer details"
-    >
-      <h2 className="text-ink" id={headingId}>
+    <div className="max-w-[820px] pt-2 pb-1" role="article" aria-label="Selected offer details">
+      <h2
+        className="font-display text-[clamp(34px,4vw,52px)] leading-[1.08] text-ink"
+        id={headingId}
+      >
         {detail.title}
       </h2>
-      <p className="mt-2 mb-3.5 text-ink/75">{detail.subtitle}</p>
+      <p className="mt-3 max-w-[720px] text-base leading-[1.7] text-ink/70">{detail.subtitle}</p>
       {detail.priceInfo ? (
-        <p className="mb-3 text-base font-semibold text-cyan">{detail.priceInfo}</p>
+        <p className="mt-3 text-lg font-semibold text-cyan">{detail.priceInfo}</p>
       ) : null}
-      <ul className="m-0 list-disc space-y-2 pl-[18px] text-ink/90">
-        {detail.details.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
     </div>
   )
 }

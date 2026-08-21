@@ -1,23 +1,31 @@
+import InnerPageHeader from '../../shared/layout/InnerPageHeader'
+
 export default function PaymentPageShell({ title, onBack, children }) {
   return (
-    <div className="min-h-screen bg-[#f6f7f3] px-4 pt-8 pb-12 max-[860px]:pt-[1.2rem] max-[560px]:px-[.7rem]">
-      <div className="mx-auto max-w-[1020px]">
-        {onBack && (
+    <div className="inner-page-shell">
+      <InnerPageHeader brandLabel="Return to MuniMuni home" contentClassName="justify-between">
+        {onBack ? (
           <button
             type="button"
             onClick={onBack}
-            className="cursor-pointer rounded-full border border-border-soft bg-white/85 px-4 py-[.55rem] font-body font-semibold text-ink transition-all hover:-translate-y-px hover:border-cyan/45 hover:shadow-[0_10px_20px_rgba(0,169,216,.16)]"
+            className="inline-flex min-h-9 cursor-pointer items-center rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 transition hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
           >
-            Back to Packages
+            <span aria-hidden="true">←</span>&nbsp; Back to packages
           </button>
-        )}
+        ) : null}
+      </InnerPageHeader>
+
+      <main className="inner-page-container pt-28 pb-12 max-[860px]:pt-[104px] max-[560px]:pb-8">
         {title ? (
-          <h1 className="mt-4 mb-[1.4rem] font-display text-[clamp(2rem,4vw,2.8rem)] tracking-[.4px] text-[#13263e] max-[560px]:mb-4 max-[560px]:text-[1.85rem]">
-            {title}
-          </h1>
+          <header className="mb-6">
+            <p className="ui-eyebrow">Secure Checkout</p>
+            <h1 className="mt-2 mb-0 font-display text-[clamp(34px,4vw,48px)] leading-tight text-ink">
+              {title}
+            </h1>
+          </header>
         ) : null}
         {children}
-      </div>
+      </main>
     </div>
   )
 }

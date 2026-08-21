@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link as ScrollLink } from 'react-scroll'
 import { Link as RouterLink } from 'react-router-dom'
+import logo from '../../../assets/logo.png'
 
 /**
  * @param {Object[]} navItems - An array of navigation items, each containing a 'label' for display and a 'targetId' corresponding to the ID of the section to scroll to when clicked.
@@ -58,9 +59,8 @@ export default function TopNav({ navItems }) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-5 py-[18px]">
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 rounded-[20px] border border-white/15 bg-[rgba(10,14,20,.6)] px-[18px] py-3.5 shadow-[0_18px_60px_rgba(0,0,0,.25)] backdrop-blur-[14px]">
-        {/* to be replaced with logo*/}
         <ScrollLink
-          className="cursor-pointer whitespace-nowrap font-display text-xl font-bold tracking-[.3px] text-white no-underline"
+          className="inline-flex cursor-pointer items-center no-underline"
           to="heroSection"
           spy
           smooth
@@ -68,7 +68,11 @@ export default function TopNav({ navItems }) {
           duration={450}
           aria-label="BeachResort home"
         >
-          MuniMuni
+          <img
+            src={logo}
+            alt="MuniMuni logo"
+            className="h-10 w-auto object-contain max-[860px]:h-9"
+          />
         </ScrollLink>
 
         <nav
@@ -94,6 +98,7 @@ export default function TopNav({ navItems }) {
             href="/faq"
             className="relative cursor-pointer px-1.5 py-2 font-body text-[15px] tracking-[.2px] text-white no-underline after:absolute after:inset-x-1.5 after:bottom-0.5 after:h-px after:origin-center after:scale-x-0 after:bg-cyan after:transition-transform hover:after:scale-x-100"
             target="_blank"
+            rel="noreferrer"
           >
             FAQ
           </a>

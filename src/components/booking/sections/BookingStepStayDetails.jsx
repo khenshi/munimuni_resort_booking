@@ -1,5 +1,4 @@
 export default function BookingStepStayDetails({
-  selectedOffer,
   formData,
   minCheckInDate,
   checkInValidationMessage,
@@ -11,36 +10,18 @@ export default function BookingStepStayDetails({
 }) {
   const maxGuests = Number.isFinite(Number(maxAllowedGuests)) ? Number(maxAllowedGuests) : undefined
   const fieldClass = 'grid gap-1.5'
-  const labelClass = 'text-[13px] text-ink/80'
-  const inputClass =
-    'box-border w-full rounded-[10px] border border-ink/20 bg-white px-3 py-2.5 text-ink'
-  const errorClass = 'text-xs leading-[1.35] text-[rgba(179,66,0,.92)]'
+  const labelClass = 'ui-label'
+  const inputClass = 'ui-field'
+  const errorClass = 'ui-field-error'
 
   return (
-    <div className="grid grid-cols-2 items-start gap-3 max-[900px]:grid-cols-1">
-      <div className={`${fieldClass} col-span-full`}>
-        <label className={labelClass}>Selected Offer</label>
-        <div className="flex items-center gap-3.5 rounded-[10px] border border-cyan/40 bg-cyan/10 px-3 py-2.5 max-[900px]:flex-col max-[900px]:items-start">
-          {selectedOffer.imageUrl ? (
-            <img
-              className="aspect-4/3 w-40 shrink-0 basis-40 rounded-[10px] border border-ink/15 object-cover max-[900px]:w-full max-[900px]:max-w-[260px] max-[900px]:basis-auto"
-              src={selectedOffer.imageUrl}
-              alt={`${selectedOffer.title} preview`}
-            />
-          ) : null}
-          <div className="grid gap-1 [&_strong]:text-ink">
-            <span className="text-sm text-ink/75">
-              <strong>Name:</strong> {selectedOffer.title}
-            </span>
-            <span className="text-sm text-ink/75">
-              <strong>Price:</strong> {selectedOffer.priceInfo}
-            </span>
-            <span className="text-sm text-ink/75">
-              <strong>Number of Pax:</strong> {selectedOffer.paxLabel || 'Not specified'}
-            </span>
-          </div>
-        </div>
-      </div>
+    <div className="grid grid-cols-2 items-start gap-x-4 gap-y-4 max-[720px]:grid-cols-1">
+      <header className="col-span-full mb-1">
+        <h2 className="mt-1.5 font-display text-[26px] text-ink">When are you visiting?</h2>
+        <p className="mt-1 text-sm leading-[1.6] text-ink/60">
+          Confirm your dates and group size before adding guest information.
+        </p>
+      </header>
 
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="checkInDate">
@@ -53,9 +34,15 @@ export default function BookingStepStayDetails({
           min={minCheckInDate}
           value={formData.checkInDate}
           onChange={(e) => onChange('checkInDate', e.target.value)}
+          aria-invalid={Boolean(checkInValidationMessage)}
+          aria-describedby={checkInValidationMessage ? 'checkInDate-error' : undefined}
           required
         />
-        {checkInValidationMessage ? <p className={errorClass}>{checkInValidationMessage}</p> : null}
+        {checkInValidationMessage ? (
+          <p className={errorClass} id="checkInDate-error" role="alert">
+            {checkInValidationMessage}
+          </p>
+        ) : null}
       </div>
 
       <div className={fieldClass}>
@@ -68,11 +55,16 @@ export default function BookingStepStayDetails({
           className={inputClass}
           value={formData.checkOutDate}
           readOnly
+          aria-readonly="true"
         />
+        <p className="text-[11px] leading-[1.35] text-ink/50">Calculated automatically</p>
       </div>
 
       {availabilityMessage ? (
-        <p className="col-span-full my-0.5 rounded-[10px] border border-[rgba(179,66,0,.32)] bg-[rgba(255,179,71,.14)] px-2.5 py-2 text-[13px] leading-[1.4] text-[rgba(97,41,0,.9)]">
+        <p
+          className="col-span-full my-0.5 rounded-[10px] border border-[rgba(179,66,0,.32)] bg-[rgba(255,179,71,.14)] px-2.5 py-2 text-[13px] leading-[1.4] text-[rgba(97,41,0,.9)]"
+          role="alert"
+        >
           {availabilityMessage}
         </p>
       ) : null}
@@ -90,22 +82,32 @@ export default function BookingStepStayDetails({
           value={formData.guests}
           onChange={(e) => onChange('guests', e.target.value)}
           placeholder="Enter guest count"
+          aria-invalid={Boolean(guestValidationMessage)}
+          aria-describedby={
+            guestValidationMessage ? 'guests-error' : guestCapacityHint ? 'guests-hint' : undefined
+          }
           required
         />
-        {guestValidationMessage ? <p className={errorClass}>{guestValidationMessage}</p> : null}
+        {guestValidationMessage ? (
+          <p className={errorClass} id="guests-error" role="alert">
+            {guestValidationMessage}
+          </p>
+        ) : null}
         {guestCapacityHint ? (
-          <p className="text-xs leading-[1.35] text-ink/70">{guestCapacityHint}</p>
+          <p className="text-xs leading-[1.35] text-ink/60" id="guests-hint">
+            {guestCapacityHint}
+          </p>
         ) : null}
       </div>
 
       <div className={`${fieldClass} col-span-full`}>
         <label className={labelClass} htmlFor="specialRequest">
-          Special Request (Optional)
+          Special request <span className="font-normal text-ink/45">(optional)</span>
         </label>
         <textarea
           id="specialRequest"
           rows="3"
-          className={inputClass}
+          className={`${inputClass} resize-y`}
           value={formData.specialRequest}
           onChange={(e) => onChange('specialRequest', e.target.value)}
           placeholder="Any setup requests, celebration notes, or reminders"

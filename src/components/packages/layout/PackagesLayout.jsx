@@ -15,6 +15,7 @@ export default function PackagesLayout() {
   const [activeTab, setActiveTab] = useState(() => readPackagesViewState().activeTab)
 
   const headerActiveTab = detailTab ?? activeTab
+  const isOfferDetailsPage = location.pathname.startsWith('/packages/offers/')
 
   const handleTabChange = (nextTab) => {
     if (activeTab !== nextTab) {
@@ -22,14 +23,14 @@ export default function PackagesLayout() {
       writePackagesViewState({ activeTab: nextTab })
     }
 
-    if (location.pathname.startsWith('/packages/offers/')) {
+    if (isOfferDetailsPage) {
       navigate('/packages')
     }
   }
 
   return (
-    <div className="min-h-screen bg-sand-soft">
-      <PackagesPageHeader activeTab={headerActiveTab} onTabChange={handleTabChange} />
+    <div className="inner-page-shell">
+      <PackagesPageHeader isOfferDetailsPage={isOfferDetailsPage} />
       <Outlet context={{ activeTab: headerActiveTab, onTabChange: handleTabChange }} />
     </div>
   )

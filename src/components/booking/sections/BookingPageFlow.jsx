@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import BookingStateNotice from './BookingStateNotice'
 import BookingStepContent from './BookingStepContent'
 import BookingStepsIndicator from '../layout/BookingStepsIndicator'
+import BookingReservationSummary from '../layout/BookingReservationSummary'
 
 export default function BookingPageFlow({
   pageHeading,
@@ -21,15 +23,37 @@ export default function BookingPageFlow({
   maxAllowedGuests,
   onChange,
   activeDateUnavailable,
+  detailsTo,
 }) {
-  const actionButtonClass =
-    'inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-[10px] border border-ink/25 bg-white px-3.5 py-2 text-ink disabled:cursor-not-allowed disabled:opacity-50 max-[900px]:w-full'
-  const primaryActionClass = `${actionButtonClass} border-transparent bg-cyan text-white`
+  const formRef = useRef(null)
+  const actionButtonClass = 'ui-button ui-button-secondary max-[900px]:w-full'
+  const primaryActionClass =
+    'ui-button ui-button-primary min-w-[180px] max-[900px]:min-w-0 max-[900px]:w-full'
+
+  const scrollToForm = () => {
+    window.requestAnimationFrame(() => {
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      formRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      })
+    })
+  }
+
+  const moveToStep = (direction) => {
+    setStep((currentStep) => Math.min(3, Math.max(1, currentStep + direction)))
+    scrollToForm()
+  }
+
+  const editStep = (targetStep) => {
+    setStep(targetStep)
+    scrollToForm()
+  }
 
   return (
-    <main className="px-5 pt-28 pb-7 max-[900px]:px-4 max-[900px]:pt-[104px] max-[900px]:pb-6">
-      <section className="mx-auto w-full max-w-[980px]" aria-labelledby="booking-heading">
-        <p className="text-xs tracking-[.2em] text-ink/60 uppercase">Reservation</p>
+    <main className="inner-page-container pt-28 pb-9 max-[900px]:pt-[104px] max-[900px]:pb-6">
+      <section className="w-full" aria-labelledby="booking-heading">
+        <p className="ui-eyebrow">Reservation</p>
         <h1 className="mt-2 mb-[18px] text-[clamp(30px,4vw,44px)] text-ink" id="booking-heading">
           {pageHeading}
         </h1>
@@ -56,62 +80,74 @@ export default function BookingPageFlow({
             actionLabel="Choose Another Date"
           />
         ) : (
-          <form
-            className="rounded-[20px] border border-ink/10 bg-white p-[18px] shadow-[0_18px_48px_rgba(0,0,0,.08)]"
-            onSubmit={submitBooking}
-          >
-            <BookingStepsIndicator step={step} />
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(290px,360px)] items-start gap-6 max-[980px]:grid-cols-1 max-[980px]:gap-4">
+            <form
+              className="ui-surface min-w-0 scroll-mt-[104px] p-[18px] max-[560px]:p-4"
+              onSubmit={submitBooking}
+              ref={formRef}
+            >
+              <BookingStepsIndicator step={step} />
 
-            <div className="rounded-[14px] border border-ink/10 bg-[rgba(246,251,255,.82)] p-3.5">
-              <BookingStepContent
-                step={step}
-                selectedOffer={selectedOffer}
-                formData={formData}
-                minCheckInDate={minCheckInDate}
-                checkInValidationMessage={checkInValidationMessage}
-                guestValidationMessage={guestValidationMessage}
-                guestInfoErrors={guestInfoErrors}
-                guestCapacityHint={guestCapacityHint}
-                maxAllowedGuests={maxAllowedGuests}
-                onChange={onChange}
-                availabilityMessage={
-                  activeDateUnavailable
-                    ? `This offer is unavailable on ${formData.checkInDate}. Pick another check-in date to continue.`
-                    : ''
-                }
-              />
-            </div>
+              <div className="ui-surface-muted p-3.5">
+                <BookingStepContent
+                  step={step}
+                  selectedOffer={selectedOffer}
+                  formData={formData}
+                  minCheckInDate={minCheckInDate}
+                  checkInValidationMessage={checkInValidationMessage}
+                  guestValidationMessage={guestValidationMessage}
+                  guestInfoErrors={guestInfoErrors}
+                  guestCapacityHint={guestCapacityHint}
+                  maxAllowedGuests={maxAllowedGuests}
+                  onChange={onChange}
+                  onEditStep={editStep}
+                  availabilityMessage={
+                    activeDateUnavailable
+                      ? `This offer is unavailable on ${formData.checkInDate}. Pick another check-in date to continue.`
+                      : ''
+                  }
+                />
+              </div>
 
-            <div className="mt-3.5 flex items-center justify-start gap-2.5 max-[900px]:flex-col">
-              <button
-                type="button"
-                className={actionButtonClass}
-                disabled={step === 1}
-                onClick={() => setStep((s) => Math.max(1, s - 1))}
-              >
-                Previous
-              </button>
-
-              {step < 3 ? (
+              <div className="mt-5 flex items-center gap-3 border-t border-ink/10 pt-4 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-20 max-[900px]:grid max-[900px]:grid-cols-[minmax(0,.72fr)_minmax(0,1.28fr)] max-[900px]:rounded-[14px] max-[900px]:border max-[900px]:border-ink/10 max-[900px]:bg-white/95 max-[900px]:p-2.5 max-[900px]:shadow-[0_-10px_30px_rgba(22,32,51,.08)] max-[900px]:backdrop-blur-md">
                 <button
                   type="button"
-                  className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
-                  disabled={!canProceed}
-                  onClick={() => setStep((s) => Math.min(3, s + 1))}
+                  className={actionButtonClass}
+                  disabled={step === 1}
+                  onClick={() => moveToStep(-1)}
                 >
-                  Next Step
+                  <span aria-hidden="true">←</span> Previous
                 </button>
-              ) : (
-                <button
-                  type="submit"
-                  className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
-                  disabled={!canProceed}
-                >
-                  Proceed to Payment
-                </button>
-              )}
+
+                {step < 3 ? (
+                  <button
+                    type="button"
+                    className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
+                    disabled={!canProceed}
+                    onClick={() => moveToStep(1)}
+                  >
+                    Continue <span aria-hidden="true">→</span>
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
+                    disabled={!canProceed}
+                  >
+                    Continue to payment <span aria-hidden="true">→</span>
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="max-[980px]:order-first">
+              <BookingReservationSummary
+                selectedOffer={selectedOffer}
+                formData={formData}
+                detailsTo={detailsTo}
+              />
             </div>
-          </form>
+          </div>
         )}
       </section>
     </main>
