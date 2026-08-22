@@ -109,9 +109,9 @@ export default function TopNav({ navItems }) {
 
         {/* Center: Nav Items */}
         <nav
-          className={`flex items-center gap-6 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] max-[860px]:hidden ${
+          className={`flex items-center gap-6  max-[860px]:hidden ${
             isScrolled
-              ? 'flex-1 justify-center border border-transparent bg-transparent px-0 py-0 shadow-none'
+              ? 'flex-1 justify-center border border-transparent bg-transparent px-0 py-0 shadow-none '
               : 'rounded-full border border-white/15 bg-[rgba(10,14,20,.65)] px-6 py-2.5 shadow-[0_18px_60px_rgba(0,0,0,.25)] backdrop-blur-[14px]'
           }`}
           aria-label="Primary navigation"
