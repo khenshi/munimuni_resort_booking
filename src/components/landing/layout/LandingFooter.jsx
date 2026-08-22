@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 const currentYear = new Date().getFullYear()
 
 export default function LandingFooter() {
@@ -19,9 +21,8 @@ export default function LandingFooter() {
           <a href="/#resort-gallery">Gallery</a>
           <a href="/#featured-offers">Offers</a>
           <a href="/#resort-contact">Contact</a>
-          <a href="/faq" target="_blank" rel="noreferrer">
-            FAQ
-          </a>
+          <Link to="/faq">FAQ</Link>
+          <Link to="/policies">Policies & Agreements</Link>
         </nav>
 
         <div className="grid gap-2.5 [&_a]:text-white [&_a]:no-underline [&_a]:transition-colors [&_a]:duration-150 [&_a:hover]:text-cyan">

@@ -1,7 +1,9 @@
 function FacilityIcon({ type }) {
   const iconClass = 'size-5 text-cyan shrink-0'
 
-  {/* mga icons ni, feel nako mas nindot kung magdownload na lng */}
+  {
+    /* mga icons ni, feel nako mas nindot kung magdownload na lng */
+  }
   switch (type) {
     case 'bed':
       return (

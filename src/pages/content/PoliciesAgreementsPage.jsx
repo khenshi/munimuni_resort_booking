@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
+
 const POLICY_GROUPS = [
   {
     label: 'Booking policies',
@@ -39,8 +42,25 @@ const POLICY_GROUPS = [
 
 export default function PoliciesAgreementsPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
-      <main className="mx-auto max-w-[1200px] px-4 pt-6 pb-12">
+    <div className="inner-page-shell">
+      <InnerPageHeader brandLabel="Return to MuniMuni home" contentClassName="justify-between">
+        <div className="flex items-center gap-2">
+          <Link
+            to="/"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.08em] text-ink/70 uppercase no-underline transition hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
+          >
+            <span aria-hidden="true">←</span> Resort home
+          </Link>
+          <Link
+            to="/packages"
+            className="inline-flex min-h-9 items-center justify-center rounded-full bg-cyan px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-white no-underline transition hover:bg-cyan/90"
+          >
+            Book Here
+          </Link>
+        </div>
+      </InnerPageHeader>
+
+      <main className="inner-page-container pt-28 pb-12 max-[860px]:pt-[96px]">
         <section className="grid gap-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_64px_rgba(15,23,42,.08)]">
           <header className="grid gap-4 border-b border-slate-200 bg-[radial-gradient(circle_at_top_right,rgba(14,165,233,.08),transparent_36%),#f8fafc] p-8 max-[760px]:p-[1.35rem]">
             <div>

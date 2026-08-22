@@ -10,7 +10,7 @@ export default function InnerPageHeader({
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-ink/10 bg-[rgba(248,246,237,.92)] backdrop-blur-xl">
       <div
-        className={`mx-auto flex min-h-[76px] max-w-[1200px] items-center gap-4 px-5 py-3 max-[860px]:min-h-[68px] max-[860px]:px-4 ${contentClassName}`}
+        className={`mx-auto flex min-h-[68px] max-w-[1200px] items-center gap-4 px-5 py-2.5 max-[860px]:min-h-[60px] max-[860px]:px-4 ${contentClassName}`}
       >
         <Link
           to="/"
@@ -20,7 +20,7 @@ export default function InnerPageHeader({
           <img
             src={logo}
             alt="MuniMuni logo"
-            className="h-10 w-auto object-contain max-[860px]:h-9"
+            className="h-11 w-auto object-contain max-[860px]:h-9"
           />
         </Link>
 
