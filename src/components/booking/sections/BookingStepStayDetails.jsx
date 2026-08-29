@@ -7,6 +7,10 @@ export default function BookingStepStayDetails({
   maxAllowedGuests,
   onChange,
   availabilityMessage,
+  selectedOffer,
+  isCheckingAvailability,
+  endDateError,
+  guestInfoErrors,
 }) {
   const maxGuests = Number.isFinite(Number(maxAllowedGuests)) ? Number(maxAllowedGuests) : undefined
   const fieldClass = 'grid gap-1.5'
@@ -34,31 +38,45 @@ export default function BookingStepStayDetails({
           min={minCheckInDate}
           value={formData.checkInDate}
           onChange={(e) => onChange('checkInDate', e.target.value)}
-          aria-invalid={Boolean(checkInValidationMessage)}
-          aria-describedby={checkInValidationMessage ? 'checkInDate-error' : undefined}
+          aria-invalid={Boolean(checkInValidationMessage || guestInfoErrors?.checkInDate)}
+          aria-describedby={
+            checkInValidationMessage || guestInfoErrors?.checkInDate
+              ? 'checkInDate-error'
+              : undefined
+          }
           required
         />
-        {checkInValidationMessage ? (
+        {checkInValidationMessage || guestInfoErrors?.checkInDate ? (
           <p className={errorClass} id="checkInDate-error" role="alert">
-            {checkInValidationMessage}
+            {checkInValidationMessage || guestInfoErrors?.checkInDate}
           </p>
         ) : null}
       </div>
 
-      <div className={fieldClass}>
-        <label className={labelClass} htmlFor="checkOutDate">
-          Check-out Date
-        </label>
-        <input
-          id="checkOutDate"
-          type="date"
-          className={inputClass}
-          value={formData.checkOutDate}
-          readOnly
-          aria-readonly="true"
-        />
-        <p className="text-[11px] leading-[1.35] text-ink/50">Calculated automatically</p>
-      </div>
+      {selectedOffer?.type === 'OVERNIGHT' ? (
+        <div className={fieldClass}>
+          <label className={labelClass} htmlFor="checkOutDate">
+            Check-out Date
+          </label>
+          <input
+            id="checkOutDate"
+            type="date"
+            className={inputClass}
+            value={formData.checkOutDate}
+            min={formData.checkInDate || minCheckInDate}
+            onChange={(e) => onChange('checkOutDate', e.target.value)}
+            aria-invalid={Boolean(endDateError || guestInfoErrors?.checkOutDate)}
+            aria-describedby={
+              endDateError || guestInfoErrors?.checkOutDate ? 'checkOutDate-error' : undefined
+            }
+          />
+          {endDateError || guestInfoErrors?.checkOutDate ? (
+            <p className={errorClass} id="checkOutDate-error" role="alert">
+              {endDateError || guestInfoErrors?.checkOutDate}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {availabilityMessage ? (
         <p
@@ -66,6 +84,11 @@ export default function BookingStepStayDetails({
           role="alert"
         >
           {availabilityMessage}
+        </p>
+      ) : null}
+      {isCheckingAvailability ? (
+        <p className="col-span-full text-xs text-ink/55" role="status">
+          Checking live availability…
         </p>
       ) : null}
 
@@ -82,15 +105,19 @@ export default function BookingStepStayDetails({
           value={formData.guests}
           onChange={(e) => onChange('guests', e.target.value)}
           placeholder="Enter guest count"
-          aria-invalid={Boolean(guestValidationMessage)}
+          aria-invalid={Boolean(guestValidationMessage || guestInfoErrors?.guests)}
           aria-describedby={
-            guestValidationMessage ? 'guests-error' : guestCapacityHint ? 'guests-hint' : undefined
+            guestValidationMessage || guestInfoErrors?.guests
+              ? 'guests-error'
+              : guestCapacityHint
+                ? 'guests-hint'
+                : undefined
           }
           required
         />
-        {guestValidationMessage ? (
+        {guestValidationMessage || guestInfoErrors?.guests ? (
           <p className={errorClass} id="guests-error" role="alert">
-            {guestValidationMessage}
+            {guestValidationMessage || guestInfoErrors?.guests}
           </p>
         ) : null}
         {guestCapacityHint ? (
@@ -112,6 +139,11 @@ export default function BookingStepStayDetails({
           onChange={(e) => onChange('specialRequest', e.target.value)}
           placeholder="Any setup requests, celebration notes, or reminders"
         />
+        {guestInfoErrors?.specialRequest ? (
+          <p className={errorClass} role="alert">
+            {guestInfoErrors.specialRequest}
+          </p>
+        ) : null}
       </div>
     </div>
   )

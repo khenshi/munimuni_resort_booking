@@ -1,14 +1,6 @@
 import { Link } from 'react-router-dom'
 import { buildFullName } from '../utils/booking-form-utils'
 
-function formatCurrency(value) {
-  return new Intl.NumberFormat('en-PH', {
-    style: 'currency',
-    currency: 'PHP',
-    maximumFractionDigits: 0,
-  }).format(value)
-}
-
 function formatDate(value) {
   if (!value) return 'Not set'
 
@@ -18,23 +10,6 @@ function formatDate(value) {
     day: 'numeric',
     year: 'numeric',
   }).format(new Date(`${value}T00:00:00`))
-}
-
-function calculateCostBreakdown(selectedOffer, formData) {
-  const guestCount = Math.max(1, Number.parseInt(formData.guests, 10) || 1)
-  let offerCost = Number(selectedOffer?.price) || 0
-  let offerLabel = selectedOffer.title
-
-  if (selectedOffer?.offerType === 'daytour' && selectedOffer?.offerId === 'basic') {
-    offerCost = (Number(selectedOffer?.price) || 0) * guestCount
-    offerLabel = `${selectedOffer.title} × ${guestCount} guest${guestCount > 1 ? 's' : ''}`
-  }
-
-  return {
-    offerLabel,
-    offerCost,
-    totalCost: offerCost,
-  }
 }
 
 function ReviewSection({ eyebrow, title, onEdit, children }) {
@@ -70,7 +45,6 @@ function ReviewRow({ label, value }) {
 }
 
 export default function BookingStepReview({ formData, selectedOffer, onChange, onEditStep }) {
-  const { offerLabel, offerCost, totalCost } = calculateCostBreakdown(selectedOffer, formData)
   const guestDisplayName = buildFullName(formData.firstName, formData.lastName)
 
   return (
@@ -106,22 +80,11 @@ export default function BookingStepReview({ formData, selectedOffer, onChange, o
           {formData.address ? <ReviewRow label="Address" value={formData.address} /> : null}
         </ReviewSection>
 
-        <section className="overflow-hidden rounded-[14px] border border-cyan/20 bg-white">
-          <div className="p-4">
-            <p className="text-[10px] font-semibold tracking-[.16em] text-ink/45 uppercase">
-              Payment Summary
-            </p>
-            <div className="mt-3 flex items-start justify-between gap-4 text-sm text-ink/65">
-              <span>{offerLabel}</span>
-              <span className="shrink-0 font-semibold text-ink">{formatCurrency(offerCost)}</span>
-            </div>
-          </div>
-          <div className="flex items-end justify-between gap-4 border-t border-cyan/15 bg-cyan/[.07] px-4 py-3.5">
-            <span className="text-sm font-semibold text-ink">Total amount</span>
-            <span className="font-display text-[26px] leading-none text-cyan">
-              {formatCurrency(totalCost)}
-            </span>
-          </div>
+        <section className="rounded-[14px] border border-cyan/20 bg-cyan/[.06] p-4">
+          <p className="text-sm leading-[1.65] text-ink/70">
+            The backend will calculate the official total, required deposit, and payment deadline
+            when this reservation is created.
+          </p>
         </section>
 
         <label

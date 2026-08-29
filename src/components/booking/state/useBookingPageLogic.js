@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { resolveAutoCheckOutDate, resolveSelectedOffer } from '../utils/booking-utils'
+import { getPackage, checkPackageAvailability } from '../../../api/packages'
+import { createReservation } from '../../../api/reservations'
+import { publicErrorMessage } from '../../../api/client'
+import { toOffer } from '../../../features/offers/utils/public-package'
 import { addDaysToISODate, getTodayISODate } from '../../../features/offers/utils/availability'
-import { isItemAvailableForDate } from '../../packages/packages-list-page'
 import {
-  buildFullName,
   createInitialBookingFormData,
   getGuestCapacityHint,
   getGuestInfoErrors,
@@ -12,74 +13,27 @@ import {
   sanitizeGuestCountInput,
   sanitizePhoneInput,
 } from '../utils/booking-form-utils'
-import {
-  getActiveDateUnavailable,
-  getCheckInValidationMessage,
-  getMaxAllowedGuests,
-  resolveSelectedAvailabilityItem,
-} from '../utils/booking-validation-utils'
-
-function calculateCostBreakdown(selectedOffer, formData) {
-  const guestCount = Math.max(1, Number.parseInt(formData.guests, 10) || 1)
-  let offerCost = Number(selectedOffer?.price) || 0
-
-  if (selectedOffer?.offerType === 'daytour' && selectedOffer?.offerId === 'basic') {
-    offerCost = (Number(selectedOffer?.price) || 0) * guestCount
-  }
-
-  return {
-    room: offerCost,
-    addOns: 0,
-    rentals: 0,
-    totalAmount: offerCost,
-  }
-}
+import { getCheckInValidationMessage } from '../utils/booking-validation-utils'
 
 export default function useBookingPageLogic() {
   const location = useLocation()
   const navigate = useNavigate()
   const query = new URLSearchParams(location.search)
-  const navigationState = location.state ?? {}
-  const prefillStayDates = navigationState.prefillStayDates ?? {}
-  const selectedOfferFromState = navigationState.selectedOffer
-
   const offerType = query.get('offerType') ?? ''
   const offerId = query.get('offerId') ?? ''
-  const prefilledCheckInDate = prefillStayDates.checkInDate ?? query.get('checkInDate') ?? ''
-  const prefilledCheckOutDate = prefillStayDates.checkOutDate ?? query.get('checkOutDate') ?? ''
-  const prefilledGuests = navigationState.prefillGuestCount ?? query.get('guests') ?? ''
-
-  const selectedOffer = useMemo(() => {
-    const resolvedOffer = resolveSelectedOffer(offerType, offerId)
-    if (!selectedOfferFromState?.title) return resolvedOffer
-
-    return {
-      ...resolvedOffer,
-      ...Object.fromEntries(
-        Object.entries(selectedOfferFromState).filter(([, value]) => value !== undefined),
-      ),
-    }
-  }, [selectedOfferFromState, offerId, offerType])
-
-  const detailsTo = useMemo(() => {
-    const detailOfferType = selectedOffer?.offerType ?? offerType
-    const detailOfferId = selectedOffer?.offerId ?? offerId
-
-    if (!detailOfferType || !detailOfferId) return '/packages'
-    return `/packages/offers/${detailOfferType}/${detailOfferId}`
-  }, [selectedOffer, offerType, offerId])
-
-  const selectedAvailabilityItem = useMemo(
-    () =>
-      resolveSelectedAvailabilityItem(
-        selectedOffer?.offerType ?? offerType,
-        selectedOffer?.offerId ?? offerId,
-      ),
-    [selectedOffer, offerType, offerId],
-  )
-
+  const stayTab = offerType === 'overnight' ? 'overnight' : 'daytour'
+  const [selectedOffer, setSelectedOffer] = useState(null)
+  const [loadError, setLoadError] = useState('')
+  const [isLoadingOffer, setIsLoadingOffer] = useState(Boolean(offerId))
   const [step, setStep] = useState(1)
-  const stayTab = (selectedOffer?.offerType ?? offerType) === 'overnight' ? 'overnight' : 'daytour'
+  const [availability, setAvailability] = useState(null)
+  const [isCheckingAvailability, setIsCheckingAvailability] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const prefilledCheckInDate = query.get('checkInDate') ?? ''
+  const prefilledCheckOutDate = query.get('checkOutDate') ?? ''
+  const prefilledGuests = query.get('guests') ?? ''
   const [formData, setFormData] = useState(() =>
     createInitialBookingFormData({
       prefilledCheckInDate,
@@ -88,155 +42,186 @@ export default function useBookingPageLogic() {
       stayTab,
     }),
   )
+
+  useEffect(() => {
+    if (!offerId) return
+    let active = true
+    setIsLoadingOffer(true)
+    getPackage(offerId)
+      .then((item) => {
+        if (active) setSelectedOffer(toOffer(item))
+      })
+      .catch((error) => {
+        if (active)
+          setLoadError(publicErrorMessage(error, 'The selected package could not be loaded.'))
+      })
+      .finally(() => {
+        if (active) setIsLoadingOffer(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [offerId])
+
   const todayISODate = getTodayISODate()
   const minCheckInDate = addDaysToISODate(todayISODate, 1)
+  const maxAllowedGuests = selectedOffer?.maxGuests ?? 1000
+  const checkInValidationMessage = getCheckInValidationMessage(formData.checkInDate, todayISODate)
+  const guestValidationMessage = getGuestValidationMessage(formData.guests, maxAllowedGuests)
+  const guestInfoErrors = { ...getGuestInfoErrors(formData), ...fieldErrors }
+  const hasGuestInfoErrors = Object.values(guestInfoErrors).some(Boolean)
+  const isOvernight = selectedOffer?.type === 'OVERNIGHT'
+  const endDateError =
+    isOvernight && (!formData.checkOutDate || formData.checkOutDate <= formData.checkInDate)
+      ? 'Check-out must be after check-in.'
+      : ''
 
-  const maxAllowedGuests = useMemo(
-    () => getMaxAllowedGuests(selectedOffer, selectedAvailabilityItem, formData.checkInDate),
-    [selectedOffer, selectedAvailabilityItem, formData.checkInDate],
-  )
+  useEffect(() => {
+    const guestCount = Number(formData.guests)
+    if (
+      !selectedOffer ||
+      !formData.checkInDate ||
+      !Number.isInteger(guestCount) ||
+      guestCount < 1 ||
+      checkInValidationMessage ||
+      endDateError
+    ) {
+      setAvailability(null)
+      return
+    }
+    let active = true
+    const timeout = window.setTimeout(async () => {
+      setIsCheckingAvailability(true)
+      try {
+        const result = await checkPackageAvailability(selectedOffer.slug, {
+          startDate: formData.checkInDate,
+          endDate: isOvernight ? formData.checkOutDate : undefined,
+          guestCount,
+        })
+        if (active) setAvailability(result)
+      } catch (error) {
+        if (active) {
+          setAvailability({
+            available: false,
+            requestError: publicErrorMessage(error, 'Availability could not be checked.'),
+          })
+        }
+      } finally {
+        if (active) setIsCheckingAvailability(false)
+      }
+    }, 350)
+    return () => {
+      active = false
+      window.clearTimeout(timeout)
+    }
+  }, [
+    selectedOffer,
+    formData.checkInDate,
+    formData.checkOutDate,
+    formData.guests,
+    checkInValidationMessage,
+    endDateError,
+    isOvernight,
+  ])
 
   const onChange = (key, value) => {
-    if (key === 'checkOutDate') return
-
-    if (key === 'guests') {
-      const sanitizedGuests = sanitizeGuestCountInput(value, maxAllowedGuests)
-      setFormData((prev) => ({ ...prev, guests: sanitizedGuests }))
-      return
-    }
-
-    if (key === 'phone') {
-      const sanitizedPhone = sanitizePhoneInput(value)
-      setFormData((prev) => ({ ...prev, phone: sanitizedPhone }))
-      return
-    }
-
-    if (key === 'checkInDate') {
-      setFormData((prev) => ({
-        ...prev,
-        checkInDate: value,
-        checkOutDate: resolveAutoCheckOutDate(value, stayTab),
-      }))
-      return
-    }
-
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFieldErrors((current) => ({ ...current, [key]: undefined }))
+    if (key === 'guests') value = sanitizeGuestCountInput(value, maxAllowedGuests)
+    if (key === 'phone') value = sanitizePhoneInput(value)
+    setFormData((previous) => {
+      if (key === 'checkInDate' && isOvernight) {
+        return { ...previous, checkInDate: value, checkOutDate: addDaysToISODate(value, 1) }
+      }
+      return { ...previous, [key]: value }
+    })
   }
 
-  const guestValidationMessage = useMemo(
-    () => getGuestValidationMessage(formData.guests, maxAllowedGuests),
-    [formData.guests, maxAllowedGuests],
-  )
-  const guestInfoErrors = useMemo(() => getGuestInfoErrors(formData), [formData])
-  const hasGuestInfoErrors = Object.values(guestInfoErrors).some(Boolean)
-  const checkInValidationMessage = useMemo(
-    () => getCheckInValidationMessage(formData.checkInDate, todayISODate),
-    [formData.checkInDate, todayISODate],
-  )
-
-  const prefilledDateUnavailable = useMemo(
-    () =>
-      Boolean(
-        prefilledCheckInDate &&
-        selectedAvailabilityItem &&
-        !isItemAvailableForDate(selectedAvailabilityItem, prefilledCheckInDate),
-      ),
-    [prefilledCheckInDate, selectedAvailabilityItem],
-  )
-  const isMissingPrefilledDate = Boolean(selectedAvailabilityItem) && !prefilledCheckInDate
-  const activeDateUnavailable = useMemo(
-    () => getActiveDateUnavailable(selectedAvailabilityItem, formData.checkInDate),
-    [selectedAvailabilityItem, formData.checkInDate],
-  )
-
-  const pageHeading = 'Book Your Stay'
-
-  const guestCapacityHint = useMemo(
-    () => getGuestCapacityHint(selectedOffer, formData.checkInDate, maxAllowedGuests),
-    [selectedOffer, formData.checkInDate, maxAllowedGuests],
-  )
-
   const canProceed = useMemo(() => {
-    if (step === 1) {
-      const guestCount = Number.parseInt(formData.guests, 10)
-      const hasBasicDetails =
-        Boolean(formData.checkInDate) && Number.isFinite(guestCount) && guestCount > 0
-      if (!hasBasicDetails) return false
-      if (checkInValidationMessage) return false
-      if (guestValidationMessage) return false
-
-      if (!selectedAvailabilityItem) return true
-      return isItemAvailableForDate(selectedAvailabilityItem, formData.checkInDate)
-    }
+    if (step === 1) return Boolean(availability?.available && !isCheckingAvailability)
     if (step === 2) {
       return (
         Boolean(formData.firstName && formData.lastName && formData.phone && formData.email) &&
         !hasGuestInfoErrors
       )
     }
-    if (step === 3) return Boolean(formData.termsAccepted)
-    return false
-  }, [
-    step,
-    formData,
-    checkInValidationMessage,
-    guestValidationMessage,
-    selectedAvailabilityItem,
-    hasGuestInfoErrors,
-  ])
+    return Boolean(formData.termsAccepted)
+  }, [step, availability, isCheckingAvailability, formData, hasGuestInfoErrors])
 
-  const submitBooking = (e) => {
-    e.preventDefault()
-    if (!canProceed) return
-
-    const fullName = buildFullName(formData.firstName, formData.lastName)
-    const costBreakdown = calculateCostBreakdown(selectedOffer, formData)
-    const bookingDraft = {
-      bookingReference: null,
-      selectedOffer: {
-        title: selectedOffer?.title,
-        subtitle: selectedOffer?.subtitle,
-        price: selectedOffer?.price,
-        offerType: selectedOffer?.offerType,
-        offerId: selectedOffer?.offerId,
-        priceInfo: selectedOffer?.priceInfo,
-        paxLabel: selectedOffer?.paxLabel,
-        paxMin: selectedOffer?.paxMin,
-        paxMax: selectedOffer?.paxMax,
-        imageUrl: selectedOffer?.imageUrl,
-      },
-      checkInDate: formData.checkInDate,
-      checkOutDate: formData.checkOutDate,
-      guests: formData.guests,
-      specialRequest: formData.specialRequest,
-      fullName,
-      phone: formData.phone,
-      email: formData.email,
-      address: formData.address,
-      termsAccepted: formData.termsAccepted,
-      itemizedCosts: {
-        room: costBreakdown.room,
-        addOns: costBreakdown.addOns,
-        rentals: costBreakdown.rentals,
-      },
-      totalAmount: costBreakdown.totalAmount,
+  const submitBooking = async (event) => {
+    event.preventDefault()
+    if (!canProceed || !selectedOffer || isSubmitting) return
+    setSubmitError('')
+    setFieldErrors({})
+    setIsSubmitting(true)
+    const payload = {
+      packageId: selectedOffer.apiId,
+      startDate: formData.checkInDate,
+      ...(isOvernight ? { endDate: formData.checkOutDate } : {}),
+      guestCount: Number(formData.guests),
+      firstName: formData.firstName.trim(),
+      lastName: formData.lastName.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
+      specialRequests: formData.specialRequest.trim() || null,
     }
+    try {
+      const reservation = await createReservation(payload)
+      navigate('/booking-confirmation', {
+        replace: true,
+        state: { reservation, lookupEmail: payload.email },
+      })
+    } catch (error) {
+      const apiFields = error?.fieldErrors ?? {}
+      setFieldErrors({
+        firstName: apiFields.firstName,
+        lastName: apiFields.lastName,
+        email: apiFields.email,
+        phone: apiFields.phone,
+        checkInDate: apiFields.startDate,
+        checkOutDate: apiFields.endDate,
+        guests: apiFields.guestCount,
+        specialRequest: apiFields.specialRequests,
+      })
+      setSubmitError(publicErrorMessage(error, 'Your reservation could not be created.'))
+      if (error?.status === 409) {
+        setStep(1)
+        try {
+          setAvailability(
+            await checkPackageAvailability(selectedOffer.slug, {
+              startDate: formData.checkInDate,
+              endDate: isOvernight ? formData.checkOutDate : undefined,
+              guestCount: Number(formData.guests),
+            }),
+          )
+        } catch {
+          setAvailability(null)
+        }
+      } else if (apiFields.startDate || apiFields.endDate || apiFields.guestCount) {
+        setStep(1)
+      } else if (apiFields.firstName || apiFields.lastName || apiFields.email || apiFields.phone) {
+        setStep(2)
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
-    navigate('/payment', {
-      state: {
-        source: 'booking-checkout',
-        bookingDraft,
-      },
-    })
+  const unavailableReasons = availability?.unavailableReasons ?? []
+  const reasonLabels = {
+    GUEST_LIMIT_EXCEEDED: 'The guest count exceeds this package limit.',
+    DAY_TOUR_CAPACITY_EXCEEDED: 'The resort has reached its day-tour capacity.',
+    ACCOMMODATION_UNAVAILABLE: 'The required accommodation is unavailable for these dates.',
   }
 
   return {
-    detailsTo,
-    pageHeading,
+    detailsTo: offerId ? `/packages/offers/${offerType}/${offerId}` : '/packages',
+    pageHeading: 'Book Your Stay',
     selectedOffer,
+    isLoadingOffer,
+    loadError,
     prefilledCheckInDate,
-    isMissingPrefilledDate,
-    prefilledDateUnavailable,
+    isMissingPrefilledDate: false,
+    prefilledDateUnavailable: false,
     formData,
     step,
     setStep,
@@ -247,8 +232,15 @@ export default function useBookingPageLogic() {
     checkInValidationMessage,
     guestValidationMessage,
     guestInfoErrors,
-    guestCapacityHint,
+    guestCapacityHint: getGuestCapacityHint(selectedOffer, formData.checkInDate, maxAllowedGuests),
     maxAllowedGuests,
-    activeDateUnavailable,
+    activeDateUnavailable: availability?.available === false,
+    availabilityMessage:
+      availability?.requestError ||
+      unavailableReasons.map((reason) => reasonLabels[reason]).join(' '),
+    isCheckingAvailability,
+    endDateError,
+    submitError,
+    isSubmitting,
   }
 }

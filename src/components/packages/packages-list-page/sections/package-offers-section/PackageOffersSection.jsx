@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { checkPackageAvailability } from '../../../../../api/packages'
 import { useOffers } from '../../../../../features/offers/hooks/useOffers'
 import {
   addDaysToISODate,
   getStayNightsByTab,
   getTodayISODate,
-  isItemAvailableForDate,
 } from '../../../../../features/offers/utils/availability'
 import BookingGuardPopup from '../../feedback/BookingGuardPopup'
 import usePackagesOfferFilters from '../../state/use-packages-offer-filters'
@@ -19,12 +19,12 @@ import {
   getOffersHeading,
   getPaxMax,
   hasActiveFilters,
-  markAndOrderByAvailability,
   sortItems,
 } from '../../../../../features/offers/utils/offer-list'
 
 export default function PackagesOffersSection({ activeTab }) {
-  const { dayTours, overnight, cottages, addOns, isLoading, error, retry } = useOffers()
+  const { dayTours, overnight, isLoading, error, retry } = useOffers()
+  const [availabilityResult, setAvailabilityResult] = useState({ key: '', data: {} })
 
   const { activeFilters, updateActiveFilters, clearAllFilters } = usePackagesOfferFilters(activeTab)
   const [popupState, setPopupState] = useState({
@@ -44,62 +44,90 @@ export default function PackagesOffersSection({ activeTab }) {
   const checkOutDate = checkInDate ? addDaysToISODate(checkInDate, stayNights) : ''
   const prefillGuestCount = paxValue.trim()
   const bookingPrefillState = getBookingPrefillState(checkInDate, checkOutDate, prefillGuestCount)
+  const availabilityKey = `${activeTab}|${checkInDate}|${checkOutDate}|${Number(paxValue) || 1}`
+  const availabilityBySlug =
+    availabilityResult.key === availabilityKey ? availabilityResult.data : {}
+  const isCheckingFilters = Boolean(
+    checkInDate && !isPastOrTodaySelected && availabilityResult.key !== availabilityKey,
+  )
 
   const buildDetailsToForFilters = (basePath) =>
     buildDetailsTo(basePath, checkInDate, checkOutDate, prefillGuestCount)
   const buildBookingToForFilters = (offerType, offerId) =>
     buildBookingTo(offerType, offerId, checkInDate, checkOutDate, prefillGuestCount)
 
-  const sortedOvernightOffers = markAndOrderByAvailability(
+  useEffect(() => {
+    if (!checkInDate || isPastOrTodaySelected) {
+      return
+    }
+    const offers = activeTab === 'overnight' ? overnight : dayTours
+    if (!offers.length) return
+    let active = true
+    Promise.allSettled(
+      offers.map(async (offer) => {
+        const result = await checkPackageAvailability(offer.slug, {
+          startDate: checkInDate,
+          endDate: activeTab === 'overnight' ? checkOutDate : undefined,
+          guestCount: Number(paxValue) || 1,
+        })
+        return [offer.slug, result]
+      }),
+    ).then((results) => {
+      if (!active) return
+      setAvailabilityResult({
+        key: availabilityKey,
+        data: Object.fromEntries(
+          results.filter((result) => result.status === 'fulfilled').map((result) => result.value),
+        ),
+      })
+    })
+    return () => {
+      active = false
+    }
+  }, [
+    activeTab,
+    availabilityKey,
+    checkInDate,
+    checkOutDate,
+    dayTours,
+    overnight,
+    paxValue,
+    isPastOrTodaySelected,
+  ])
+
+  const applyAvailability = (offers) =>
+    offers
+      .map((offer) => ({
+        ...offer,
+        isUnavailableForSelectedDate: availabilityBySlug[offer.slug]?.available === false,
+      }))
+      .sort(
+        (first, second) =>
+          Number(first.isUnavailableForSelectedDate) - Number(second.isUnavailableForSelectedDate),
+      )
+
+  const sortedOvernightOffers = applyAvailability(
     sortItems(
       filterByPax(overnight, paxValue, getPaxMax),
       sortBy,
       (item) => item.title,
       (item) => item.price,
     ),
-    checkInDate,
-    requiresStayDates,
-    isItemAvailableForDate,
   )
 
-  const sortedAddOns = sortItems(
-    filterByPax(addOns, paxValue, () => Number.POSITIVE_INFINITY),
-    sortBy,
-    (item) => item.title,
-    (item) => item.price,
-  )
-
-  const sortedDayTourOffers = markAndOrderByAvailability(
+  const sortedDayTourOffers = applyAvailability(
     sortItems(
       filterByPax(dayTours, paxValue, () => Number.POSITIVE_INFINITY),
       sortBy,
       (item) => item.title,
       (item) => item.price,
     ),
-    checkInDate,
-    requiresStayDates,
-    isItemAvailableForDate,
-  )
-
-  const sortedCottages = markAndOrderByAvailability(
-    sortItems(
-      filterByPax(cottages, paxValue, (item) => item.paxMax),
-      sortBy,
-      (item) => item.name,
-      (item) => item.price,
-    ),
-    checkInDate,
-    requiresStayDates,
-    isItemAvailableForDate,
   )
 
   const overnightAvailableCount = sortedOvernightOffers.filter(
     (item) => !item.isUnavailableForSelectedDate,
   ).length
   const daytourAvailableCount = sortedDayTourOffers.filter(
-    (item) => !item.isUnavailableForSelectedDate,
-  ).length
-  const cottagesAvailableCount = sortedCottages.filter(
     (item) => !item.isUnavailableForSelectedDate,
   ).length
 
@@ -131,6 +159,14 @@ export default function PackagesOffersSection({ activeTab }) {
       showBookingGuardPopup(
         'Invalid Check-in Date',
         'Check-in date must be a future date (starting tomorrow).',
+      )
+      return false
+    }
+
+    if (isCheckingFilters) {
+      showBookingGuardPopup(
+        'Checking Availability',
+        'Please wait while we verify the latest availability.',
       )
       return false
     }
@@ -196,7 +232,6 @@ export default function PackagesOffersSection({ activeTab }) {
           activeTab={activeTab}
           overnightAvailableCount={overnightAvailableCount}
           daytourAvailableCount={daytourAvailableCount}
-          cottagesAvailableCount={cottagesAvailableCount}
           activeFilterChips={activeFilterChips}
           hasActiveFilters={showActiveFilters}
           onSortChange={(value) => updateActiveFilters({ sortBy: value })}
@@ -211,9 +246,7 @@ export default function PackagesOffersSection({ activeTab }) {
         <OffersCardsByTab
           activeTab={activeTab}
           sortedOvernightOffers={sortedOvernightOffers}
-          sortedAddOns={sortedAddOns}
           sortedDayTourOffers={sortedDayTourOffers}
-          sortedCottages={sortedCottages}
           buildDetailsTo={buildDetailsToForFilters}
           buildBookingTo={buildBookingToForFilters}
           bookingPrefillState={bookingPrefillState}

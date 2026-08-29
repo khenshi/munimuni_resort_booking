@@ -1,11 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  addDaysToISODate,
-  getStayNightsByTab,
-  getTodayISODate,
-  isItemAvailableForDate,
-} from '../../../features/offers/utils/availability'
+import { checkPackageAvailability } from '../../../api/packages'
+import { publicErrorMessage } from '../../../api/client'
+import { addDaysToISODate, getTodayISODate } from '../../../features/offers/utils/availability'
 
 export default function PackageOfferDateEditor({
   offerType,
@@ -13,29 +10,26 @@ export default function PackageOfferDateEditor({
   offerTitle,
   offerSubtitle,
   offerPriceInfo,
-  selectedAvailabilityItem,
+  packageSlug,
+  packageType,
   initialCheckInDate = '',
   initialGuests = '',
 }) {
   const navigate = useNavigate()
   const [checkInDate, setCheckInDate] = useState(initialCheckInDate)
+  const [checkOutDate, setCheckOutDate] = useState(
+    packageType === 'OVERNIGHT' ? addDaysToISODate(initialCheckInDate, 1) : '',
+  )
+  const [guestCount, setGuestCount] = useState(initialGuests || '1')
+  const [availability, setAvailability] = useState(null)
+  const [isChecking, setIsChecking] = useState(false)
+  const [error, setError] = useState('')
   const todayISODate = getTodayISODate()
   const minCheckInDate = addDaysToISODate(todayISODate, 1)
 
-  const stayNights = getStayNightsByTab(offerType)
-  const checkOutDate = useMemo(
-    () => addDaysToISODate(checkInDate, stayNights),
-    [checkInDate, stayNights],
-  )
-
   const isDateSelected = Boolean(checkInDate)
   const isPastOrTodaySelected = isDateSelected && checkInDate <= todayISODate
-  const isUnavailableForSelectedDate = Boolean(
-    isDateSelected &&
-    !isPastOrTodaySelected &&
-    selectedAvailabilityItem &&
-    !isItemAvailableForDate(selectedAvailabilityItem, checkInDate),
-  )
+  const isUnavailableForSelectedDate = availability?.available === false
 
   const statusMessage = !isDateSelected
     ? 'Pick a check-in date to continue booking this offer.'
@@ -43,10 +37,36 @@ export default function PackageOfferDateEditor({
       ? 'Check-in date must be a future date (starting tomorrow).'
       : isUnavailableForSelectedDate
         ? `This offer is unavailable on ${checkInDate}. Choose another date to continue.`
-        : 'Your booking will continue with the selected date.'
+        : availability?.available
+          ? 'Available now. Availability will be checked again when you reserve.'
+          : 'Enter your dates and guest count, then check availability.'
+
+  const handleCheckAvailability = async () => {
+    setError('')
+    setAvailability(null)
+    if (!checkInDate || !guestCount || isPastOrTodaySelected) return
+    if (packageType === 'OVERNIGHT' && (!checkOutDate || checkOutDate <= checkInDate)) {
+      setError('Check-out must be after check-in.')
+      return
+    }
+    setIsChecking(true)
+    try {
+      setAvailability(
+        await checkPackageAvailability(packageSlug, {
+          startDate: checkInDate,
+          endDate: packageType === 'OVERNIGHT' ? checkOutDate : undefined,
+          guestCount,
+        }),
+      )
+    } catch (requestError) {
+      setError(publicErrorMessage(requestError, 'Availability could not be checked.'))
+    } finally {
+      setIsChecking(false)
+    }
+  }
 
   const handleBookNow = () => {
-    if (!isDateSelected || isPastOrTodaySelected || isUnavailableForSelectedDate) return
+    if (!availability?.available) return
 
     const params = new URLSearchParams({
       offerType,
@@ -58,9 +78,7 @@ export default function PackageOfferDateEditor({
       params.set('checkOutDate', checkOutDate)
     }
 
-    if (initialGuests) {
-      params.set('guests', initialGuests)
-    }
+    params.set('guests', guestCount)
 
     navigate(`/booking?${params.toString()}`, {
       state: {
@@ -75,7 +93,7 @@ export default function PackageOfferDateEditor({
           checkInDate,
           checkOutDate,
         },
-        prefillGuestCount: initialGuests || undefined,
+        prefillGuestCount: guestCount,
       },
     })
   }
@@ -108,7 +126,12 @@ export default function PackageOfferDateEditor({
             min={minCheckInDate}
             className="ui-field text-[13px]"
             value={checkInDate}
-            onChange={(event) => setCheckInDate(event.target.value)}
+            onChange={(event) => {
+              const value = event.target.value
+              setCheckInDate(value)
+              setAvailability(null)
+              if (packageType === 'OVERNIGHT') setCheckOutDate(addDaysToISODate(value, 1))
+            }}
           />
         </div>
 
@@ -116,16 +139,55 @@ export default function PackageOfferDateEditor({
           <label htmlFor="offer-details-checkout" className="ui-label">
             Check-out
           </label>
+          {packageType === 'OVERNIGHT' ? (
+            <input
+              id="offer-details-checkout"
+              type="date"
+              className="ui-field text-[13px]"
+              value={checkOutDate}
+              min={addDaysToISODate(checkInDate, 1)}
+              onChange={(event) => {
+                setCheckOutDate(event.target.value)
+                setAvailability(null)
+              }}
+            />
+          ) : (
+            <p className="ui-field flex items-center text-[13px] text-ink/55">Day visit only</p>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="offer-details-guests" className="ui-label">
+            Guests
+          </label>
           <input
-            id="offer-details-checkout"
-            type="date"
+            id="offer-details-guests"
+            type="number"
+            min="1"
+            max="1000"
             className="ui-field text-[13px]"
-            value={checkOutDate}
-            readOnly
-            aria-readonly="true"
+            value={guestCount}
+            onChange={(event) => {
+              setGuestCount(event.target.value)
+              setAvailability(null)
+            }}
           />
         </div>
       </div>
+
+      <button
+        type="button"
+        className="ui-button ui-button-secondary w-full"
+        onClick={handleCheckAvailability}
+        disabled={isChecking || !checkInDate || !guestCount}
+      >
+        {isChecking ? 'Checking…' : 'Check availability'}
+      </button>
+
+      {error ? (
+        <p className="ui-field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <p
         className={`rounded-[10px] border px-3 py-2.5 text-[12px] leading-[1.5] ${
@@ -146,7 +208,7 @@ export default function PackageOfferDateEditor({
           type="button"
           className="ui-button ui-button-primary min-h-12 w-full text-sm"
           onClick={handleBookNow}
-          disabled={!isDateSelected || isPastOrTodaySelected || isUnavailableForSelectedDate}
+          disabled={!availability?.available}
         >
           Book now
         </button>

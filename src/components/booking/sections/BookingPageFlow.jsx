@@ -24,6 +24,13 @@ export default function BookingPageFlow({
   onChange,
   activeDateUnavailable,
   detailsTo,
+  isLoadingOffer,
+  loadError,
+  availabilityMessage,
+  isCheckingAvailability,
+  endDateError,
+  submitError,
+  isSubmitting,
 }) {
   const formRef = useRef(null)
   const actionButtonClass = 'ui-button ui-button-secondary max-[900px]:w-full'
@@ -58,7 +65,18 @@ export default function BookingPageFlow({
           {pageHeading}
         </h1>
 
-        {!selectedOffer ? (
+        {isLoadingOffer ? (
+          <div className="ui-surface p-5" role="status">
+            Loading the latest package…
+          </div>
+        ) : loadError ? (
+          <BookingStateNotice
+            title="Package unavailable"
+            message={loadError}
+            actionTo="/packages"
+            actionLabel="Browse Packages"
+          />
+        ) : !selectedOffer ? (
           <BookingStateNotice
             title="No selected offer yet"
             message="Please choose an offer first so we can pre-fill your booking details."
@@ -99,15 +117,29 @@ export default function BookingPageFlow({
                   guestInfoErrors={guestInfoErrors}
                   guestCapacityHint={guestCapacityHint}
                   maxAllowedGuests={maxAllowedGuests}
+                  isCheckingAvailability={isCheckingAvailability}
+                  endDateError={endDateError}
                   onChange={onChange}
                   onEditStep={editStep}
                   availabilityMessage={
                     activeDateUnavailable
-                      ? `This offer is unavailable on ${formData.checkInDate}. Pick another check-in date to continue.`
-                      : ''
+                      ? availabilityMessage ||
+                        'This package is unavailable for the selected details.'
+                      : isCheckingAvailability
+                        ? 'Checking current availability…'
+                        : availabilityMessage
                   }
                 />
               </div>
+
+              {submitError ? (
+                <p
+                  className="ui-field-error mt-4 rounded-lg border border-red-200 bg-red-50 p-3"
+                  role="alert"
+                >
+                  {submitError}
+                </p>
+              ) : null}
 
               <div className="mt-5 flex items-center gap-3 border-t border-ink/10 pt-4 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-20 max-[900px]:grid max-[900px]:grid-cols-[minmax(0,.72fr)_minmax(0,1.28fr)] max-[900px]:rounded-[14px] max-[900px]:border max-[900px]:border-ink/10 max-[900px]:bg-white/95 max-[900px]:p-2.5 max-[900px]:shadow-[0_-10px_30px_rgba(22,32,51,.08)] max-[900px]:backdrop-blur-md">
                 <button
@@ -123,7 +155,7 @@ export default function BookingPageFlow({
                   <button
                     type="button"
                     className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
-                    disabled={!canProceed}
+                    disabled={!canProceed || isSubmitting}
                     onClick={() => moveToStep(1)}
                   >
                     Continue <span aria-hidden="true">→</span>
@@ -134,7 +166,8 @@ export default function BookingPageFlow({
                     className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
                     disabled={!canProceed}
                   >
-                    Continue to payment <span aria-hidden="true">→</span>
+                    {isSubmitting ? 'Creating reservation…' : 'Create reservation'}{' '}
+                    <span aria-hidden="true">→</span>
                   </button>
                 )}
               </div>

@@ -9,11 +9,6 @@ const packageCategories = [
     label: 'Day Tours',
     subtitle: 'Find the right package for your daytime visit.',
   },
-  {
-    id: 'addons',
-    label: 'Add-ons',
-    subtitle: 'Enhance your stay with equipment rentals, extra comforts, and activities.',
-  },
 ]
 
 export default function PackagesCatalogueIntro({ activeTab, onTabChange }) {

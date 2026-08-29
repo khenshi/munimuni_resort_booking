@@ -1,13 +1,14 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
 import LandingPage from './pages/landing/LandingPage'
 import BookingPage from './pages/booking/BookingPage'
 import PackagesPage from './pages/packages/PackagesPage'
 import PackageOfferDetailsPage from './pages/packages/PackageOfferDetailsPage'
 import PoliciesAgreementsPage from './pages/content/PoliciesAgreementsPage'
 import FAQPage from './pages/content/FAQPage'
-import PaymentPage from './pages/payment/PaymentPage'
 import { PackagesLayout } from './components/packages/packages-list-page'
 import NotFoundPage from './pages/content/NotFoundPage'
+import BookingConfirmationPage from './pages/booking/BookingConfirmationPage'
+import ManageBookingPage from './pages/booking/ManageBookingPage'
 
 export default function App() {
   return (
@@ -15,7 +16,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/booking" element={<BookingPage />} />
-        <Route path="/payment" element={<PaymentPage />} />
+        <Route path="/booking-confirmation" element={<BookingConfirmationPage />} />
+        <Route path="/manage-booking" element={<ManageBookingPage />} />
+        <Route path="/payment" element={<Navigate to="/manage-booking" replace />} />
         <Route path="/packages" element={<PackagesLayout />}>
           <Route index element={<PackagesPage />} />
           <Route path="offers/:offerType/:offerId" element={<PackageOfferDetailsPage />} />

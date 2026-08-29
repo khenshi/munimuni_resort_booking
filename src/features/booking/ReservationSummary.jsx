@@ -1,0 +1,69 @@
+import { formatMoney } from '../offers/utils/public-package'
+import { formatManilaDateTime } from './format'
+
+const statusCopy = {
+  PENDING: 'Awaiting verified deposit or accommodation assignment.',
+  CONFIRMED: 'Your deposit is verified and this booking is confirmed.',
+  REJECTED: 'The resort rejected this booking. Please contact the resort.',
+  CANCELLED: 'This booking was cancelled.',
+  EXPIRED: 'The payment window ended without an eligible pending proof or payment.',
+}
+
+export default function ReservationSummary({ reservation }) {
+  return (
+    <section
+      className="ui-surface p-5 max-[560px]:p-4"
+      aria-labelledby="reservation-summary-heading"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="ui-eyebrow">Booking reference</p>
+          <h2
+            id="reservation-summary-heading"
+            className="mt-1 font-display text-[clamp(24px,4vw,34px)] text-ink break-all"
+          >
+            {reservation.bookingReference}
+          </h2>
+        </div>
+        <span className="rounded-full bg-cyan/10 px-3 py-1.5 text-xs font-semibold text-cyan">
+          {reservation.status}
+        </span>
+      </div>
+      <p className="mt-3 text-sm text-ink/65">{statusCopy[reservation.status]}</p>
+      <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-ink/10 pt-5 text-sm max-[620px]:grid-cols-1">
+        <div>
+          <dt className="text-ink/50">Package</dt>
+          <dd className="mt-1 font-semibold text-ink">{reservation.package.name}</dd>
+        </div>
+        <div>
+          <dt className="text-ink/50">Guests</dt>
+          <dd className="mt-1 font-semibold text-ink">{reservation.stay.guestCount}</dd>
+        </div>
+        <div>
+          <dt className="text-ink/50">Official total</dt>
+          <dd className="mt-1 font-semibold text-ink">
+            {formatMoney(reservation.pricing.totalAmount)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink/50">Required deposit</dt>
+          <dd className="mt-1 font-semibold text-cyan">
+            {formatMoney(reservation.deposit.requiredAmount)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink/50">Balance due</dt>
+          <dd className="mt-1 font-semibold text-ink">
+            {formatMoney(reservation.paymentSummary.balanceDue)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink/50">Payment deadline</dt>
+          <dd className="mt-1 font-semibold text-ink">
+            {formatManilaDateTime(reservation.deposit.paymentDeadline)}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  )
+}
