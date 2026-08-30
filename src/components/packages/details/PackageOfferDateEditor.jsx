@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { checkPackageAvailability } from '../../../api/packages'
 import { publicErrorMessage } from '../../../api/client'
@@ -35,13 +35,15 @@ export default function PackageOfferDateEditor({
     ? 'Pick a check-in date to continue booking this offer.'
     : isPastOrTodaySelected
       ? 'Check-in date must be a future date (starting tomorrow).'
-      : isUnavailableForSelectedDate
-        ? `This offer is unavailable on ${checkInDate}. Choose another date to continue.`
-        : availability?.available
-          ? 'Available now. Availability will be checked again when you reserve.'
-          : 'Enter your dates and guest count, then check availability.'
+      : isChecking
+        ? 'Checking availability...'
+        : isUnavailableForSelectedDate
+          ? `This offer is unavailable on ${checkInDate}. Choose another date to continue.`
+          : availability?.available
+            ? 'Available now. Availability will be checked again when you reserve.'
+            : 'Enter your dates and guest count, then check availability.'
 
-  const handleCheckAvailability = async () => {
+  useEffect(() => {
     setError('')
     setAvailability(null)
     if (!checkInDate || !guestCount || isPastOrTodaySelected) return
@@ -49,21 +51,34 @@ export default function PackageOfferDateEditor({
       setError('Check-out must be after check-in.')
       return
     }
-    setIsChecking(true)
-    try {
-      setAvailability(
-        await checkPackageAvailability(packageSlug, {
+    let active = true
+    const timer = setTimeout(async () => {
+      setIsChecking(true)
+      try {
+        const result = await checkPackageAvailability(packageSlug, {
           startDate: checkInDate,
           endDate: packageType === 'OVERNIGHT' ? checkOutDate : undefined,
           guestCount,
-        }),
-      )
-    } catch (requestError) {
-      setError(publicErrorMessage(requestError, 'Availability could not be checked.'))
-    } finally {
-      setIsChecking(false)
+        })
+        if (active) {
+          setAvailability(result)
+        }
+      } catch (requestError) {
+        if (active) {
+          setError(publicErrorMessage(requestError, 'Availability could not be checked.'))
+        }
+      } finally {
+        if (active) {
+          setIsChecking(false)
+        }
+      }
+    }, 350)
+    return () => {
+      active = false
+      clearTimeout(timer)
     }
-  }
+}, [packageSlug, packageType, checkInDate, checkOutDate, guestCount,
+        isPastOrTodaySelected])
 
   const handleBookNow = () => {
     if (!availability?.available) return
@@ -173,16 +188,6 @@ export default function PackageOfferDateEditor({
           />
         </div>
       </div>
-
-      <button
-        type="button"
-        className="ui-button ui-button-secondary w-full"
-        onClick={handleCheckAvailability}
-        disabled={isChecking || !checkInDate || !guestCount}
-      >
-        {isChecking ? 'Checking…' : 'Check availability'}
-      </button>
-
       {error ? (
         <p className="ui-field-error" role="alert">
           {error}
@@ -208,9 +213,9 @@ export default function PackageOfferDateEditor({
           type="button"
           className="ui-button ui-button-primary min-h-12 w-full text-sm"
           onClick={handleBookNow}
-          disabled={!availability?.available}
+          disabled={!availability?.available || isChecking}
         >
-          Book now
+          {isChecking ? 'Checking availability...' : 'Book now'}
         </button>
       </div>
 
