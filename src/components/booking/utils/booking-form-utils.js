@@ -8,9 +8,9 @@ export function createInitialBookingFormData({
 }) {
   return {
     checkInDate: prefilledCheckInDate,
-    checkOutDate: prefilledCheckInDate
-      ? resolveAutoCheckOutDate(prefilledCheckInDate, stayTab)
-      : prefilledCheckOutDate,
+    checkOutDate:
+      prefilledCheckOutDate ||
+      (prefilledCheckInDate ? resolveAutoCheckOutDate(prefilledCheckInDate, stayTab) : ''),
     guests: prefilledGuests,
     specialRequest: '',
     firstName: '',

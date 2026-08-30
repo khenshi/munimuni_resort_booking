@@ -2,6 +2,7 @@ export const defaultFilters = {
   sortBy: 'recommended',
   paxValue: '',
   checkInDate: '',
+  checkOutDate: '',
 }
 
 export const sortByLabelByValue = {

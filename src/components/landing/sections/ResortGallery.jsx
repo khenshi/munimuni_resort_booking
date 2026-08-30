@@ -40,9 +40,6 @@ export default function ResortGallery() {
       id="resort-gallery"
     >
       <header className="mx-auto mb-[22px] w-full max-w-[1120px] text-center max-[768px]:mb-4">
-        <p className="font-body text-xs tracking-[.2em] text-[rgba(21,33,49,.62)] uppercase">
-          At A Glance
-        </p>
         <h2 className="mt-2 text-[clamp(26px,2.4vw,34px)] text-ink max-[768px]:mt-1.5 max-[768px]:mb-6">
           Resort Gallery
         </h2>

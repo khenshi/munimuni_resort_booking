@@ -13,12 +13,15 @@ export default function PackageOfferDateEditor({
   packageSlug,
   packageType,
   initialCheckInDate = '',
+  initialCheckOutDate = '',
   initialGuests = '',
 }) {
   const navigate = useNavigate()
   const [checkInDate, setCheckInDate] = useState(initialCheckInDate)
   const [checkOutDate, setCheckOutDate] = useState(
-    packageType === 'OVERNIGHT' ? addDaysToISODate(initialCheckInDate, 1) : '',
+    packageType === 'OVERNIGHT'
+      ? initialCheckOutDate || addDaysToISODate(initialCheckOutDate, 1)
+      : '',
   )
   const [guestCount, setGuestCount] = useState(initialGuests || '1')
   const [availability, setAvailability] = useState(null)
@@ -77,8 +80,7 @@ export default function PackageOfferDateEditor({
       active = false
       clearTimeout(timer)
     }
-}, [packageSlug, packageType, checkInDate, checkOutDate, guestCount,
-        isPastOrTodaySelected])
+  }, [packageSlug, packageType, checkInDate, checkOutDate, guestCount, isPastOrTodaySelected])
 
   const handleBookNow = () => {
     if (!availability?.available) return

@@ -24,6 +24,8 @@ function normalizeFilters(entry) {
     paxValue: typeof entry.paxValue === 'string' ? entry.paxValue : defaultFilters.paxValue,
     checkInDate:
       typeof entry.checkInDate === 'string' ? entry.checkInDate : defaultFilters.checkInDate,
+    checkOutDate:
+      typeof entry.checkOutDate === 'string' ? entry.checkOutDate : defaultFilters.checkOutDate,
   }
 }
 

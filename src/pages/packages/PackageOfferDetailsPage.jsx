@@ -15,6 +15,7 @@ export default function PackageOfferDetailsPage() {
   const location = useLocation()
   const query = new URLSearchParams(location.search)
   const prefillCheckInDate = query.get('checkInDate') ?? ''
+  const prefillCheckOutDate = query.get('checkOutDate') ?? ''
   const prefillGuests = query.get('guests') ?? ''
   const [detail, setDetail] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -99,6 +100,7 @@ export default function PackageOfferDetailsPage() {
                     packageSlug={detail.slug}
                     packageType={detail.type}
                     initialCheckInDate={prefillCheckInDate}
+                    initialCheckOutDate={prefillCheckOutDate}
                     initialGuests={prefillGuests}
                   />
                 </aside>

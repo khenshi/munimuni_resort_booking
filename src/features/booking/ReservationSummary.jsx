@@ -10,6 +10,19 @@ const statusCopy = {
 }
 
 export default function ReservationSummary({ reservation }) {
+  const isOvernight = reservation.package.type === 'OVERNIGHT'
+  const numberOfNights =
+    reservation.stay.numberOfNights ??
+    (reservation.stay.startDate && reservation.stay.endDate
+      ? Math.max(
+          1,
+          Math.round(
+            (new Date(`${reservation.stay.endDate}T00:00:00`) -
+              new Date(`${reservation.stay.startDate}T00:00:00`)) /
+              (24 * 60 * 60 * 1000),
+          ),
+        )
+      : null)
   return (
     <section
       className="ui-surface p-5 max-[560px]:p-4"
@@ -35,10 +48,34 @@ export default function ReservationSummary({ reservation }) {
           <dt className="text-ink/50">Package</dt>
           <dd className="mt-1 font-semibold text-ink">{reservation.package.name}</dd>
         </div>
+        {isOvernight && reservation.package.basePrice ? (
+          <div>
+            <dt className="text-ink/50">Price per night</dt>
+            <dd className="mt-1 font-semibold text-ink">
+              {formatMoney(reservation.package.basePrice)}
+            </dd>
+          </div>
+        ) : null}
+        {isOvernight && numberOfNights ? (
+          <div>
+            <dt className="text-ink/50">Duration</dt>
+            <dd className="mt-1 font-semibold text-ink">
+              {numberOfNights} {numberOfNights === 1 ? 'night' : 'nights'}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt className="text-ink/50">Guests</dt>
           <dd className="mt-1 font-semibold text-ink">{reservation.stay.guestCount}</dd>
         </div>
+        {isOvernight && reservation.pricing?.packageSubtotal ? (
+          <div>
+            <dt className="text-ink/50">Package subtotal</dt>
+            <dd className="mt-1 font-semibold text-ink">
+              {formatMoney(reservation.pricing.packageSubtotal)}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt className="text-ink/50">Official total</dt>
           <dd className="mt-1 font-semibold text-ink">
@@ -46,7 +83,7 @@ export default function ReservationSummary({ reservation }) {
           </dd>
         </div>
         <div>
-          <dt className="text-ink/50">Required deposit</dt>
+          <dt className="text-ink/50">Required deposit (50%)</dt>
           <dd className="mt-1 font-semibold text-cyan">
             {formatMoney(reservation.deposit.requiredAmount)}
           </dd>

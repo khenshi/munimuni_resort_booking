@@ -130,7 +130,22 @@ export default function useBookingPageLogic() {
     if (key === 'phone') value = sanitizePhoneInput(value)
     setFormData((previous) => {
       if (key === 'checkInDate' && isOvernight) {
-        return { ...previous, checkInDate: value, checkOutDate: addDaysToISODate(value, 1) }
+        const currentNights =
+          previous.checkInDate && previous.checkOutDate
+            ? Math.max(
+                1,
+                Math.round(
+                  (new Date(`${previous.checkOutDate}T00:00:00`) -
+                    new Date(`${previous.checkInDate}T00:00:00`)) /
+                    86400000,
+                ),
+              )
+            : 1
+        return {
+          ...previous,
+          checkInDate: value,
+          checkOutDate: addDaysToISODate(value, currentNights),
+        }
       }
       return { ...previous, [key]: value }
     })

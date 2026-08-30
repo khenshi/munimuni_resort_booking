@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getOfferInfoContent } from '../../../../../../features/offers/utils/offer-catalog'
+import { addDaysToISODate } from '../../../../../../features/offers/utils/availability'
 
 export default function OffersFiltersBar({
   sortBy,
@@ -19,6 +20,7 @@ export default function OffersFiltersBar({
   onSortChange,
   onPaxValueChange,
   onCheckInDateChange,
+  onCheckOutDateChange,
   onRemoveFilter,
   onClearAll,
 }) {
@@ -116,10 +118,10 @@ export default function OffersFiltersBar({
               type="date"
               className={fieldClass}
               value={checkOutDate}
-              readOnly
-              aria-readonly="true"
+              min={addDaysToISODate(checkInDate, 1)}
+              disabled={activeTab !== 'overnight' || !checkInDate}
+              onChange={(event) => onCheckOutDateChange?.(event.target.value)}
             />
-            <p className="text-[11px] text-ink/50">Calculated from your package</p>
           </div>
 
           <div className={`${fieldGroupClass} sm:col-span-2 md:col-span-1`}>
