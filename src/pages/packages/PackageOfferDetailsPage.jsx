@@ -62,52 +62,55 @@ export default function PackageOfferDetailsPage() {
     <div className="inner-page-shell">
       <main className="inner-page-container min-h-screen pt-[108px] pb-9 max-[860px]:pt-[104px] max-[860px]:pb-6">
         <section className="mt-5 flex flex-col" aria-labelledby="offer-detail-heading">
-          {isLoading ? <p role="status">Loading package details…</p> : null}
+          {isLoading ? (
+            <div className="rounded-[24px] border border-ink/10 bg-white p-8" role="status">
+              <p className="ui-eyebrow">Package details</p>
+              <p className="mt-3 text-sm text-ink/60">Loading the latest package information…</p>
+            </div>
+          ) : null}
           {error ? (
             <p className="ui-field-error" role="alert">
               {error}
             </p>
           ) : null}
           {!isLoading && !error ? (
-            <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(300px,.65fr)] items-start gap-8 max-[980px]:grid-cols-1 max-[980px]:gap-6">
-              <div className="min-w-0">
-                <PackageOfferDetailsCard detail={detail} headingId="offer-detail-heading" />
+            <>
+              <PackageOfferDetailsCard detail={detail} headingId="offer-detail-heading" />
 
-                {detail ? (
-                  <>
+              {detail ? (
+                <div className="mt-8 grid grid-cols-[minmax(0,1.6fr)_minmax(310px,.65fr)] items-start gap-8 max-[980px]:grid-cols-1 max-[980px]:gap-6">
+                  <div className="min-w-0">
                     <PackageOfferGallerySection
                       key={`${offerType}-${offerId}`}
                       headingId="offer-gallery-heading"
                       galleryImages={detail.galleryImages}
                     />
                     <PackageOfferDetailsList details={detail.details} />
-                  </>
-                ) : null}
-              </div>
+                  </div>
 
-              {detail ? (
-                <aside
-                  className="sticky top-[108px] max-[980px]:static"
-                  aria-label="Book this offer"
-                >
-                  <PackageOfferDateEditor
-                    key={`${offerType}-${offerId}-${location.search}`}
-                    offerType={offerType}
-                    offerId={offerId}
-                    offerTitle={detail.title}
-                    offerSubtitle={detail.subtitle}
-                    offerPriceInfo={detail.priceInfo}
-                    packageSlug={detail.slug}
-                    packageType={detail.type}
-                    maxGuests={detail.maxGuests}
-                    includedGuests={detail.includedGuests}
-                    initialCheckInDate={prefillCheckInDate}
-                    initialCheckOutDate={prefillCheckOutDate}
-                    initialGuests={prefillGuests}
-                  />
-                </aside>
+                  <aside
+                    className="sticky top-[96px] max-[980px]:static max-[980px]:order-first"
+                    aria-label="Book this offer"
+                  >
+                    <PackageOfferDateEditor
+                      key={`${offerType}-${offerId}-${location.search}`}
+                      offerType={offerType}
+                      offerId={offerId}
+                      offerTitle={detail.title}
+                      offerSubtitle={detail.subtitle}
+                      offerPriceInfo={detail.priceInfo}
+                      packageSlug={detail.slug}
+                      packageType={detail.type}
+                      maxGuests={detail.maxGuests}
+                      includedGuests={detail.includedGuests}
+                      initialCheckInDate={prefillCheckInDate}
+                      initialCheckOutDate={prefillCheckOutDate}
+                      initialGuests={prefillGuests}
+                    />
+                  </aside>
+                </div>
               ) : null}
-            </div>
+            </>
           ) : null}
         </section>
       </main>

@@ -43,11 +43,17 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
   }
 
   return (
-    <section className="mt-7" aria-labelledby={headingId}>
-      <div>
-        <h3 className="m-0 font-display text-[26px] font-semibold text-ink" id={headingId}>
-          Explore the space
-        </h3>
+    <section aria-labelledby={headingId}>
+      <div className="flex items-end justify-between gap-5">
+        <div>
+          <p className="ui-eyebrow">Gallery</p>
+          <h2 className="mt-1.5 font-display text-[30px] font-semibold text-ink" id={headingId}>
+            Explore the experience
+          </h2>
+        </div>
+        <p className="mb-1 shrink-0 text-xs font-medium text-ink/50">
+          {galleryImages.length} {galleryImages.length === 1 ? 'photo' : 'photos'}
+        </p>
       </div>
 
       <div
@@ -60,7 +66,7 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
           <>
             <button
               type="button"
-              className="absolute top-[42%] left-3 z-10 inline-flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-ink/60 text-2xl leading-none text-white shadow-lg backdrop-blur-sm transition hover:scale-105 hover:bg-cyan/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan max-[560px]:left-2 max-[560px]:size-11"
+              className="absolute top-1/2 left-4 z-10 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-ink/55 text-2xl leading-none text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-cyan/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan max-[560px]:left-2"
               onClick={goToPrevious}
               aria-label="Show previous package image"
             >
@@ -68,7 +74,7 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
             </button>
             <button
               type="button"
-              className="absolute top-[42%] right-3 z-10 inline-flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-ink/60 text-2xl leading-none text-white shadow-lg backdrop-blur-sm transition hover:scale-105 hover:bg-cyan/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan max-[560px]:right-2 max-[560px]:size-11"
+              className="absolute top-1/2 right-4 z-10 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-ink/55 text-2xl leading-none text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-cyan/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan max-[560px]:right-2"
               onClick={goToNext}
               aria-label="Show next package image"
             >
@@ -78,7 +84,7 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
         ) : null}
 
         <figure
-          className="m-0 overflow-hidden rounded-[20px] border border-ink/10 bg-white p-2 shadow-[0_18px_44px_rgba(22,32,51,.12)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
+          className="m-0 overflow-hidden rounded-[24px] border border-ink/10 bg-ink shadow-[0_20px_50px_rgba(22,32,51,.14)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
           tabIndex={galleryImages.length > 1 ? 0 : undefined}
           onKeyDown={handleGalleryKeyDown}
           aria-label={
@@ -88,7 +94,7 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
           }
         >
           <img
-            className="block aspect-[16/10] w-full rounded-[15px] object-cover max-[560px]:aspect-[4/3]"
+            className="block aspect-[16/10] w-full object-cover max-[560px]:aspect-[4/3]"
             src={galleryImages[activeIndex]}
             alt={`Package view ${activeIndex + 1} of ${galleryImages.length}`}
           />
@@ -96,14 +102,14 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
 
         {galleryImages.length > 1 ? (
           <div
-            className="mt-3 flex snap-x gap-2.5 overflow-x-auto pb-1 [scrollbar-width:thin] [scrollbar-color:rgba(0,169,216,.45)_transparent]"
+            className="mt-3.5 flex snap-x gap-2.5 overflow-x-auto pb-1.5 [scrollbar-width:thin] [scrollbar-color:rgba(0,169,216,.45)_transparent]"
             role="tablist"
             aria-label="Package gallery thumbnails"
           >
             {galleryImages.map((imageSrc, index) => (
               <button
                 type="button"
-                className={`w-[112px] shrink-0 snap-start cursor-pointer overflow-hidden rounded-[11px] border-2 bg-transparent p-0 transition max-[560px]:w-[92px] ${
+                className={`w-[116px] shrink-0 snap-start cursor-pointer overflow-hidden rounded-[12px] border-2 bg-transparent p-0 transition max-[560px]:w-[92px] ${
                   activeIndex === index
                     ? 'border-cyan shadow-[0_4px_12px_rgba(0,169,216,.18)]'
                     : 'border-transparent opacity-70 hover:opacity-100'
@@ -127,7 +133,7 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
         ) : null}
 
         <div
-          className="mt-2.5 flex items-center justify-between gap-3 text-xs text-ink/55"
+          className="mt-2 flex items-center justify-between gap-3 text-[11px] text-ink/50"
           aria-live="polite"
         >
           <span className="font-semibold text-ink/75">

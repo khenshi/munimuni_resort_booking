@@ -148,128 +148,136 @@ export default function PackageOfferDateEditor({
 
   return (
     <section
-      className="flex flex-col gap-4 rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_20px_50px_rgba(22,32,51,.12)] max-[560px]:p-4"
+      className="overflow-hidden rounded-[22px] border border-ink/10 bg-white shadow-[0_22px_54px_rgba(22,32,51,.12)]"
       aria-labelledby="offer-booking-panel-heading"
     >
-      <div className="border-b border-ink/10 pb-4">
+      <header className="border-b border-ink/10 bg-cyan/[.06] p-5 max-[560px]:p-4">
+        <p className="ui-eyebrow">Check availability</p>
         <h3
-          className="m-0 font-display text-[25px] leading-tight text-ink"
+          className="mt-1.5 font-display text-[27px] leading-tight text-ink"
           id="offer-booking-panel-heading"
         >
-          {offerTitle}
+          Plan your visit
         </h3>
-        <p className="mt-2 text-lg font-semibold text-cyan">
-          {offerPriceInfo ?? 'Price available upon confirmation'}
-        </p>
-      </div>
+      </header>
 
-      <div className="grid gap-3">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <label htmlFor="offer-details-checkin" className="ui-label">
-            Check-in / visit date
-          </label>
-          <input
-            id="offer-details-checkin"
-            type="date"
-            min={minCheckInDate}
-            className="ui-field text-[13px]"
-            value={checkInDate}
-            onChange={(event) => {
-              const value = event.target.value
-              setCheckInDate(value)
-              setAvailability(null)
-              if (packageType === 'OVERNIGHT') setCheckOutDate(addDaysToISODate(value, 1))
-            }}
-          />
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <label htmlFor="offer-details-checkout" className="ui-label">
-            Check-out
-          </label>
-          {packageType === 'OVERNIGHT' ? (
+      <div className="grid gap-4 p-5 max-[560px]:p-4">
+        <div className="grid gap-3 rounded-[14px] border border-ink/8 bg-sand-soft/55 p-3.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor="offer-details-checkin" className="ui-label">
+              Check-in / visit date
+            </label>
             <input
-              id="offer-details-checkout"
+              id="offer-details-checkin"
               type="date"
+              min={minCheckInDate}
               className="ui-field text-[13px]"
-              value={checkOutDate}
-              min={addDaysToISODate(checkInDate, 1)}
+              value={checkInDate}
               onChange={(event) => {
-                setCheckOutDate(event.target.value)
+                const value = event.target.value
+                setCheckInDate(value)
                 setAvailability(null)
+                if (packageType === 'OVERNIGHT') setCheckOutDate(addDaysToISODate(value, 1))
               }}
             />
-          ) : (
-            <p className="ui-field flex items-center text-[13px] text-ink/55">Day visit only</p>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <label htmlFor="offer-details-guests" className="ui-label">
-            Guests
-          </label>
-          <input
-            id="offer-details-guests"
-            type="number"
-            min="1"
-            max={maxGuests || 1000}
-            className="ui-field text-[13px]"
-            value={guestCount}
-            onChange={(event) => {
-              setGuestCount(event.target.value)
-              setAvailability(null)
-            }}
-            aria-invalid={!hasGuestCount || exceedsPackageLimit}
-            aria-describedby="offer-details-guests-hint"
-          />
-          <p
-            className={`text-[11px] leading-[1.45] ${
-              exceedsPackageLimit
-                ? 'text-red-700'
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor="offer-details-checkout" className="ui-label">
+              Check-out
+            </label>
+            {packageType === 'OVERNIGHT' ? (
+              <input
+                id="offer-details-checkout"
+                type="date"
+                className="ui-field text-[13px]"
+                value={checkOutDate}
+                min={addDaysToISODate(checkInDate, 1)}
+                onChange={(event) => {
+                  setCheckOutDate(event.target.value)
+                  setAvailability(null)
+                }}
+              />
+            ) : (
+              <p className="ui-field flex items-center text-[13px] text-ink/55">Day visit only</p>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor="offer-details-guests" className="ui-label">
+              Guests
+            </label>
+            <input
+              id="offer-details-guests"
+              type="number"
+              min="1"
+              max={maxGuests || 1000}
+              className="ui-field text-[13px]"
+              value={guestCount}
+              onChange={(event) => {
+                setGuestCount(event.target.value)
+                setAvailability(null)
+              }}
+              aria-invalid={!hasGuestCount || exceedsPackageLimit}
+              aria-describedby="offer-details-guests-hint"
+            />
+            <p
+              className={`text-[11px] leading-[1.45] ${
+                exceedsPackageLimit
+                  ? 'text-red-700'
+                  : hitsPackageLimit
+                    ? 'text-amber-700'
+                    : 'text-ink/50'
+              }`}
+              id="offer-details-guests-hint"
+              role={exceedsPackageLimit ? 'alert' : undefined}
+            >
+              {exceedsPackageLimit
+                ? `Reduce the group to ${maxGuests} guests or fewer.`
                 : hitsPackageLimit
-                  ? 'text-amber-700'
-                  : 'text-ink/50'
-            }`}
-            id="offer-details-guests-hint"
-            role={exceedsPackageLimit ? 'alert' : undefined}
-          >
-            {exceedsPackageLimit
-              ? `Reduce the group to ${maxGuests} guests or fewer.`
-              : hitsPackageLimit
-                ? `You have reached this package’s maximum of ${maxGuests} guests.`
-                : maxGuests
-                  ? `Maximum ${maxGuests} guests for this package.`
-                  : includedGuests
-                    ? `Package rate includes ${includedGuests} guests.`
-                    : 'Availability is checked for the complete group.'}
-          </p>
-          {availability?.available && Number.isFinite(remainingDayTourCapacity) ? (
-            <p className="text-[11px] leading-[1.45] text-cyan">
-              {remainingDayTourCapacity} day-tour spaces remain for this date.
+                  ? `You have reached this package’s maximum of ${maxGuests} guests.`
+                  : maxGuests
+                    ? `Maximum ${maxGuests} guests for this package.`
+                    : includedGuests
+                      ? `Package rate includes ${includedGuests} guests.`
+                      : 'Availability is checked for the complete group.'}
             </p>
-          ) : null}
+            {availability?.available && Number.isFinite(remainingDayTourCapacity) ? (
+              <p className="text-[11px] leading-[1.45] text-cyan">
+                {remainingDayTourCapacity} day-tour spaces remain for this date.
+              </p>
+            ) : null}
+          </div>
         </div>
-      </div>
-      {error ? (
-        <p className="ui-field-error" role="alert">
-          {error}
-        </p>
-      ) : null}
+        {error ? (
+          <p className="ui-field-error" role="alert">
+            {error}
+          </p>
+        ) : null}
 
-      <p
-        className={`rounded-[10px] border px-3 py-2.5 text-[12px] leading-[1.5] ${
-          isUnavailableForSelectedDate || isPastOrTodaySelected || exceedsPackageLimit
-            ? 'border-[rgba(179,66,0,.2)] bg-[rgba(255,179,71,.1)] text-[rgba(117,53,7,.92)]'
-            : isDateSelected
-              ? 'border-cyan/20 bg-cyan/[.07] text-ink/70'
-              : 'border-ink/10 bg-ink/[.025] text-ink/60'
-        }`}
-        role="status"
-        aria-live="polite"
-      >
-        {statusMessage}
-      </p>
+        <div
+          className={`flex items-start gap-2.5 rounded-[12px] border px-3 py-3 text-[12px] leading-[1.5] ${
+            isUnavailableForSelectedDate || isPastOrTodaySelected || exceedsPackageLimit
+              ? 'border-[rgba(179,66,0,.2)] bg-[rgba(255,179,71,.1)] text-[rgba(117,53,7,.92)]'
+              : availability?.available
+                ? 'border-cyan/25 bg-cyan/[.07] text-ink/70'
+                : 'border-ink/10 bg-ink/[.025] text-ink/60'
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          <span
+            className={`mt-1 size-2 shrink-0 rounded-full ${
+              availability?.available
+                ? 'bg-cyan'
+                : isChecking
+                  ? 'animate-pulse bg-amber-500'
+                  : 'bg-ink/25'
+            }`}
+            aria-hidden="true"
+          />
+          <span>{statusMessage}</span>
+        </div>
 
-      <div className="flex w-full justify-stretch">
         <button
           type="button"
           className="ui-button ui-button-primary min-h-12 w-full text-sm"
@@ -278,11 +286,11 @@ export default function PackageOfferDateEditor({
         >
           {isChecking ? 'Checking availability...' : 'Book now'}
         </button>
-      </div>
 
-      <p className="text-center text-[11px] leading-[1.5] text-ink/50">
-        You can review guest and payment details before confirmation.
-      </p>
+        <p className="text-center text-[10px] leading-[1.55] text-ink/45">
+          No inventory is held at this stage. Availability is checked again when you reserve.
+        </p>
+      </div>
     </section>
   )
 }
