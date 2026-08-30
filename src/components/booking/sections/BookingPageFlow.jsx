@@ -31,6 +31,7 @@ export default function BookingPageFlow({
   endDateError,
   submitError,
   isSubmitting,
+  quote,
 }) {
   const formRef = useRef(null)
   const actionButtonClass = 'ui-button ui-button-secondary max-[900px]:w-full'
@@ -178,6 +179,8 @@ export default function BookingPageFlow({
                 selectedOffer={selectedOffer}
                 formData={formData}
                 detailsTo={detailsTo}
+                quote={quote}
+                isLoadingQuote={isCheckingAvailability}
               />
             </div>
           </div>

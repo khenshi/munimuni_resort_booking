@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { getPackage, checkPackageAvailability } from '../../../api/packages'
-import { createReservation } from '../../../api/reservations'
+import { getPackage } from '../../../api/packages'
+import { createReservation, quoteReservation } from '../../../api/reservations'
 import { publicErrorMessage } from '../../../api/client'
 import { toOffer } from '../../../features/offers/utils/public-package'
 import { addDaysToISODate, getTodayISODate } from '../../../features/offers/utils/availability'
@@ -26,7 +26,9 @@ export default function useBookingPageLogic() {
   const [loadError, setLoadError] = useState('')
   const [isLoadingOffer, setIsLoadingOffer] = useState(Boolean(offerId))
   const [step, setStep] = useState(1)
-  const [availability, setAvailability] = useState(null)
+  const [quote, setQuote] = useState(null)
+  const [quoteError, setQuoteError] = useState('')
+  const [quoteFieldErrors, setQuoteFieldErrors] = useState({})
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -68,7 +70,7 @@ export default function useBookingPageLogic() {
   const maxAllowedGuests = selectedOffer?.maxGuests ?? 1000
   const checkInValidationMessage = getCheckInValidationMessage(formData.checkInDate, todayISODate)
   const guestValidationMessage = getGuestValidationMessage(formData.guests, maxAllowedGuests)
-  const guestInfoErrors = { ...getGuestInfoErrors(formData), ...fieldErrors }
+  const guestInfoErrors = { ...getGuestInfoErrors(formData), ...quoteFieldErrors, ...fieldErrors }
   const hasGuestInfoErrors = Object.values(guestInfoErrors).some(Boolean)
   const isOvernight = selectedOffer?.type === 'OVERNIGHT'
   const endDateError =
@@ -86,25 +88,36 @@ export default function useBookingPageLogic() {
       checkInValidationMessage ||
       endDateError
     ) {
-      setAvailability(null)
+      setQuote(null)
+      setQuoteError('')
+      setQuoteFieldErrors({})
       return
     }
     let active = true
     const timeout = window.setTimeout(async () => {
       setIsCheckingAvailability(true)
+      setQuoteError('')
       try {
-        const result = await checkPackageAvailability(selectedOffer.slug, {
+        const result = await quoteReservation({
+          packageId: selectedOffer.apiId,
           startDate: formData.checkInDate,
           endDate: isOvernight ? formData.checkOutDate : undefined,
-          guestCount,
+          guestCount: guestCount,
         })
-        if (active) setAvailability(result)
+        if (active) {
+          setQuote(result)
+          setQuoteFieldErrors({})
+        }
       } catch (error) {
         if (active) {
-          setAvailability({
-            available: false,
-            requestError: publicErrorMessage(error, 'Availability could not be checked.'),
+          const apiFields = error?.fieldErrors ?? {}
+          setQuote(null)
+          setQuoteFieldErrors({
+            checkInDate: apiFields.startDate,
+            checkOutDate: apiFields.endDate,
+            guests: apiFields.guestCount,
           })
+          setQuoteError(publicErrorMessage(error, 'The reservation estimate could not be loaded.'))
         }
       } finally {
         if (active) setIsCheckingAvailability(false)
@@ -137,7 +150,7 @@ export default function useBookingPageLogic() {
   }
 
   const canProceed = useMemo(() => {
-    if (step === 1) return Boolean(availability?.available && !isCheckingAvailability)
+    if (step === 1) return Boolean(quote?.availability.available && !isCheckingAvailability)
     if (step === 2) {
       return (
         Boolean(formData.firstName && formData.lastName && formData.phone && formData.email) &&
@@ -145,7 +158,7 @@ export default function useBookingPageLogic() {
       )
     }
     return Boolean(formData.termsAccepted)
-  }, [step, availability, isCheckingAvailability, formData, hasGuestInfoErrors])
+  }, [step, quote, isCheckingAvailability, formData, hasGuestInfoErrors])
 
   const submitBooking = async (event) => {
     event.preventDefault()
@@ -186,15 +199,16 @@ export default function useBookingPageLogic() {
       if (error?.status === 409) {
         setStep(1)
         try {
-          setAvailability(
-            await checkPackageAvailability(selectedOffer.slug, {
+          setQuote(
+            await quoteReservation({
+              packageId: selectedOffer.apiId,
               startDate: formData.checkInDate,
               endDate: isOvernight ? formData.checkOutDate : undefined,
               guestCount: Number(formData.guests),
             }),
           )
         } catch {
-          setAvailability(null)
+          setQuote(null)
         }
       } else if (apiFields.startDate || apiFields.endDate || apiFields.guestCount) {
         setStep(1)
@@ -206,7 +220,7 @@ export default function useBookingPageLogic() {
     }
   }
 
-  const unavailableReasons = availability?.unavailableReasons ?? []
+  const unavailableReasons = quote?.availability.unavailableReasons ?? []
   const reasonLabels = {
     GUEST_LIMIT_EXCEEDED: 'The guest count exceeds this package limit.',
     DAY_TOUR_CAPACITY_EXCEEDED: 'The resort has reached its day-tour capacity.',
@@ -234,10 +248,10 @@ export default function useBookingPageLogic() {
     guestInfoErrors,
     guestCapacityHint: getGuestCapacityHint(selectedOffer, formData.checkInDate, maxAllowedGuests),
     maxAllowedGuests,
-    activeDateUnavailable: availability?.available === false,
+    quote,
+    activeDateUnavailable: quote?.availability.available === false,
     availabilityMessage:
-      availability?.requestError ||
-      unavailableReasons.map((reason) => reasonLabels[reason]).join(' '),
+      quoteError || unavailableReasons.map((reason) => reasonLabels[reason]).join(' '),
     isCheckingAvailability,
     endDateError,
     submitError,

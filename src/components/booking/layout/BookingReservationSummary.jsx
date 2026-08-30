@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { formatMoney } from '../../../features/offers/utils/public-package'
 
 function formatDate(value) {
   if (!value) return 'Not selected'
@@ -22,7 +23,13 @@ function buildEditSelectionTo(detailsTo, formData) {
   return query ? `${detailsTo}?${query}` : detailsTo
 }
 
-export default function BookingReservationSummary({ selectedOffer, formData, detailsTo }) {
+export default function BookingReservationSummary({
+  selectedOffer,
+  formData,
+  detailsTo,
+  quote,
+  isLoadingQuote,
+}) {
   const [isOpen, setIsOpen] = useState(false)
   const editSelectionTo = buildEditSelectionTo(detailsTo, formData)
 
@@ -72,7 +79,9 @@ export default function BookingReservationSummary({ selectedOffer, formData, det
           >
             {selectedOffer.title}
           </h2>
-          <p className="mt-2 text-sm font-semibold text-cyan">{selectedOffer.priceInfo}</p>
+          <p className="mt-2 text-sm font-semibold text-cyan">
+            {selectedOffer.priceLabel || selectedOffer.priceInfo}
+          </p>
 
           <dl className="mt-4 grid gap-3 border-y border-ink/10 py-4 text-sm">
             <div className="flex items-start justify-between gap-4">
@@ -97,6 +106,107 @@ export default function BookingReservationSummary({ selectedOffer, formData, det
             </div>
           </dl>
 
+          <div className="border-b border-ink/10 py-4">
+            <p className="text-[10px] font-semibold tracking-[.16em] text-ink/45 uppercase">
+              Primary contact
+            </p>
+            <dl className="mt-3 grid gap-2.5 text-sm">
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-ink/55">Name</dt>
+                <dd className="m-0 max-w-[65%] text-right font-medium break-words text-ink">
+                  {[formData.firstName, formData.lastName].filter(Boolean).join(' ') ||
+                    'Not entered'}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-ink/55">Email</dt>
+                <dd className="m-0 max-w-[65%] text-right text-xs font-medium break-all text-ink">
+                  {formData.email || 'Not entered'}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-ink/55">Phone</dt>
+                <dd className="m-0 text-right font-medium text-ink">
+                  {formData.phone || 'Not entered'}
+                </dd>
+              </div>
+              {formData.address ? (
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="text-ink/55">Address</dt>
+                  <dd className="m-0 max-w-[65%] text-right text-xs font-medium break-words text-ink">
+                    {formData.address}
+                  </dd>
+                </div>
+              ) : null}
+              {formData.specialRequest ? (
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="text-ink/55">Request</dt>
+                  <dd className="m-0 max-w-[65%] text-right text-xs font-medium break-words text-ink">
+                    {formData.specialRequest}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </div>
+
+          <section
+            className="mt-4 rounded-[14px] border border-cyan/20 bg-cyan/[.06] p-3.5"
+            aria-live="polite"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[10px] font-semibold tracking-[.16em] text-ink/45 uppercase">
+                Current estimate
+              </p>
+              {quote ? (
+                <span
+                  className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
+                    quote.availability.available
+                      ? 'bg-cyan/12 text-cyan'
+                      : 'bg-red-100 text-red-700'
+                  }`}
+                >
+                  {quote.availability.available ? 'Available' : 'Unavailable'}
+                </span>
+              ) : null}
+            </div>
+
+            {isLoadingQuote ? (
+              <p className="mt-3 text-sm text-ink/55" role="status">
+                Updating availability and price…
+              </p>
+            ) : quote ? (
+              <dl className="mt-3 grid gap-2.5 text-sm">
+                {quote.stay.numberOfNights > 0 ? (
+                  <div className="flex justify-between gap-4 text-ink/60">
+                    <dt>Nights</dt>
+                    <dd className="m-0 font-medium text-ink">{quote.stay.numberOfNights}</dd>
+                  </div>
+                ) : null}
+                <div className="flex items-end justify-between gap-4 border-t border-cyan/15 pt-3">
+                  <dt className="font-semibold text-ink">Estimated total</dt>
+                  <dd className="m-0 font-display text-[24px] leading-none text-cyan">
+                    {formatMoney(quote.pricing.totalAmount)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 text-ink/60">
+                  <dt>Required deposit ({quote.deposit.percentage}%)</dt>
+                  <dd className="m-0 font-semibold text-ink">
+                    {formatMoney(quote.deposit.requiredAmount)}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="mt-3 text-sm leading-[1.5] text-ink/55">
+                Complete valid dates and guest count to see an estimate.
+              </p>
+            )}
+
+            <p className="mt-3 border-t border-cyan/15 pt-2.5 text-[10px] leading-[1.5] text-ink/50">
+              Estimate only. No inventory is held; availability and pricing are checked again when
+              you create the reservation.
+            </p>
+          </section>
+
           <Link
             to={editSelectionTo}
             className="mt-4 inline-flex text-[13px] font-semibold text-cyan no-underline hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan/70"
@@ -105,7 +215,8 @@ export default function BookingReservationSummary({ selectedOffer, formData, det
           </Link>
 
           <p className="mt-4 rounded-[10px] bg-cyan/[.07] px-3 py-2.5 text-[11px] leading-[1.55] text-ink/60">
-            Your reservation is not confirmed until payment is completed.
+            Creating the reservation does not confirm it. Confirmation follows the resort’s deposit
+            verification process.
           </p>
         </div>
       </div>
