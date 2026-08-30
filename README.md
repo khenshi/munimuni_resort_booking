@@ -162,6 +162,7 @@ VITE_API_BASE_URL=https://munimuni-resort-backend.onrender.com/api/v1
 | `npm run check`        | Runs full verification pipeline: `format:check` + `lint` + `typecheck` + `build` |
 
 ---
+
 ## Deployment
 
 The repository includes a `vercel.json` configuration for client-side SPA routing:

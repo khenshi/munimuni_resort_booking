@@ -68,7 +68,13 @@ export default function useBookingPageLogic() {
   const maxAllowedGuests = selectedOffer?.maxGuests ?? 1000
   const checkInValidationMessage = getCheckInValidationMessage(formData.checkInDate, todayISODate)
   const guestValidationMessage = getGuestValidationMessage(formData.guests, maxAllowedGuests)
-  const guestInfoErrors = { ...getGuestInfoErrors(formData), ...fieldErrors }
+  const clientGuestErrors = getGuestInfoErrors(formData)
+  const guestInfoErrors = {
+    firstName: fieldErrors.firstName || clientGuestErrors.firstName || '',
+    lastName: fieldErrors.lastName || clientGuestErrors.lastName || '',
+    phone: fieldErrors.phone || clientGuestErrors.phone || '',
+    email: fieldErrors.email || clientGuestErrors.email || '',
+  }
   const hasGuestInfoErrors = Object.values(guestInfoErrors).some(Boolean)
   const isOvernight = selectedOffer?.type === 'OVERNIGHT'
   const endDateError =
@@ -125,7 +131,12 @@ export default function useBookingPageLogic() {
   ])
 
   const onChange = (key, value) => {
-    setFieldErrors((current) => ({ ...current, [key]: undefined }))
+    setFieldErrors((current) => {
+      if (!current[key]) return current
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
     if (key === 'guests') value = sanitizeGuestCountInput(value, maxAllowedGuests)
     if (key === 'phone') value = sanitizePhoneInput(value)
     setFormData((previous) => {
@@ -155,16 +166,20 @@ export default function useBookingPageLogic() {
     if (step === 1) return Boolean(availability?.available && !isCheckingAvailability)
     if (step === 2) {
       return (
-        Boolean(formData.firstName && formData.lastName && formData.phone && formData.email) &&
-        !hasGuestInfoErrors
+        Boolean(
+          formData.firstName.trim() &&
+          formData.lastName.trim() &&
+          formData.phone.trim() &&
+          formData.email.trim(),
+        ) && !hasGuestInfoErrors
       )
     }
     return Boolean(formData.termsAccepted)
   }, [step, availability, isCheckingAvailability, formData, hasGuestInfoErrors])
 
   const submitBooking = async (event) => {
-    event.preventDefault()
-    if (!canProceed || !selectedOffer || isSubmitting) return
+    if (event?.preventDefault) event.preventDefault()
+    if (step !== 3 || !canProceed || !selectedOffer || isSubmitting) return
     setSubmitError('')
     setFieldErrors({})
     setIsSubmitting(true)
@@ -214,6 +229,7 @@ export default function useBookingPageLogic() {
       } else if (apiFields.startDate || apiFields.endDate || apiFields.guestCount) {
         setStep(1)
       } else if (apiFields.firstName || apiFields.lastName || apiFields.email || apiFields.phone) {
+        setFormData((previous) => ({ ...previous, termsAccepted: false }))
         setStep(2)
       }
     } finally {
