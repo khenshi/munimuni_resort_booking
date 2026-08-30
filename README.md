@@ -1,38 +1,176 @@
 # Muni-Muni Resort Booking Frontend
 
-React and Vite frontend for designing and testing the resort's guest booking journey. The application is intentionally self-contained and currently uses typed mock data instead of a backend.
+A modern, responsive web application for exploring accommodation packages, verifying live availability, creating pending reservations, and managing bookings (guest registration and payment proof submission) for **Muni-Muni Resort**.
 
-## Local development
+The customer booking frontend connects directly to the resort's public customer API to support a real booking and manual-payment verification workflow.
 
-Requirements: Node.js 20.19+ or 22.12+ and npm.
+---
 
-```bash
-npm install
-npm run dev
+## Table of Contents
+
+- [Overview & Architecture](#overview--architecture)
+- [Application Flow & Routes](#application-flow--routes)
+- [API Integration](#api-integration)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Environment Configuration](#environment-configuration)
+  - [Installation & Development](#installation--development)
+- [Available Scripts](#available-scripts)
+- [Data Status: Real API vs. Static Content](#data-status-real-api-vs-static-content)
+- [Deployment](#deployment)
+
+---
+
+## Overview & Architecture
+
+The application implements a complete manual-payment guest workflow:
+
+1. **Package Exploration**: Browse active day tour and overnight packages fetched dynamically from the backend.
+2. **Live Availability**: Query server availability by check-in/out dates and guest count.
+3. **Pending Reservation**: Create reservations with primary guest details without requiring customer login.
+4. **Booking Confirmation**: Displays the assigned booking reference, calculated price, required 50% deposit, and payment deadline.
+5. **Manage Booking Portal**:
+   - Lookup existing bookings using `Booking Reference` + `Primary Guest Email`.
+   - Register or update occupant/guest details (adults, children, infants).
+   - Upload private payment-proof receipts (e.g., bank transfer / GCash screenshot) with idempotency protection.
+   - Monitor staff verification progress and reservation status (`PENDING`, `CONFIRMED`, etc.).
+
+---
+
+## API Integration
+
+The frontend communicates with the public customer API endpoints defined in `src/api/`:
+
+- **Packages (`src/api/packages.js`)**:
+  - `listPackages(type)`: `GET /public/packages?type=...`
+  - `getPackage(slug)`: `GET /public/packages/:slug`
+  - `checkPackageAvailability(slug, params)`: `GET /public/packages/:slug/availability`
+- **Reservations (`src/api/reservations.js`)**:
+  - `createReservation(payload)`: `POST /public/reservations`
+  - `lookupReservation(credentials)`: `POST /public/reservations/lookup`
+- **Occupants (`src/api/occupants.js`)**:
+  - `lookupOccupants(credentials)`: `POST /public/reservations/occupants/lookup`
+  - `replaceOccupants(payload)`: `PUT /public/reservations/occupants`
+- **Payment Proofs (`src/api/payment-submissions.js`)**:
+  - `lookupPaymentSubmissions(credentials)`: `POST /public/reservations/payment-submissions/lookup`
+  - `submitPaymentProof(form)`: `POST /public/reservations/payment-submissions` (multipart form)
+
+---
+
+## Tech Stack
+
+- **Framework**: [React 19](https://react.dev/)
+- **Bundler & Dev Server**: [Vite 8](https://vite.dev/)
+- **Routing**: [React Router v7](https://reactrouter.com/)
+- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) (`@tailwindcss/vite`)
+- **Language & Type Checking**: [TypeScript 6](https://www.typescriptlang.org/)
+- **Linting & Code Formatting**: [ESLint 9](https://eslint.org/) (Flat Config) & [Prettier 3](https://prettier.io/)
+- **Hosting Configuration**: [Vercel](https://vercel.com/) SPA rewrite support (`vercel.json`)
+
+---
+
+## Project Structure
+
+```text
+munimuni_resort_booking/
+├── public/                     # Static assets and demo payment graphics
+├── src/
+│   ├── api/                    # Public customer API client and endpoint functions
+│   │   ├── client.js           # Base HTTP client with error handling & timeouts
+│   │   ├── occupants.js        # Occupant/guest list lookup & registration
+│   │   ├── packages.js         # Package listings, details, & availability
+│   │   ├── payment-submissions.js # Payment proof upload & history lookup
+│   │   └── reservations.js     # Reservation creation & credentials lookup
+│   ├── assets/                 # Resort photography, icons, and branding
+│   ├── components/
+│   │   ├── booking/            # Booking wizard steps, review, and flow control
+│   │   ├── errors/             # AppErrorBoundary component
+│   │   ├── landing/            # Landing page modular sections and layout
+│   │   ├── packages/           # Catalog filters, package cards, details views
+│   │   ├── payment/            # Legacy simulated payment components
+│   │   └── shared/             # Shared UI components (InnerPageHeader, etc.)
+│   ├── data/                   # Landing page marketing copy and highlight items
+│   ├── features/
+│   │   ├── booking/            # Shared reservation summary card and formatting
+│   │   └── offers/             # Offer domain adapter, hooks, and catalog utils
+│   ├── pages/                  # Top-level route pages (Landing, Booking, Manage, etc.)
+│   ├── App.jsx                 # Route declarations
+│   ├── index.css               # Global styles and Tailwind v4 theme directives
+│   └── main.jsx                # React root mount point
+├── .env                        # Local environment variables
+├── .env.example                # Example environment template
+├── customer-booking-site-integration.md # Backend contract and integration reference
+├── eslint.config.js            # ESLint rules configuration
+├── package.json                # Dependencies and npm scripts
+├── tsconfig.json               # TypeScript configuration
+├── vercel.json                 # Vercel rewrite configuration for client routing
+└── vite.config.js              # Vite configuration
 ```
 
-No environment variables or backend services are required.
+---
 
-## Mock data
+## Getting Started
 
-The offers feature lives in `src/features/offers`. Mock records are kept in `data/offers.js`, informational copy in `data/offer-content.js`, and shared lookups in `utils/offer-catalog.js`. Package-list components consume the mock records through `hooks/useOffers.ts`.
+### Prerequisites
 
-Backend integration will be designed after the API contract is ready. For now, the feature intentionally stays focused on frontend mock data and UI behavior.
+- **Node.js**: `20.19+` or `22.12+`
+- **npm**: `10+`
 
-## Quality checks
+### Environment Configuration
+
+Create a `.env` file in the root directory (or copy `.env.example`):
 
 ```bash
-npm run lint
-npm run typecheck
-npm run build
-npm run check
+cp .env.example .env
 ```
 
-## Current limitations
+Configure the backend API URL:
 
-- Booking, availability, and payment behavior remain frontend simulations.
-- Payments are not verified by a provider or backend.
-- Browser storage is not a production booking database.
-- Server-authoritative pricing, inventory locking, booking lookup, and receipts belong to later milestones.
+```env
+VITE_API_BASE_URL=https://munimuni-resort-backend.onrender.com/api/v1
+```
 
-Do not deploy the current simulated payment flow as a real payment system.
+### Installation & Development
+
+1. **Install dependencies**:
+
+   ```bash
+   npm install
+   ```
+
+2. **Start the local development server**:
+   ```bash
+   npm run dev
+   ```
+   Open your browser at `http://localhost:5173`.
+
+---
+
+## Available Scripts
+
+| Command                | Purpose                                                                          |
+| :--------------------- | :------------------------------------------------------------------------------- |
+| `npm run dev`          | Starts Vite local development server with Hot Module Replacement (HMR)           |
+| `npm run build`        | Compiles production assets into `dist/` with type checking                       |
+| `npm run preview`      | Locally previews the production build                                            |
+| `npm run lint`         | Runs ESLint checks across JavaScript and JSX files                               |
+| `npm run typecheck`    | Runs TypeScript type checking (`tsc --noEmit`)                                   |
+| `npm run format`       | Automatically formats all files using Prettier                                   |
+| `npm run format:check` | Checks if files comply with Prettier formatting                                  |
+| `npm run check`        | Runs full verification pipeline: `format:check` + `lint` + `typecheck` + `build` |
+
+---
+
+## Deployment
+
+The repository includes a `vercel.json` configuration for client-side SPA routing:
+
+```json
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/" }]
+}
+```
+
+Ensure the deployed frontend domain is registered in the backend's `CORS_ORIGINS` setting so cross-origin API requests succeed.

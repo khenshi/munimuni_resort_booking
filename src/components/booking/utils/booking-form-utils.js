@@ -1,5 +1,8 @@
 import { resolveAutoCheckOutDate } from './booking-utils'
 
+export const EMAIL_REGEX =
+  /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/i
+
 export function createInitialBookingFormData({
   prefilledCheckInDate,
   prefilledCheckOutDate,
@@ -8,9 +11,9 @@ export function createInitialBookingFormData({
 }) {
   return {
     checkInDate: prefilledCheckInDate,
-    checkOutDate: prefilledCheckInDate
-      ? resolveAutoCheckOutDate(prefilledCheckInDate, stayTab)
-      : prefilledCheckOutDate,
+    checkOutDate:
+      prefilledCheckOutDate ||
+      (prefilledCheckInDate ? resolveAutoCheckOutDate(prefilledCheckInDate, stayTab) : ''),
     guests: prefilledGuests,
     specialRequest: '',
     firstName: '',
@@ -94,7 +97,7 @@ export function getGuestInfoErrors({ firstName, lastName, phone, email }) {
   }
 
   const emailValue = String(email ?? '').trim()
-  if (emailValue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
+  if (emailValue && !EMAIL_REGEX.test(emailValue)) {
     errors.email = 'Enter a valid email address.'
   }
 

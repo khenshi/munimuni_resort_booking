@@ -138,12 +138,32 @@ export default function useBookingPageLogic() {
   ])
 
   const onChange = (key, value) => {
-    setFieldErrors((current) => ({ ...current, [key]: undefined }))
+    setFieldErrors((current) => {
+      if (!current[key]) return current
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
     if (key === 'guests') value = sanitizeGuestCountInput(value, maxAllowedGuests)
     if (key === 'phone') value = sanitizePhoneInput(value)
     setFormData((previous) => {
       if (key === 'checkInDate' && isOvernight) {
-        return { ...previous, checkInDate: value, checkOutDate: addDaysToISODate(value, 1) }
+        const currentNights =
+          previous.checkInDate && previous.checkOutDate
+            ? Math.max(
+                1,
+                Math.round(
+                  (new Date(`${previous.checkOutDate}T00:00:00`) -
+                    new Date(`${previous.checkInDate}T00:00:00`)) /
+                    86400000,
+                ),
+              )
+            : 1
+        return {
+          ...previous,
+          checkInDate: value,
+          checkOutDate: addDaysToISODate(value, currentNights),
+        }
       }
       return { ...previous, [key]: value }
     })
@@ -153,16 +173,20 @@ export default function useBookingPageLogic() {
     if (step === 1) return Boolean(quote?.availability.available && !isCheckingAvailability)
     if (step === 2) {
       return (
-        Boolean(formData.firstName && formData.lastName && formData.phone && formData.email) &&
-        !hasGuestInfoErrors
+        Boolean(
+          formData.firstName.trim() &&
+          formData.lastName.trim() &&
+          formData.phone.trim() &&
+          formData.email.trim(),
+        ) && !hasGuestInfoErrors
       )
     }
     return Boolean(formData.termsAccepted)
   }, [step, quote, isCheckingAvailability, formData, hasGuestInfoErrors])
 
   const submitBooking = async (event) => {
-    event.preventDefault()
-    if (!canProceed || !selectedOffer || isSubmitting) return
+    if (event?.preventDefault) event.preventDefault()
+    if (step !== 3 || !canProceed || !selectedOffer || isSubmitting) return
     setSubmitError('')
     setFieldErrors({})
     setIsSubmitting(true)
@@ -213,6 +237,7 @@ export default function useBookingPageLogic() {
       } else if (apiFields.startDate || apiFields.endDate || apiFields.guestCount) {
         setStep(1)
       } else if (apiFields.firstName || apiFields.lastName || apiFields.email || apiFields.phone) {
+        setFormData((previous) => ({ ...previous, termsAccepted: false }))
         setStep(2)
       }
     } finally {

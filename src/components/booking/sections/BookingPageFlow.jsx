@@ -49,13 +49,29 @@ export default function BookingPageFlow({
   }
 
   const moveToStep = (direction) => {
+    if (direction > 0 && !canProceed) return
+    if (direction < 0) {
+      onChange('termsAccepted', false)
+    }
     setStep((currentStep) => Math.min(3, Math.max(1, currentStep + direction)))
     scrollToForm()
   }
 
   const editStep = (targetStep) => {
+    onChange('termsAccepted', false)
     setStep(targetStep)
     scrollToForm()
+  }
+
+  const handleFormSubmit = (event) => {
+    event.preventDefault()
+    if (step < 3) {
+      if (canProceed && !isSubmitting) {
+        moveToStep(1)
+      }
+    } else {
+      submitBooking(event)
+    }
   }
 
   return (
@@ -102,7 +118,7 @@ export default function BookingPageFlow({
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(290px,360px)] items-start gap-6 max-[980px]:grid-cols-1 max-[980px]:gap-4">
             <form
               className="ui-surface min-w-0 scroll-mt-[104px] p-[18px] max-[560px]:p-4"
-              onSubmit={submitBooking}
+              onSubmit={handleFormSubmit}
               ref={formRef}
             >
               <BookingStepsIndicator step={step} />

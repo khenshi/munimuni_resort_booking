@@ -184,7 +184,7 @@ function parseDetailItem(rawItem) {
   }
 
   return {
-    label: label || 'Inclusions',
+    label: label && label.toLowerCase() !== 'inclusions' ? label : null,
     value,
   }
 }
@@ -233,7 +233,7 @@ export default function PackageOfferDetailsList({ details = [] }) {
   return (
     <section
       className="mt-10 border-t border-ink/10 pt-8"
-      aria-labelledby="package-inclusions-heading"
+      aria-labelledby="package-details-heading"
     >
       {/* 1. Top Highlights Grid (Booking.com style amenity cards) */}
       {topHighlights.length > 0 ? (
@@ -254,20 +254,24 @@ export default function PackageOfferDetailsList({ details = [] }) {
       <div className="mt-8">
         <h3
           className="m-0 font-display text-[22px] font-semibold text-ink md:text-2xl"
-          id="package-inclusions-heading"
+          id="package-details-heading"
         >
-          About this accommodation
+          Package details
         </h3>
 
         <div className="mt-4 divide-y divide-ink/10">
           {parsedItems.map((item, index) => (
             <div
               key={`${item.label}-${index}`}
-              className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-[180px_1fr] sm:gap-6"
+              className={`grid grid-cols-1 gap-1 py-3.5 ${
+                item.label ? 'sm:grid-cols-[180px_1fr] sm:gap-6' : ''
+              }`}
             >
-              <span className="font-body text-xs font-semibold text-ink md:text-[13px]">
-                {item.label}
-              </span>
+              {item.label ? (
+                <span className="font-body text-xs font-semibold text-ink md:text-[13px]">
+                  {item.label}
+                </span>
+              ) : null}
               <p className="m-0 font-body text-xs leading-relaxed text-ink/75 md:text-sm">
                 {item.value}
               </p>

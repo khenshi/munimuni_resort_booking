@@ -11,6 +11,9 @@ export function packagePriceLabel(item) {
   if (item.pricingMode === 'PER_PERSON') {
     return `${formatMoney(item.weekdayPricePerGuest)}–${formatMoney(item.weekendPricePerGuest)} / guest`
   }
+  if (item.type === 'OVERNIGHT') {
+    return `${formatMoney(item.basePrice)} / night`
+  }
   return formatMoney(item.basePrice)
 }
 

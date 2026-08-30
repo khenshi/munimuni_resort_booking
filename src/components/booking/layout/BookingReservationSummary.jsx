@@ -17,6 +17,7 @@ function buildEditSelectionTo(detailsTo, formData) {
 
   const params = new URLSearchParams()
   if (formData.checkInDate) params.set('checkInDate', formData.checkInDate)
+  if (formData.checkOutDate) params.set('checkOutDate', formData.checkOutDate)
   if (formData.guests) params.set('guests', formData.guests)
   const query = params.toString()
 
@@ -32,6 +33,20 @@ export default function BookingReservationSummary({
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const editSelectionTo = buildEditSelectionTo(detailsTo, formData)
+
+  const isOvernight =
+    selectedOffer?.type === 'OVERNIGHT' || selectedOffer?.offerType === 'overnight'
+  const numberOfNights =
+    isOvernight && formData.checkInDate && formData.checkOutDate
+      ? Math.max(
+          1,
+          Math.round(
+            (new Date(`${formData.checkOutDate}T00:00:00`) -
+              new Date(`${formData.checkInDate}T00:00:00`)) /
+              86400000,
+          ),
+        )
+      : null
 
   return (
     <aside
@@ -95,6 +110,14 @@ export default function BookingReservationSummary({
                 <dt className="text-ink/55">Check-out</dt>
                 <dd className="m-0 text-right font-medium text-ink">
                   {formatDate(formData.checkOutDate)}
+                </dd>
+              </div>
+            ) : null}
+            {numberOfNights ? (
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-ink/55">Duration</dt>
+                <dd className="m-0 text-right font-medium text-ink">
+                  {numberOfNights} {numberOfNights === 1 ? 'night' : 'nights'}
                 </dd>
               </div>
             ) : null}

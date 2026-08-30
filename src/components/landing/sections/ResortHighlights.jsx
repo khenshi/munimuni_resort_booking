@@ -8,9 +8,6 @@ export default function ResortHighlights() {
       aria-label="Resort highlights"
     >
       <div className="mx-auto w-full max-w-[1100px] py-2 text-center">
-        <p className="font-body text-xs tracking-[.2em] text-[rgba(21,33,49,.62)] uppercase">
-          At A Glance
-        </p>
         <h2 className="mt-2 mb-10 text-[clamp(26px,2.4vw,34px)] text-ink">
           Small reasons guests love Muni-Muni
         </h2>

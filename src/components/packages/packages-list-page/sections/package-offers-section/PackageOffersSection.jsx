@@ -32,8 +32,7 @@ export default function PackagesOffersSection({ activeTab }) {
     title: '',
     message: '',
   })
-
-  const { sortBy, paxValue, checkInDate } = activeFilters
+  const { sortBy, paxValue, checkInDate, checkOutDate: storedCheckOutDate } = activeFilters
   const heading = getOffersHeading(activeTab)
 
   const requiresStayDates = activeTab === 'overnight' || activeTab === 'daytour'
@@ -41,7 +40,12 @@ export default function PackagesOffersSection({ activeTab }) {
   const minCheckInDate = addDaysToISODate(todayISODate, 1)
   const isPastOrTodaySelected = Boolean(checkInDate) && checkInDate <= todayISODate
   const stayNights = getStayNightsByTab(activeTab)
-  const checkOutDate = checkInDate ? addDaysToISODate(checkInDate, stayNights) : ''
+  const checkOutDate =
+    activeTab === 'overnight' && storedCheckOutDate && storedCheckOutDate > checkInDate
+      ? storedCheckOutDate
+      : checkInDate
+        ? addDaysToISODate(checkInDate, stayNights)
+        : ''
   const prefillGuestCount = paxValue.trim()
   const bookingPrefillState = getBookingPrefillState(checkInDate, checkOutDate, prefillGuestCount)
   const availabilityKey = `${activeTab}|${checkInDate}|${checkOutDate}|${Number(paxValue) || 1}`
@@ -237,6 +241,7 @@ export default function PackagesOffersSection({ activeTab }) {
           onSortChange={(value) => updateActiveFilters({ sortBy: value })}
           onPaxValueChange={(value) => updateActiveFilters({ paxValue: value })}
           onCheckInDateChange={(value) => updateActiveFilters({ checkInDate: value })}
+          onCheckOutDateChange={(value) => updateActiveFilters({ checkOutDate: value })}
           onRemoveFilter={handleRemoveFilter}
           onClearAll={clearAllFilters}
         />
