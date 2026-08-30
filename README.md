@@ -33,7 +33,7 @@ The application implements a complete manual-payment guest workflow:
 4. **Booking Confirmation**: Displays the assigned booking reference, calculated price, required 50% deposit, and payment deadline.
 5. **Manage Booking Portal**:
    - Lookup existing bookings using `Booking Reference` + `Primary Guest Email`.
-   - Register or update occupant/guest details (adults, children, infants).
+   - Register or update the complete occupant list (`ADULT` or `MINOR`).
    - Upload private payment-proof receipts (e.g., bank transfer / GCash screenshot) with idempotency protection.
    - Monitor staff verification progress and reservation status (`PENDING`, `CONFIRMED`, etc.).
 
@@ -48,6 +48,7 @@ The frontend communicates with the public customer API endpoints defined in `src
   - `getPackage(slug)`: `GET /public/packages/:slug`
   - `checkPackageAvailability(slug, params)`: `GET /public/packages/:slug/availability`
 - **Reservations (`src/api/reservations.js`)**:
+  - `quoteReservation(payload)`: `POST /public/reservations/quote`
   - `createReservation(payload)`: `POST /public/reservations`
   - `lookupReservation(credentials)`: `POST /public/reservations/lookup`
 - **Occupants (`src/api/occupants.js`)**:
@@ -75,6 +76,7 @@ The frontend communicates with the public customer API endpoints defined in `src
 
 ```text
 munimuni_resort_booking/
+├── docs/                       # Current state, architecture, and key decisions
 ├── public/                     # Static assets and demo payment graphics
 ├── src/
 │   ├── api/                    # Public customer API client and endpoint functions
@@ -99,8 +101,9 @@ munimuni_resort_booking/
 │   ├── App.jsx                 # Route declarations
 │   ├── index.css               # Global styles and Tailwind v4 theme directives
 │   └── main.jsx                # React root mount point
-├── .env                        # Local environment variables
 ├── .env.example                # Example environment template
+├── .nvmrc                      # Recommended cross-device Node version
+├── AGENTS.md                   # Coding-agent workflow and constraints
 ├── customer-booking-site-integration.md # Backend contract and integration reference
 ├── eslint.config.js            # ESLint rules configuration
 ├── package.json                # Dependencies and npm scripts
@@ -129,18 +132,24 @@ cp .env.example .env
 Configure the backend API URL:
 
 ```env
-VITE_API_BASE_URL=https://munimuni-resort-backend.onrender.com/api/v1
+VITE_API_BASE_URL=https://your-backend.example/api/v1
 ```
 
 ### Installation & Development
 
-1. **Install dependencies**:
+1. **Use the recommended Node version** (when using `nvm`):
 
    ```bash
-   npm install
+   nvm use
    ```
 
-2. **Start the local development server**:
+2. **Install the locked dependencies**:
+
+   ```bash
+   npm ci
+   ```
+
+3. **Start the local development server**:
    ```bash
    npm run dev
    ```
@@ -174,3 +183,11 @@ The repository includes a `vercel.json` configuration for client-side SPA routin
 ```
 
 Ensure the deployed frontend domain is registered in the backend's `CORS_ORIGINS` setting so cross-origin API requests succeed.
+
+## Contributor Context
+
+- Read [`AGENTS.md`](AGENTS.md) before agent-assisted development.
+- Current implementation status: [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md)
+- Stable architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- Significant decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- Public API contract: [`customer-booking-site-integration.md`](customer-booking-site-integration.md)

@@ -130,7 +130,29 @@ Date rules:
 - Overnight bookings require `endDate` after `startDate`.
 - Overnight `endDate` is the exclusive checkout date.
 
-### 3. Create the reservation
+### 3. Quote a reservation
+
+Request a non-binding price and availability estimate whenever package, dates, or guest count changes:
+
+```http
+POST /public/reservations/quote
+Content-Type: application/json
+```
+
+```json
+{
+  "packageId": "a909eb13-c9a5-40b3-9d59-e6ef42c1ef38",
+  "startDate": "2026-09-05",
+  "endDate": "2026-09-07",
+  "guestCount": 4
+}
+```
+
+Omit `endDate` for day tours. The response contains `package`, `stay`, `availability`, `pricing`, and `deposit` summaries. Pricing includes `basePricePerNight`, `chargedEntranceGuestCount`, `packageSubtotal`, `entranceSubtotal`, and `totalAmount`; deposit includes `percentage`, `requiredAmount`, and `paymentWindowHours`.
+
+Debounce quote requests. A quote does not hold inventory and is not a reservation; creation rechecks availability and pricing transactionally.
+
+### 4. Create the reservation
 
 ```http
 POST /public/reservations
@@ -168,7 +190,7 @@ Persist or display these response values carefully:
 Strongly prompt the customer to save or screenshot the booking reference. The
 backend does not yet email it automatically.
 
-### 4. Look up a reservation
+### 5. Look up a reservation
 
 ```http
 POST /public/reservations/lookup
@@ -196,7 +218,7 @@ Status meaning:
 | `CANCELLED` | Booking was cancelled                                          |
 | `EXPIRED`   | Payment window ended without an eligible pending proof/payment |
 
-### 5. Register occupants
+### 6. Register occupants
 
 Retrieve the list:
 
@@ -233,7 +255,7 @@ be omitted or `null`. When `dateOfBirth` is supplied, `ADULT`/`MINOR` must match
 the guest's age on the reservation start date. Always send the complete desired
 list; this is replacement, not append. It cannot exceed `guestCount`.
 
-### 6. Submit payment proof
+### 7. Submit payment proof
 
 ```http
 POST /public/reservations/payment-submissions
@@ -268,7 +290,7 @@ Generate one UUID when submission begins. Reuse it only for the exact same
 retry after a timeout. Generate a new UUID if amount, method, reference, or file
 changes. `201` means submitted for review—not approved.
 
-### 7. Track payment-proof review
+### 8. Track payment-proof review
 
 ```http
 POST /public/reservations/payment-submissions/lookup
