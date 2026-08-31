@@ -72,10 +72,12 @@ export default function Experiences() {
                       className="flex items-center justify-between
             gap-2.5 text-sm text-[rgba(22,32,51,.78)]"
                     >
-                      <span>
-                        <strong className="text-ink">{offer.priceLabel}</strong>
-                        {offer.paxLabel ? ` · ${offer.paxLabel}` : ''}
-                      </span>
+                      <div className="flex flex-col">
+                        <span>
+                          <strong className="text-ink">{offer.priceLabel}</strong>
+                        </span>
+                        <span>{offer.paxLabel ? offer.paxLabel : ''}</span>
+                      </div>
                       <Link
                         className="font-semibold text-cyan no-underline
             transition hover:underline"

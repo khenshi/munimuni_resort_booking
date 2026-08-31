@@ -141,22 +141,22 @@ export default function BookingReservationSummary({
                     'Not entered'}
                 </dd>
               </div>
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start justify-between text-sm gap-4">
                 <dt className="text-ink/55">Email</dt>
-                <dd className="m-0 max-w-[65%] text-right text-xs font-medium break-all text-ink">
+                <dd className="m-0 max-w-[65%] text-right text-sm font-medium break-all text-ink">
                   {formData.email || 'Not entered'}
                 </dd>
               </div>
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start text-sm justify-between gap-4">
                 <dt className="text-ink/55">Phone</dt>
-                <dd className="m-0 text-right font-medium text-ink">
+                <dd className="m-0 text-right text-sm font-medium text-ink">
                   {formData.phone || 'Not entered'}
                 </dd>
               </div>
               {formData.address ? (
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start text-sm justify-between gap-4">
                   <dt className="text-ink/55">Address</dt>
-                  <dd className="m-0 max-w-[65%] text-right text-xs font-medium break-words text-ink">
+                  <dd className="m-0 max-w-[65%] text-right text-sm font-medium break-words text-ink">
                     {formData.address}
                   </dd>
                 </div>
