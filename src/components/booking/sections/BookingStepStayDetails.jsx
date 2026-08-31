@@ -1,4 +1,4 @@
-import { addDaysToISODate } from "../../packages/packages-list-page"
+import { addDaysToISODate } from '../../packages/packages-list-page'
 
 export default function BookingStepStayDetails({
   formData,

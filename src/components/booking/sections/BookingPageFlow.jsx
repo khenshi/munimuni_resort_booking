@@ -50,15 +50,11 @@ export default function BookingPageFlow({
 
   const moveToStep = (direction) => {
     if (direction > 0 && !canProceed) return
-    if (direction < 0) {
-      onChange('termsAccepted', false)
-    }
     setStep((currentStep) => Math.min(3, Math.max(1, currentStep + direction)))
     scrollToForm()
   }
 
   const editStep = (targetStep) => {
-    onChange('termsAccepted', false)
     setStep(targetStep)
     scrollToForm()
   }
@@ -121,7 +117,7 @@ export default function BookingPageFlow({
               onSubmit={handleFormSubmit}
               ref={formRef}
             >
-              <BookingStepsIndicator step={step} />
+              <BookingStepsIndicator step={step} onStepClick={editStep} />
 
               <div className="ui-surface-muted p-3.5">
                 <BookingStepContent
