@@ -1,3 +1,5 @@
+import { addDaysToISODate } from '../../packages/packages-list-page'
+
 export default function BookingStepStayDetails({
   formData,
   minCheckInDate,
@@ -63,7 +65,7 @@ export default function BookingStepStayDetails({
             type="date"
             className={inputClass}
             value={formData.checkOutDate}
-            min={formData.checkInDate || minCheckInDate}
+            min={addDaysToISODate(formData.checkInDate, 1)}
             onChange={(e) => onChange('checkOutDate', e.target.value)}
             aria-invalid={Boolean(endDateError || guestInfoErrors?.checkOutDate)}
             aria-describedby={

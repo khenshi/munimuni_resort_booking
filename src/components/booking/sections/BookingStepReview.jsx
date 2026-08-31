@@ -50,7 +50,6 @@ export default function BookingStepReview({ formData, selectedOffer, onChange, o
   return (
     <div>
       <header className="mb-5">
-        <p className="ui-eyebrow">Step 3</p>
         <h2 className="mt-1.5 font-display text-[26px] text-ink">Review your reservation</h2>
         <p className="mt-1 text-sm leading-[1.6] text-ink/60">
           Make sure everything looks right before continuing to payment.
@@ -79,13 +78,6 @@ export default function BookingStepReview({ formData, selectedOffer, onChange, o
           <ReviewRow label="Email" value={formData.email} />
           {formData.address ? <ReviewRow label="Address" value={formData.address} /> : null}
         </ReviewSection>
-
-        <section className="rounded-[14px] border border-cyan/20 bg-cyan/[.06] p-4">
-          <p className="text-sm leading-[1.65] text-ink/70">
-            The backend will calculate the official total, required deposit, and payment deadline
-            when this reservation is created.
-          </p>
-        </section>
 
         <label
           className={`flex cursor-pointer items-start gap-3 rounded-[14px] border p-4 transition-colors ${

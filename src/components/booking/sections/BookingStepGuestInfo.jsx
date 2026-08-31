@@ -65,7 +65,7 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
           id="phone"
           type="tel"
           className={inputClass}
-          inputMode="numeric"
+          inputMode="tel"
           autoComplete="tel"
           maxLength={13}
           value={formData.phone}
