@@ -166,6 +166,7 @@ export default function BookingPageFlow({
 
                 {step < 3 ? (
                   <button
+                    key="continue"
                     type="button"
                     className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
                     disabled={!canProceed || isSubmitting}
@@ -175,9 +176,10 @@ export default function BookingPageFlow({
                   </button>
                 ) : (
                   <button
+                    key="submit"
                     type="submit"
                     className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
-                    disabled={!canProceed}
+                    disabled={!canProceed || isSubmitting}
                   >
                     {isSubmitting ? 'Creating reservation…' : 'Create reservation'}{' '}
                     <span aria-hidden="true">→</span>
