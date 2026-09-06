@@ -2,6 +2,7 @@ import { resolveAutoCheckOutDate } from './booking-utils'
 
 export const EMAIL_REGEX =
   /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/i
+export const PHILIPPINE_MOBILE_REGEX = /^(09\d{9}|\+639\d{9})$/
 
 export function createInitialBookingFormData({
   prefilledCheckInDate,
@@ -92,7 +93,7 @@ export function getGuestInfoErrors({ firstName, lastName, phone, email }) {
   }
 
   const phoneValue = String(phone ?? '').trim()
-  if (phoneValue && !/^(09\d{9}|\+639\d{9})$/.test(phoneValue)) {
+  if (phoneValue && !PHILIPPINE_MOBILE_REGEX.test(phoneValue)) {
     errors.phone = 'Use 11 digits (09XXXXXXXXX) or +639XXXXXXXXX.'
   }
 

@@ -68,11 +68,14 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
           inputMode="tel"
           autoComplete="tel"
           maxLength={13}
+          minLength={11}
+          pattern="(09[0-9]{9}|\+639[0-9]{9})"
+          title="Use 11 digits (09XXXXXXXXX) or +639XXXXXXXXX."
           value={formData.phone}
           onChange={(e) => onChange('phone', e.target.value)}
           placeholder="09XXXXXXXXX"
           aria-invalid={Boolean(guestInfoErrors?.phone)}
-          aria-describedby={guestInfoErrors?.phone ? 'phone-error' : undefined}
+          aria-describedby={guestInfoErrors?.phone ? 'phone-error' : 'phone-hint'}
           required
         />
         {guestInfoErrors?.phone ? (
@@ -80,6 +83,9 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
             {guestInfoErrors.phone}
           </p>
         ) : null}
+        <p className="text-xs leading-[1.35] text-ink/60" id="phone-hint">
+          Enter a valid Philippine mobile number so the resort can reach you about this booking.
+        </p>
       </div>
 
       <div className={fieldClass}>
