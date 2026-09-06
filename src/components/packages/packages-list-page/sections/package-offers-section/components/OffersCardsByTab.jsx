@@ -45,7 +45,6 @@ export default function OffersCardsByTab({
             <PackageOfferCard
               key={offer.id}
               offer={offer}
-              featured={offer.pricingMode === 'PER_PERSON'}
               to={buildDetailsTo(`/packages/offers/daytour/${offer.id}`)}
               bookingTo={buildBookingTo('daytour', offer.id)}
               bookingState={bookingPrefillState}
