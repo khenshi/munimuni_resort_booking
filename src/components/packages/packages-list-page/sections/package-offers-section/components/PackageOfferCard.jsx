@@ -7,7 +7,6 @@ export default function PackageOfferCard({
   bookingTo,
   bookingState,
   onBookNowClick,
-  featured = false,
 }) {
   const title = offer.title
 
@@ -20,18 +19,12 @@ export default function PackageOfferCard({
 
   return (
     <article
-      className={`group h-full overflow-hidden rounded-[18px] border border-ink/10 bg-white shadow-[0_14px_34px_rgba(22,32,51,.08)] transition-[transform,box-shadow,border-color] duration-300 hover:border-cyan/25 hover:shadow-[0_22px_48px_rgba(22,32,51,.13)] ${
-        featured
-          ? 'col-span-full grid min-h-[320px] grid-cols-[minmax(280px,.9fr)_minmax(0,1.1fr)] max-[820px]:flex max-[820px]:flex-col'
-          : 'flex flex-col'
-      }`}
+      className="group h-full w-full overflow-hidden rounded-[18px] border border-ink/10 bg-white shadow-[0_14px_34px_rgba(22,32,51,.08)] transition-[transform,box-shadow,border-color] duration-300 hover:border-cyan/25 hover:shadow-[0_22px_48px_rgba(22,32,51,.13)] flex flex-col"
       role="listitem"
       key={offer.id ?? title}
     >
       <div
-        className={`relative overflow-hidden bg-[#dce7ef] ${
-          featured ? 'min-h-full max-[820px]:aspect-[16/10] max-[820px]:min-h-0' : 'aspect-[16/10]'
-        }`}
+        className="relative aspect-[16/10] overflow-hidden bg-[#dce7ef]"
       >
         {offer.imageUrl ? (
           <img
@@ -58,9 +51,7 @@ export default function PackageOfferCard({
       </div>
 
       <div
-        className={`flex flex-1 flex-col ${
-          featured ? 'justify-center p-8 max-[960px]:p-6 max-[560px]:p-4' : 'p-5 max-[560px]:p-4'
-        }`}
+        className="flex flex-1 flex-col p-5 max-[560px]:p-4"
       >
         <div className="flex items-start justify-between gap-4">
           <h4 className="font-display text-[24px] leading-[1.15] text-ink">{title}</h4>
@@ -73,16 +64,12 @@ export default function PackageOfferCard({
           </p>
         ) : null}
 
-        <p
-          className={`mt-3 text-sm leading-[1.65] text-ink/68 ${featured ? 'max-w-[580px]' : 'line-clamp-3'}`}
-        >
+        <p className="mt-3 line-clamp-3 text-sm leading-[1.65] text-ink/68">
           {offer.description}
         </p>
 
         {to || bookingTo ? (
-          <div
-            className={`mt-auto grid grid-cols-2 gap-2.5 pt-5 max-[420px]:grid-cols-1 ${featured ? 'max-w-[420px]' : ''}`}
-          >
+          <div className="mt-auto grid grid-cols-2 gap-2.5 pt-5 max-[420px]:grid-cols-1">
             {to ? (
               <Link to={to} className="ui-button ui-button-secondary w-full">
                 View details
