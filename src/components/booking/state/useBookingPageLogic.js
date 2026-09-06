@@ -251,6 +251,12 @@ export default function useBookingPageLogic() {
     DAY_TOUR_CAPACITY_EXCEEDED: 'The resort has reached its day-tour capacity.',
     ACCOMMODATION_UNAVAILABLE: 'The required accommodation is unavailable for these dates.',
   }
+  const remainingDayTourCapacity = Number(quote?.availability?.dayTourCapacity?.remaining)
+  const hasRemainingDayTourCapacity = Number.isFinite(remainingDayTourCapacity)
+  const dayTourCapacityMessage =
+    unavailableReasons.includes('DAY_TOUR_CAPACITY_EXCEEDED') && hasRemainingDayTourCapacity
+      ? `Only ${remainingDayTourCapacity} guest${remainingDayTourCapacity === 1 ? '' : 's'} can still be accommodated for this date. Please reduce your guest count or select another date.`
+      : ''
 
   return {
     detailsTo: offerId ? `/packages/offers/${offerType}/${offerId}` : '/packages',
@@ -276,7 +282,12 @@ export default function useBookingPageLogic() {
     quote,
     activeDateUnavailable: quote?.availability.available === false,
     availabilityMessage:
-      quoteError || unavailableReasons.map((reason) => reasonLabels[reason]).join(' '),
+      quoteError ||
+      dayTourCapacityMessage ||
+      unavailableReasons
+        .map((reason) => reasonLabels[reason])
+        .filter(Boolean)
+        .join(' '),
     isCheckingAvailability,
     endDateError,
     submitError,
