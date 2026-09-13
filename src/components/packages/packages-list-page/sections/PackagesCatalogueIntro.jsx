@@ -1,5 +1,10 @@
 const packageCategories = [
   {
+    id: 'all',
+    label: 'All',
+    subtitle: 'Explore all available overnight stays and day tour packages.',
+  },
+  {
     id: 'overnight',
     label: 'Overnight Stays',
     subtitle: 'Find the right stay for your visit.',
