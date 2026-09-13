@@ -23,9 +23,7 @@ export default function PackageOfferCard({
       role="listitem"
       key={offer.id ?? title}
     >
-      <div
-        className="relative aspect-[16/10] overflow-hidden bg-[#dce7ef]"
-      >
+      <div className="relative aspect-[16/10] overflow-hidden bg-[#dce7ef]">
         {offer.imageUrl ? (
           <img
             className={`h-full w-full object-cover transition-transform duration-500 ${isUnavailable ? 'grayscale-[.35] opacity-70' : ''}`}
@@ -50,9 +48,7 @@ export default function PackageOfferCard({
         ) : null}
       </div>
 
-      <div
-        className="flex flex-1 flex-col p-5 max-[560px]:p-4"
-      >
+      <div className="flex flex-1 flex-col p-5 max-[560px]:p-4">
         <div className="flex items-start justify-between gap-4">
           <h4 className="font-display text-[24px] leading-[1.15] text-ink">{title}</h4>
           <p className="shrink-0 text-base font-semibold text-cyan">{offer.priceLabel}</p>
@@ -64,9 +60,7 @@ export default function PackageOfferCard({
           </p>
         ) : null}
 
-        <p className="mt-3 line-clamp-3 text-sm leading-[1.65] text-ink/68">
-          {offer.description}
-        </p>
+        <p className="mt-3 line-clamp-3 text-sm leading-[1.65] text-ink/68">{offer.description}</p>
 
         {to || bookingTo ? (
           <div className="mt-auto grid grid-cols-2 gap-2.5 pt-5 max-[420px]:grid-cols-1">

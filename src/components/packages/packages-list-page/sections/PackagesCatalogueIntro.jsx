@@ -17,7 +17,7 @@ export default function PackagesCatalogueIntro({ activeTab, onTabChange }) {
 
   return (
     <section
-      className="relative overflow-hidden rounded-[24px] bg-[radial-gradient(circle_at_90%_15%,rgba(0,169,216,.18),transparent_36%),linear-gradient(135deg,#132033_0%,#0d1826_100%)] px-6 py-7 text-white shadow-[0_22px_60px_rgba(22,32,51,.2)] max-[700px]:px-5 max-[700px]:py-6"
+      className="relative overflow-hidden rounded-[24px] bg-ocean px-6 py-7 text-white shadow-[0_22px_60px_rgba(20,112,175,.25)] max-[700px]:px-5 max-[700px]:py-6"
       aria-labelledby="packages-catalogue-heading"
     >
       <div className="relative z-10">
@@ -27,13 +27,13 @@ export default function PackagesCatalogueIntro({ activeTab, onTabChange }) {
         >
           {currentCategory.label}
         </h1>
-        <p className="mt-1 max-w-[650px] font-body text-[14px] leading-[1.6] text-white/70">
+        <p className="mt-1 max-w-[650px] font-body text-[14px] leading-[1.6] text-white/85">
           {currentCategory.subtitle}
         </p>
       </div>
 
       <div
-        className="relative z-10 mt-6 flex w-fit max-w-full items-center gap-1.5 overflow-x-auto rounded-[14px] border border-white/10 bg-white/[.07] p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative z-10 mt-6 flex w-fit max-w-full items-center gap-1.5 overflow-x-auto rounded-[14px] border border-white/20 bg-black/15 p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="Package categories"
       >
         {packageCategories.map((category) => {
@@ -42,10 +42,10 @@ export default function PackagesCatalogueIntro({ activeTab, onTabChange }) {
           return (
             <button
               type="button"
-              className={`min-h-10 cursor-pointer whitespace-nowrap rounded-[10px] border px-4 py-2 font-body text-[13px] font-semibold tracking-[.15px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80 ${
+              className={`min-h-10 cursor-pointer whitespace-nowrap rounded-[10px] border px-4 py-2 font-body text-[13px] font-semibold tracking-[.15px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                 isActive
-                  ? 'border-cyan bg-cyan text-white shadow-[0_6px_18px_rgba(0,169,216,.28)]'
-                  : 'border-transparent bg-transparent text-white/70 hover:border-white/10 hover:bg-white/10 hover:text-white'
+                  ? 'border-white bg-white text-ink shadow-[0_4px_14px_rgba(0,0,0,.15)]'
+                  : 'border-transparent bg-transparent text-white/85 hover:border-white/20 hover:bg-white/15 hover:text-white'
               }`}
               aria-pressed={isActive}
               onClick={() => onTabChange(category.id)}
