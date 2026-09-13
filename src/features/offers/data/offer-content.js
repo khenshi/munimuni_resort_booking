@@ -1,4 +1,20 @@
 export const offerInfoByTab = {
+  all: {
+    heading: 'Resort Reminders and General Details',
+    reminders: [
+      'Check-in and visit schedules apply according to your selected package type.',
+      'Quiet hours are strictly observed for all overnight guests.',
+      'No speakers, loud music, or karaoke on resort grounds.',
+      'Pets and tent setups are not permitted (no campsite available).',
+      'Food and drinks are available on-site; corkage fee applies for outside items.',
+    ],
+    details: [
+      'Day tour access: 8:00 AM to 5:00 PM.',
+      'Overnight bookings are reservation-based and subject to room availability.',
+      'Weekend and holiday rates may differ from weekday rates.',
+      'Package inclusions and capacity limits vary by chosen offer.',
+    ],
+  },
   daytour: {
     heading: 'Reminders and General Details',
     reminders: [

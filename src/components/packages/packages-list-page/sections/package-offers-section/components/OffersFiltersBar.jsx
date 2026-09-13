@@ -12,6 +12,7 @@ export default function OffersFiltersBar({
   minCheckInDate,
   isPastOrTodaySelected,
   activeTab,
+  allAvailableCount,
   overnightAvailableCount,
   daytourAvailableCount,
   cottagesAvailableCount,
@@ -36,6 +37,12 @@ export default function OffersFiltersBar({
       return {
         text: 'Check-in date must be a future date (starting tomorrow).',
         isWarning: true,
+      }
+    }
+    if (requiresStayDates && checkInDate && activeTab === 'all' && allAvailableCount === 0) {
+      return {
+        text: 'No packages are available for the selected date. Unavailable packages are listed below.',
+        isWarning: false,
       }
     }
     if (
@@ -119,7 +126,7 @@ export default function OffersFiltersBar({
               className={fieldClass}
               value={checkOutDate}
               min={addDaysToISODate(checkInDate, 1)}
-              disabled={activeTab !== 'overnight' || !checkInDate}
+              disabled={(activeTab !== 'overnight' && activeTab !== 'all') || !checkInDate}
               onChange={(event) => onCheckOutDateChange?.(event.target.value)}
             />
           </div>

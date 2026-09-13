@@ -35,13 +35,16 @@ export default function PackagesOffersSection({ activeTab }) {
   const { sortBy, paxValue, checkInDate, checkOutDate: storedCheckOutDate } = activeFilters
   const heading = getOffersHeading(activeTab)
 
-  const requiresStayDates = activeTab === 'overnight' || activeTab === 'daytour'
+  const requiresStayDates =
+    activeTab === 'all' || activeTab === 'overnight' || activeTab === 'daytour'
   const todayISODate = getTodayISODate()
   const minCheckInDate = addDaysToISODate(todayISODate, 1)
   const isPastOrTodaySelected = Boolean(checkInDate) && checkInDate <= todayISODate
   const stayNights = getStayNightsByTab(activeTab)
   const checkOutDate =
-    activeTab === 'overnight' && storedCheckOutDate && storedCheckOutDate > checkInDate
+    (activeTab === 'overnight' || activeTab === 'all') &&
+    storedCheckOutDate &&
+    storedCheckOutDate > checkInDate
       ? storedCheckOutDate
       : checkInDate
         ? addDaysToISODate(checkInDate, stayNights)
@@ -64,14 +67,20 @@ export default function PackagesOffersSection({ activeTab }) {
     if (!checkInDate || isPastOrTodaySelected) {
       return
     }
-    const offers = activeTab === 'overnight' ? overnight : dayTours
+    const offers =
+      activeTab === 'all'
+        ? [...overnight, ...dayTours]
+        : activeTab === 'overnight'
+          ? overnight
+          : dayTours
     if (!offers.length) return
     let active = true
     Promise.allSettled(
       offers.map(async (offer) => {
+        const isOvernight = offer.offerType === 'overnight' || offer.type === 'OVERNIGHT'
         const result = await checkPackageAvailability(offer.slug, {
           startDate: checkInDate,
-          endDate: activeTab === 'overnight' ? checkOutDate : undefined,
+          endDate: isOvernight ? checkOutDate : undefined,
           guestCount: Number(paxValue) || 1,
         })
         return [offer.slug, result]
@@ -110,6 +119,18 @@ export default function PackagesOffersSection({ activeTab }) {
           Number(first.isUnavailableForSelectedDate) - Number(second.isUnavailableForSelectedDate),
       )
 
+  const sortedAllOffers = applyAvailability(
+    sortItems(
+      [
+        ...filterByPax(overnight, paxValue, getPaxMax),
+        ...filterByPax(dayTours, paxValue, () => Number.POSITIVE_INFINITY),
+      ],
+      sortBy,
+      (item) => item.title,
+      (item) => item.price,
+    ),
+  )
+
   const sortedOvernightOffers = applyAvailability(
     sortItems(
       filterByPax(overnight, paxValue, getPaxMax),
@@ -128,6 +149,9 @@ export default function PackagesOffersSection({ activeTab }) {
     ),
   )
 
+  const allAvailableCount = sortedAllOffers.filter(
+    (item) => !item.isUnavailableForSelectedDate,
+  ).length
   const overnightAvailableCount = sortedOvernightOffers.filter(
     (item) => !item.isUnavailableForSelectedDate,
   ).length
@@ -234,6 +258,7 @@ export default function PackagesOffersSection({ activeTab }) {
           minCheckInDate={minCheckInDate}
           isPastOrTodaySelected={isPastOrTodaySelected}
           activeTab={activeTab}
+          allAvailableCount={allAvailableCount}
           overnightAvailableCount={overnightAvailableCount}
           daytourAvailableCount={daytourAvailableCount}
           activeFilterChips={activeFilterChips}
@@ -250,6 +275,7 @@ export default function PackagesOffersSection({ activeTab }) {
       {!isLoading && !error ? (
         <OffersCardsByTab
           activeTab={activeTab}
+          sortedAllOffers={sortedAllOffers}
           sortedOvernightOffers={sortedOvernightOffers}
           sortedDayTourOffers={sortedDayTourOffers}
           buildDetailsTo={buildDetailsToForFilters}

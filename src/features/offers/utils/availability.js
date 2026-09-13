@@ -10,7 +10,7 @@ export function getTodayISODate() {
 }
 
 export function getStayNightsByTab(activeTab) {
-  return activeTab === 'overnight' ? 1 : 0
+  return activeTab === 'overnight' || activeTab === 'all' ? 1 : 0
 }
 
 export function addDaysToISODate(isoDate, daysToAdd) {

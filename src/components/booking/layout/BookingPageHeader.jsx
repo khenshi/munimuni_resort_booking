@@ -15,12 +15,12 @@ export default function BookingPageHeader({ detailsTo = '/packages' }) {
         aria-label="Booking navigation"
       >
         <Link to="/packages" className={headerLinkClass}>
-          <span className="max-[440px]:hidden">All Packages</span>
+          <span className="max-[440px]:hidden">All packages</span>
           <span className="hidden max-[440px]:inline">Packages</span>
         </Link>
         <Link to={detailsTo} className={headerLinkClass}>
           <span aria-hidden="true">←</span>{' '}
-          <span className="max-[440px]:hidden">Back to Offer</span>
+          <span className="max-[440px]:hidden">Back to offer</span>
           <span className="hidden max-[440px]:inline">Offer</span>
         </Link>
       </nav>

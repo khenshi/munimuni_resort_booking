@@ -3,6 +3,7 @@ export default function OffersDateNotices({
   checkInDate,
   isPastOrTodaySelected,
   activeTab,
+  allAvailableCount,
   overnightAvailableCount,
   daytourAvailableCount,
   cottagesAvailableCount,
@@ -19,6 +20,12 @@ export default function OffersDateNotices({
 
       {requiresStayDates && isPastOrTodaySelected ? (
         <p className={noticeClass}>Check-in date must be a future date (starting tomorrow).</p>
+      ) : null}
+
+      {requiresStayDates && checkInDate && activeTab === 'all' && allAvailableCount === 0 ? (
+        <p className={noticeClass}>
+          No packages are available for the selected date. Unavailable packages are listed below.
+        </p>
       ) : null}
 
       {requiresStayDates &&

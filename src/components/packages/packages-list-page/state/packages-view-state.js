@@ -1,7 +1,7 @@
 const PACKAGES_VIEW_STATE_KEY = 'resortPackagesViewStateV1'
 
 const defaultViewState = {
-  activeTab: 'daytour',
+  activeTab: 'all',
 }
 
 function readPackagesViewState() {

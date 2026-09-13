@@ -23,9 +23,7 @@ export default function PackageOfferCard({
       role="listitem"
       key={offer.id ?? title}
     >
-      <div
-        className="relative aspect-[16/10] overflow-hidden bg-[#dce7ef]"
-      >
+      <div className="relative aspect-[16/10] overflow-hidden bg-[#dce7ef]">
         {offer.imageUrl ? (
           <img
             className={`h-full w-full object-cover transition-transform duration-500 ${isUnavailable ? 'grayscale-[.35] opacity-70' : ''}`}
@@ -50,23 +48,26 @@ export default function PackageOfferCard({
         ) : null}
       </div>
 
-      <div
-        className="flex flex-1 flex-col p-5 max-[560px]:p-4"
-      >
+      <div className="flex flex-1 flex-col p-5 max-[560px]:p-4">
         <div className="flex items-start justify-between gap-4">
           <h4 className="font-display text-[24px] leading-[1.15] text-ink">{title}</h4>
           <p className="shrink-0 text-base font-semibold text-cyan">{offer.priceLabel}</p>
         </div>
 
-        {offer.paxLabel ? (
-          <p className="mt-2 inline-flex w-fit items-center rounded-full bg-ink/[.055] px-2.5 py-1 text-xs font-medium text-ink/65">
-            {offer.paxLabel}
-          </p>
-        ) : null}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {offer.offerType ? (
+            <span className="inline-flex items-center rounded-full bg-cyan/10 px-2.5 py-1 text-xs font-semibold text-cyan">
+              {offer.offerType === 'overnight' ? 'Overnight' : 'Day Tour'}
+            </span>
+          ) : null}
+          {offer.paxLabel ? (
+            <p className="m-0 inline-flex w-fit items-center rounded-full bg-ink/[.055] px-2.5 py-1 text-xs font-medium text-ink/65">
+              {offer.paxLabel}
+            </p>
+          ) : null}
+        </div>
 
-        <p className="mt-3 line-clamp-3 text-sm leading-[1.65] text-ink/68">
-          {offer.description}
-        </p>
+        <p className="mt-3 line-clamp-3 text-sm leading-[1.65] text-ink/68">{offer.description}</p>
 
         {to || bookingTo ? (
           <div className="mt-auto grid grid-cols-2 gap-2.5 pt-5 max-[420px]:grid-cols-1">

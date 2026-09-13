@@ -14,11 +14,13 @@ export const sortByLabelByValue = {
 }
 
 export function getOffersHeading(activeTab) {
-  return activeTab === 'overnight'
-    ? 'Overnight Offers'
-    : activeTab === 'addons'
-      ? 'Add-Ons List'
-      : 'Day Tour Options'
+  return activeTab === 'all'
+    ? 'All Resort Packages'
+    : activeTab === 'overnight'
+      ? 'Overnight Offers'
+      : activeTab === 'addons'
+        ? 'Add-Ons List'
+        : 'Day Tour Options'
 }
 
 export function sortItems(items, sortBy, getTitle, getPrice) {
