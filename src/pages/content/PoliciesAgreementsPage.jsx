@@ -47,7 +47,7 @@ export default function PoliciesAgreementsPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.08em] text-ink/70 uppercase no-underline transition hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 no-underline transition hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
           >
             <span aria-hidden="true">←</span> Resort home
           </Link>
@@ -55,7 +55,7 @@ export default function PoliciesAgreementsPage() {
             to="/packages"
             className="inline-flex min-h-9 items-center justify-center rounded-full bg-cyan px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-white no-underline transition hover:bg-cyan/90"
           >
-            Book Here
+            Book here
           </Link>
         </div>
       </InnerPageHeader>
