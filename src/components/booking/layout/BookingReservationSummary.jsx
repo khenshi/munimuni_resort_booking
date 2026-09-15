@@ -211,12 +211,14 @@ export default function BookingReservationSummary({
                     {formatMoney(quote.pricing.totalAmount)}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 text-ink/60">
-                  <dt>Required deposit ({quote.deposit.percentage}%)</dt>
-                  <dd className="m-0 font-semibold text-ink">
-                    {formatMoney(quote.deposit.requiredAmount)}
-                  </dd>
-                </div>
+                {quote.deposit ? (
+                  <div className="flex justify-between gap-4 text-ink/60">
+                    <dt>Required deposit ({quote.deposit.percentage}%)</dt>
+                    <dd className="m-0 font-semibold text-ink">
+                      {formatMoney(quote.deposit.requiredAmount)}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
             ) : (
               <p className="mt-3 text-sm leading-[1.5] text-ink/55">
