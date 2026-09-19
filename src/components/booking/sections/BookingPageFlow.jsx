@@ -21,6 +21,7 @@ export default function BookingPageFlow({
   checkInValidationMessage,
   guestValidationMessage,
   guestInfoErrors,
+  paymentErrors,
   guestCapacityHint,
   maxAllowedGuests,
   onChange,
@@ -53,7 +54,7 @@ export default function BookingPageFlow({
 
   const moveToStep = (direction) => {
     if (direction > 0 && !canProceed) return
-    setStep((currentStep) => Math.min(3, Math.max(1, currentStep + direction)))
+    setStep((currentStep) => Math.min(4, Math.max(1, currentStep + direction)))
     scrollToForm()
   }
 
@@ -76,7 +77,7 @@ export default function BookingPageFlow({
 
   const handleFormSubmit = (event) => {
     event.preventDefault()
-    if (step < 3) {
+    if (step < 4) {
       if (canProceed && !isSubmitting) {
         moveToStep(1)
       }
@@ -141,6 +142,7 @@ export default function BookingPageFlow({
                   checkInValidationMessage={checkInValidationMessage}
                   guestValidationMessage={guestValidationMessage}
                   guestInfoErrors={guestInfoErrors}
+                  paymentErrors={paymentErrors}
                   guestCapacityHint={guestCapacityHint}
                   maxAllowedGuests={maxAllowedGuests}
                   isCheckingAvailability={isCheckingAvailability}
@@ -176,7 +178,7 @@ export default function BookingPageFlow({
                   <span aria-hidden="true">←</span> Previous
                 </button>
 
-                {step < 3 ? (
+                {step < 4 ? (
                   <button
                     key="continue"
                     type="button"
@@ -193,7 +195,7 @@ export default function BookingPageFlow({
                     className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
                     disabled={!canProceed || isSubmitting}
                   >
-                    {isSubmitting ? 'Creating reservation…' : 'Create reservation'}{' '}
+                    {isSubmitting ? 'Submitting for review…' : 'Submit booking and payment'}{' '}
                     <span aria-hidden="true">→</span>
                   </button>
                 )}

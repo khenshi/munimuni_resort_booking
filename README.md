@@ -1,6 +1,6 @@
 # Muni-Muni Resort Booking Frontend
 
-A modern, responsive web application for exploring accommodation packages, verifying live availability, creating pending reservations, and managing bookings (guest registration and payment proof submission) for **Muni-Muni Resort**.
+A modern, responsive web application for exploring accommodation packages, verifying live availability, submitting payment-first booking requests, and managing approved or historical bookings for **Muni-Muni Resort**.
 
 The customer booking frontend connects directly to the resort's public customer API to support a real booking and manual-payment verification workflow.
 
@@ -29,13 +29,14 @@ The application implements a complete manual-payment guest workflow:
 
 1. **Package Exploration**: Browse active day tour and overnight packages fetched dynamically from the backend.
 2. **Live Availability**: Query server availability by check-in/out dates and guest count.
-3. **Pending Reservation**: Create reservations with primary guest details without requiring customer login.
-4. **Booking Confirmation**: Displays the assigned booking reference, calculated price, required 50% deposit, and payment deadline.
+3. **Guest and Payment Details**: Collect primary guest details, an external payment method, and one private proof image without requiring customer login.
+4. **Payment-first checkout**: Submit booking details, the exact quoted full payment, and proof together for staff review.
 5. **Manage Booking Portal**:
    - Lookup existing bookings using `Booking Reference` + `Primary Guest Email`.
    - Register or update the complete occupant list (`ADULT` or `MINOR`).
-   - Upload private payment-proof receipts (e.g., bank transfer / GCash screenshot) with idempotency protection.
-   - Monitor staff verification progress and reservation status (`PENDING`, `CONFIRMED`, etc.).
+   - Track a new payment request as `PENDING_REVIEW`, `REQUIRES_RECONCILIATION`, `APPROVED`, or `REJECTED`.
+   - Continue to the confirmed reservation and guest list only after approval.
+   - Retain legacy proof upload and status tracking for compatible historical reservations.
 
 ---
 
@@ -49,8 +50,10 @@ The frontend communicates with the public customer API endpoints defined in `src
   - `checkPackageAvailability(slug, params)`: `GET /public/packages/:slug/availability`
 - **Reservations (`src/api/reservations.js`)**:
   - `quoteReservation(payload)`: `POST /public/reservations/quote`
-  - `createReservation(payload)`: `POST /public/reservations`
   - `lookupReservation(credentials)`: `POST /public/reservations/lookup`
+- **Booking Payment Requests (`src/api/booking-payment-requests.js`)**:
+  - `submitBookingPaymentRequest(form)`: `POST /public/booking-payment-requests`
+  - `lookupBookingPaymentRequest(credentials)`: `POST /public/booking-payment-requests/lookup`
 - **Occupants (`src/api/occupants.js`)**:
   - `lookupOccupants(credentials)`: `POST /public/reservations/occupants/lookup`
   - `replaceOccupants(payload)`: `PUT /public/reservations/occupants`
@@ -80,11 +83,12 @@ munimuni_resort_booking/
 ├── public/                     # Static assets and demo payment graphics
 ├── src/
 │   ├── api/                    # Public customer API client and endpoint functions
+│   │   ├── booking-payment-requests.js # New booking/proof submission and lookup
 │   │   ├── client.js           # Base HTTP client with error handling & timeouts
 │   │   ├── occupants.js        # Occupant/guest list lookup & registration
 │   │   ├── packages.js         # Package listings, details, & availability
 │   │   ├── payment-submissions.js # Payment proof upload & history lookup
-│   │   └── reservations.js     # Reservation creation & credentials lookup
+│   │   └── reservations.js     # Reservation quote & credentials lookup
 │   ├── assets/                 # Resort photography, icons, and branding
 │   ├── components/
 │   │   ├── booking/            # Booking wizard steps, review, and flow control

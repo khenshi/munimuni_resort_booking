@@ -2,10 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
 import { publicErrorMessage } from '../../api/client'
+import {
+  getApprovedBookingReference,
+  lookupBookingPaymentRequest,
+} from '../../api/booking-payment-requests'
 import { lookupReservation } from '../../api/reservations'
 import { lookupOccupants, replaceOccupants } from '../../api/occupants'
 import { lookupPaymentSubmissions, submitPaymentProof } from '../../api/payment-submissions'
 import ReservationSummary from '../../features/booking/ReservationSummary'
+import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
 import { formatManilaDateTime } from '../../features/booking/format'
 
 const terminalStatuses = new Set(['REJECTED', 'CANCELLED', 'EXPIRED'])
@@ -28,7 +33,7 @@ function ErrorText({ errors, path }) {
 
 function PaymentProofPanel({ credentials, reservation, submissions, refresh }) {
   const [form, setForm] = useState({
-    amount: reservation.deposit.requiredAmount,
+    amount: reservation.deposit?.requiredAmount ?? reservation.paymentSummary?.balanceDue ?? '',
     method: 'E_WALLET',
     externalReference: '',
     file: null,
@@ -37,7 +42,7 @@ function PaymentProofPanel({ credentials, reservation, submissions, refresh }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const idempotencyKey = useRef(null)
-  const disabled = terminalStatuses.has(reservation.status) || reservation.deposit.satisfied
+  const disabled = terminalStatuses.has(reservation.status) || reservation.deposit?.satisfied
 
   const submit = async (event) => {
     event.preventDefault()
@@ -362,6 +367,7 @@ export default function ManageBookingPage() {
   const [credentials, setCredentials] = useState(initial)
   const [activeCredentials, setActiveCredentials] = useState(null)
   const [reservation, setReservation] = useState(null)
+  const [paymentRequest, setPaymentRequest] = useState(null)
   const [registration, setRegistration] = useState(null)
   const [submissions, setSubmissions] = useState([])
   const [error, setError] = useState('')
@@ -394,9 +400,24 @@ export default function ManageBookingPage() {
       email: credentials.email.trim().toLowerCase(),
     }
     try {
-      await refresh(normalized)
+      try {
+        const nextPaymentRequest = await lookupBookingPaymentRequest({
+          reference: normalized.bookingReference,
+          email: normalized.email,
+        })
+        setPaymentRequest(nextPaymentRequest)
+        setReservation(null)
+        setRegistration(null)
+        setSubmissions([])
+        setActiveCredentials(null)
+      } catch (requestError) {
+        if (![400, 404].includes(requestError?.status)) throw requestError
+        await refresh(normalized)
+        setPaymentRequest(null)
+      }
     } catch (requestError) {
       setReservation(null)
+      setPaymentRequest(null)
       setFieldErrors(requestError?.fieldErrors ?? {})
       setError(publicErrorMessage(requestError, 'The booking could not be loaded.'))
     } finally {
@@ -409,7 +430,8 @@ export default function ManageBookingPage() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!reservation || reservation.status !== 'PENDING') return
+    if (!reservation || reservation.status !== 'PENDING' || !reservation.deposit?.paymentDeadline)
+      return
     const remaining = new Date(reservation.deposit.paymentDeadline).getTime() - Date.now()
     const timeout = window.setTimeout(
       () => refresh().catch(() => {}),
@@ -428,16 +450,18 @@ export default function ManageBookingPage() {
       <main className="inner-page-container pt-28 pb-12">
         <div className="mx-auto max-w-[900px]">
           <p className="ui-eyebrow">Guest self-service</p>
-          <h1 className="mt-2 mb-3 text-[clamp(34px,5vw,48px)] text-ink">Find your booking</h1>
+          <h1 className="mt-2 mb-3 text-[clamp(34px,5vw,48px)] text-ink">
+            Find your booking or payment request
+          </h1>
           <p className="mb-6 text-ink/60">
-            Use the booking reference and the same email entered during reservation.
+            Use the reference and the same email entered during checkout.
           </p>
           <form
             className="ui-surface grid grid-cols-[1fr_1fr_auto] items-end gap-4 p-5 max-[760px]:grid-cols-1"
             onSubmit={lookup}
           >
             <label className="ui-label">
-              Booking reference
+              Booking or payment-request reference
               <input
                 className="ui-field mt-1 uppercase"
                 autoComplete="off"
@@ -460,7 +484,7 @@ export default function ManageBookingPage() {
               <ErrorText errors={fieldErrors} path="email" />
             </label>
             <button className="ui-button ui-button-primary" disabled={loading}>
-              {loading ? 'Looking up…' : 'View booking'}
+              {loading ? 'Looking up…' : 'View status'}
             </button>
           </form>
           {error ? (
@@ -468,10 +492,52 @@ export default function ManageBookingPage() {
               {error}
             </p>
           ) : null}
+          {paymentRequest ? (
+            <div className="mt-6 grid gap-4">
+              <PaymentRequestSummary request={paymentRequest} />
+              {paymentRequest.status === 'APPROVED' &&
+              getApprovedBookingReference(paymentRequest) ? (
+                <button
+                  className="ui-button ui-button-primary justify-self-start"
+                  type="button"
+                  onClick={async () => {
+                    const approvedCredentials = {
+                      bookingReference: getApprovedBookingReference(paymentRequest),
+                      email: credentials.email.trim().toLowerCase(),
+                    }
+                    setCredentials(approvedCredentials)
+                    setLoading(true)
+                    setError('')
+                    try {
+                      await refresh(approvedCredentials)
+                      setPaymentRequest(null)
+                    } catch (requestError) {
+                      setError(
+                        publicErrorMessage(
+                          requestError,
+                          'The confirmed booking could not be loaded.',
+                        ),
+                      )
+                    } finally {
+                      setLoading(false)
+                    }
+                  }}
+                >
+                  View confirmed booking and guest details
+                </button>
+              ) : null}
+              {paymentRequest.status === 'REJECTED' ? (
+                <Link className="ui-button ui-button-secondary justify-self-start" to="/packages">
+                  Start a new request
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
           {reservation && registration ? (
             <div className="mt-6 grid gap-6">
               <ReservationSummary reservation={reservation} />
               {reservation.status === 'PENDING' &&
+              reservation.deposit?.paymentDeadline &&
               Date.now() > new Date(reservation.deposit.paymentDeadline).getTime() ? (
                 <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
                   The payment deadline has passed. Status refreshes automatically; a pending proof

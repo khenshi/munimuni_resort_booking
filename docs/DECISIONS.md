@@ -6,7 +6,7 @@ The customer SPA calls only `/api/v1/public/*`. Staff authentication and operati
 
 ## Backend-Authoritative Booking Rules
 
-Availability, quote pricing, deposits, deadlines, and status come from the backend. Quotes improve pre-submit UX but do not hold inventory; creation revalidates. Consequence: the UI must handle changed availability/pricing and `409` responses.
+Availability, quote pricing, required full payment, inventory holds, and status come from the backend. Quotes improve pre-submit UX but do not hold inventory; combined booking/payment submission revalidates. Consequence: the UI must handle changed availability/pricing and `409` responses.
 
 ## Passwordless Booking Access
 
@@ -14,7 +14,7 @@ Customers restore bookings with reference + email instead of accounts. Lookup us
 
 ## Manual Payment Verification
 
-The active flow accepts external payment-proof images for staff review; it does not collect card credentials or claim upload equals approval. Consequence: proof status and reservation status are refreshed separately, and private proof URLs expire.
+The active flow submits new booking details and one external full-payment proof together as a `BookingPaymentRequest`; it does not collect card credentials or claim upload equals approval. Approval creates the confirmed reservation and verified payment together. Historical reservation proofs retain their separate `PaymentSubmission` lifecycle, and the two status models are never combined.
 
 ## Local UI State
 

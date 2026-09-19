@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getPackage } from '../../../api/packages'
-import { createReservation, quoteReservation } from '../../../api/reservations'
+import { quoteReservation } from '../../../api/reservations'
+import { submitBookingPaymentRequest } from '../../../api/booking-payment-requests'
 import { publicErrorMessage } from '../../../api/client'
 import { toOffer } from '../../../features/offers/utils/public-package'
 import { addDaysToISODate, getTodayISODate } from '../../../features/offers/utils/availability'
@@ -33,6 +34,7 @@ export default function useBookingPageLogic() {
   const [submitError, setSubmitError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const submissionKey = useRef(null)
   const prefilledCheckInDate = query.get('checkInDate') ?? ''
   const prefilledCheckOutDate = query.get('checkOutDate') ?? ''
   const prefilledGuests = query.get('guests') ?? ''
@@ -77,6 +79,13 @@ export default function useBookingPageLogic() {
     isOvernight && (!formData.checkOutDate || formData.checkOutDate <= formData.checkInDate)
       ? 'Check-out must be after check-in.'
       : ''
+  const paymentProofError = formData.paymentProof
+    ? !['image/jpeg', 'image/png', 'image/webp'].includes(formData.paymentProof.type)
+      ? 'Use a JPEG, PNG, or WebP image.'
+      : formData.paymentProof.size > 5 * 1024 * 1024
+        ? 'The image must be 5 MB or smaller.'
+        : ''
+    : ''
 
   useEffect(() => {
     const guestCount = Number(formData.guests)
@@ -138,6 +147,7 @@ export default function useBookingPageLogic() {
   ])
 
   const onChange = (key, value) => {
+    submissionKey.current = null
     setFieldErrors((current) => {
       if (!current[key]) return current
       const next = { ...current }
@@ -181,15 +191,27 @@ export default function useBookingPageLogic() {
         ) && !hasGuestInfoErrors
       )
     }
+    if (step === 3) {
+      const file = formData.paymentProof
+      return Boolean(
+        quote?.availability.available &&
+        quote?.pricing?.totalAmount &&
+        formData.paymentMethod &&
+        file &&
+        !paymentProofError,
+      )
+    }
     return Boolean(formData.termsAccepted)
-  }, [step, quote, isCheckingAvailability, formData, hasGuestInfoErrors])
+  }, [step, quote, isCheckingAvailability, formData, hasGuestInfoErrors, paymentProofError])
 
   const submitBooking = async (event) => {
     if (event?.preventDefault) event.preventDefault()
-    if (step !== 3 || !canProceed || !selectedOffer || isSubmitting) return
+    if (step !== 4 || !canProceed || !selectedOffer || !quote || isSubmitting) return
     setSubmitError('')
     setFieldErrors({})
     setIsSubmitting(true)
+    const requiredAmount = quote.payment?.requiredAmount ?? quote.pricing.totalAmount
+    submissionKey.current ||= crypto.randomUUID()
     const payload = {
       packageId: selectedOffer.apiId,
       startDate: formData.checkInDate,
@@ -200,12 +222,19 @@ export default function useBookingPageLogic() {
       email: formData.email.trim(),
       phone: formData.phone.trim(),
       specialRequests: formData.specialRequest.trim() || null,
+      quotedTotalAmount: quote.pricing.totalAmount,
+      amount: requiredAmount,
+      method: formData.paymentMethod,
+      externalReference: formData.externalReference.trim() || null,
+      idempotencyKey: submissionKey.current,
+      file: formData.paymentProof,
     }
     try {
-      const reservation = await createReservation(payload)
+      const paymentRequest = await submitBookingPaymentRequest(payload)
+      submissionKey.current = null
       navigate('/booking-confirmation', {
         replace: true,
-        state: { reservation, lookupEmail: payload.email },
+        state: { paymentRequest, lookupEmail: payload.email },
       })
     } catch (error) {
       const apiFields = error?.fieldErrors ?? {}
@@ -218,9 +247,14 @@ export default function useBookingPageLogic() {
         checkOutDate: apiFields.endDate,
         guests: apiFields.guestCount,
         specialRequest: apiFields.specialRequests,
+        amount: apiFields.amount ?? apiFields.quotedTotalAmount,
+        method: apiFields.method,
+        externalReference: apiFields.externalReference,
+        file: apiFields.file,
       })
-      setSubmitError(publicErrorMessage(error, 'Your reservation could not be created.'))
+      setSubmitError(publicErrorMessage(error, 'Your booking and payment could not be submitted.'))
       if (error?.status === 409) {
+        submissionKey.current = null
         setStep(1)
         try {
           setQuote(
@@ -239,6 +273,15 @@ export default function useBookingPageLogic() {
       } else if (apiFields.firstName || apiFields.lastName || apiFields.email || apiFields.phone) {
         setFormData((previous) => ({ ...previous, termsAccepted: false }))
         setStep(2)
+      } else if (
+        apiFields.amount ||
+        apiFields.quotedTotalAmount ||
+        apiFields.method ||
+        apiFields.externalReference ||
+        apiFields.file
+      ) {
+        setFormData((previous) => ({ ...previous, termsAccepted: false }))
+        setStep(3)
       }
     } finally {
       setIsSubmitting(false)
@@ -271,6 +314,12 @@ export default function useBookingPageLogic() {
     checkInValidationMessage,
     guestValidationMessage,
     guestInfoErrors,
+    paymentErrors: {
+      amount: fieldErrors.amount,
+      method: fieldErrors.method,
+      externalReference: fieldErrors.externalReference,
+      file: fieldErrors.file || paymentProofError,
+    },
     guestCapacityHint: getGuestCapacityHint(selectedOffer, formData.checkInDate, maxAllowedGuests),
     maxAllowedGuests,
     quote,
