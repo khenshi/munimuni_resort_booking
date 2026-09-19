@@ -53,8 +53,7 @@ export default function TopNav({ navItems }) {
 
     const target = document.getElementById(targetId)
     if (target) {
-      const navOffset = 70
-      const top = target.getBoundingClientRect().top + window.scrollY - navOffset
+      const top = target.getBoundingClientRect().top + window.scrollY
       window.scrollTo({ top, behavior: 'smooth' })
     }
 
@@ -121,7 +120,7 @@ export default function TopNav({ navItems }) {
               activeClass="activeNavLink"
               spy
               smooth
-              offset={-70}
+              offset={0}
               duration={450}
               key={item.targetId}
               className="relative cursor-pointer px-1 py-1 font-body text-[14px] font-normal tracking-[.2px] text-white/90 no-underline transition-colors duration-200 hover:text-white after:absolute after:inset-x-1 after:bottom-0 after:h-px after:origin-center after:scale-x-0 after:bg-cyan after:transition-transform after:duration-200 hover:after:scale-x-100 [&.activeNavLink]:text-white [&.activeNavLink]:after:scale-x-100"

@@ -14,14 +14,14 @@ export default function ContactDetails() {
 
   return (
     <section
-      className="relative bg-[#f3fbff] px-5 pt-20 pb-[88px] max-[760px]:px-4 max-[760px]:pt-14 max-[760px]:pb-16"
+      className="relative bg-[#f3fbff] px-5 pt-24 pb-[88px] max-[760px]:px-4 max-[760px]:pt-16 max-[760px]:pb-16"
       id="resort-contact"
     >
       <div className="mx-auto w-full max-w-[1120px]">
         <header className="mx-auto mb-7 max-w-[760px] text-center">
-          <p className="text-xs tracking-[.2em] text-[rgba(22,32,51,.58)] uppercase">Find Us</p>
-          <h2 className="my-2.5 text-[clamp(28px,3vw,40px)] text-ink">
-            Contact and Location Details
+          <p className="ui-eyebrow text-cyan">Plan your arrival</p>
+          <h2 className="my-2.5 text-[clamp(30px,3vw,44px)] text-ink">
+            Come find your quiet corner
           </h2>
           <p className="leading-[1.7] text-[rgba(22,32,51,.74)]">
             MuniMuni Beach Resort is tucked along a quiet coastal area with convenient access from

@@ -95,6 +95,22 @@
 }
 
 @layer components {
+  @keyframes landing-gallery-fade {
+    from {
+      opacity: 0;
+      transform: scale(1.015);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .landing-gallery-image {
+    animation: landing-gallery-fade 550ms ease-out both;
+  }
+
   .inner-page-shell {
     @apply min-h-screen bg-sand-soft;
   }

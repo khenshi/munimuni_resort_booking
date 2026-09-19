@@ -36,13 +36,16 @@ export default function ResortGallery() {
 
   return (
     <section
-      className="relative flex flex-col items-center overflow-hidden bg-white px-5 py-20 max-[768px]:px-4 max-[768px]:pt-14 max-[768px]:pb-16"
+      className="relative flex flex-col items-center overflow-hidden bg-white px-5 py-24 max-[768px]:px-4 max-[768px]:py-16"
       id="resort-gallery"
     >
       <header className="mx-auto mb-[22px] w-full max-w-[1120px] text-center max-[768px]:mb-4">
-        <h2 className="mt-2 text-[clamp(26px,2.4vw,34px)] text-ink max-[768px]:mt-1.5 max-[768px]:mb-6">
-          Resort Gallery
-        </h2>
+        <div className="text-left">
+          <p className="ui-eyebrow text-cyan">See the feeling</p>
+          <h2 className="mt-3 text-[clamp(30px,3vw,44px)] text-ink max-[768px]:mt-2">
+            Resort gallery
+          </h2>
+        </div>
       </header>
 
       <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-center gap-[clamp(24px,4vw,48px)] max-[768px]:grid-cols-1 max-[768px]:gap-[18px]">
@@ -65,11 +68,13 @@ export default function ResortGallery() {
 
           {/* Main image display area, showing the currently active image in the gallery with appropriate alt text for accessibility */}
           <figure className="m-0 overflow-hidden rounded-[22px] border border-[rgba(22,32,51,.14)] shadow-[0_22px_60px_rgba(0,0,0,.22)] max-[768px]:rounded-2xl">
-            <img
-              src={resortImages[activeIndex].src}
-              alt={resortImages[activeIndex].alt}
-              className="block h-[clamp(280px,34vw,430px)] w-full object-cover max-[768px]:h-[clamp(220px,58vw,320px)]"
-            />
+            <div key={activeIndex} className="landing-gallery-image">
+              <img
+                src={resortImages[activeIndex].src}
+                alt={resortImages[activeIndex].alt}
+                className="block h-[clamp(280px,34vw,430px)] w-full object-cover max-[768px]:h-[clamp(220px,58vw,320px)]"
+              />
+            </div>
           </figure>
 
           <button
