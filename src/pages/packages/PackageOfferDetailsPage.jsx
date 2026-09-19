@@ -9,6 +9,7 @@ import {
   PackageOfferDetailsList,
   PackageOfferGallerySection,
 } from '../../components/packages/details'
+import { PackageDetailsLoadingSkeleton } from '../../components/shared/loading/LoadingSkeletons'
 
 export default function PackageOfferDetailsPage() {
   const { offerType, offerId } = useParams()
@@ -63,10 +64,7 @@ export default function PackageOfferDetailsPage() {
       <main className="inner-page-container min-h-screen pt-[108px] pb-9 max-[860px]:pt-[104px] max-[860px]:pb-6">
         <section className="mt-5 flex flex-col" aria-labelledby="offer-detail-heading">
           {isLoading ? (
-            <div className="rounded-[24px] border border-ink/10 bg-white p-8" role="status">
-              <p className="ui-eyebrow">Package details</p>
-              <p className="mt-3 text-sm text-ink/60">Loading the latest package information…</p>
-            </div>
+            <PackageDetailsLoadingSkeleton />
           ) : null}
           {error ? (
             <p className="ui-field-error" role="alert">

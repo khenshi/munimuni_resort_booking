@@ -7,6 +7,7 @@ import {
   getTodayISODate,
 } from '../../../../../features/offers/utils/availability'
 import BookingGuardPopup from '../../feedback/BookingGuardPopup'
+import { OffersLoadingSkeleton } from '../../../../shared/loading/LoadingSkeletons'
 import usePackagesOfferFilters from '../../state/use-packages-offer-filters'
 import OffersCardsByTab from './components/OffersCardsByTab'
 import OffersFiltersBar from './components/OffersFiltersBar'
@@ -38,8 +39,8 @@ export default function PackagesOffersSection({ activeTab }) {
   const requiresStayDates =
     activeTab === 'all' || activeTab === 'overnight' || activeTab === 'daytour'
   const todayISODate = getTodayISODate()
-  const minCheckInDate = addDaysToISODate(todayISODate, 1)
-  const isPastOrTodaySelected = Boolean(checkInDate) && checkInDate <= todayISODate
+  const minCheckInDate = todayISODate
+  const isPastOrTodaySelected = Boolean(checkInDate) && checkInDate < todayISODate
   const stayNights = getStayNightsByTab(activeTab)
   const checkOutDate =
     (activeTab === 'overnight' || activeTab === 'all') &&
@@ -186,7 +187,7 @@ export default function PackagesOffersSection({ activeTab }) {
     if (isPastOrTodaySelected) {
       showBookingGuardPopup(
         'Invalid Check-in Date',
-        'Check-in date must be a future date (starting tomorrow).',
+        'Check-in date cannot be in the past.',
       )
       return false
     }
@@ -229,10 +230,7 @@ export default function PackagesOffersSection({ activeTab }) {
       </h2>
 
       {isLoading ? (
-        <div className={statusPanelClass} role="status" aria-live="polite">
-          <h3 className="mb-1.5 text-[17px] text-ink">Loading offers</h3>
-          <p>We are preparing the latest resort options.</p>
-        </div>
+        <OffersLoadingSkeleton />
       ) : null}
 
       {!isLoading && error ? (

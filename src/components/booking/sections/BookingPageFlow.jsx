@@ -1,8 +1,10 @@
 import { useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import BookingStateNotice from './BookingStateNotice'
 import BookingStepContent from './BookingStepContent'
 import BookingStepsIndicator from '../layout/BookingStepsIndicator'
 import BookingReservationSummary from '../layout/BookingReservationSummary'
+import { BookingLoadingSkeleton } from '../../shared/loading/LoadingSkeletons'
 
 export default function BookingPageFlow({
   pageHeading,
@@ -34,6 +36,7 @@ export default function BookingPageFlow({
   quote,
 }) {
   const formRef = useRef(null)
+  const navigate = useNavigate()
   const actionButtonClass = 'ui-button ui-button-secondary max-[900px]:w-full'
   const primaryActionClass =
     'ui-button ui-button-primary min-w-[180px] max-[900px]:min-w-0 max-[900px]:w-full'
@@ -59,6 +62,18 @@ export default function BookingPageFlow({
     scrollToForm()
   }
 
+  const handlePrevious = () => {
+    if (step > 1) {
+      moveToStep(-1)
+      return
+    }
+
+    navigate(-1)
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }))
+    })
+  }
+
   const handleFormSubmit = (event) => {
     event.preventDefault()
     if (step < 3) {
@@ -79,9 +94,7 @@ export default function BookingPageFlow({
         </h1>
 
         {isLoadingOffer ? (
-          <div className="ui-surface p-5" role="status">
-            Loading the latest package…
-          </div>
+          <BookingLoadingSkeleton />
         ) : loadError ? (
           <BookingStateNotice
             title="Package unavailable"
@@ -158,8 +171,7 @@ export default function BookingPageFlow({
                 <button
                   type="button"
                   className={actionButtonClass}
-                  disabled={step === 1}
-                  onClick={() => moveToStep(-1)}
+                  onClick={handlePrevious}
                 >
                   <span aria-hidden="true">←</span> Previous
                 </button>

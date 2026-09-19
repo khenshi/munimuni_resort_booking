@@ -30,10 +30,10 @@ export default function PackageOfferDateEditor({
   const [isChecking, setIsChecking] = useState(false)
   const [error, setError] = useState('')
   const todayISODate = getTodayISODate()
-  const minCheckInDate = addDaysToISODate(todayISODate, 1)
+  const minCheckInDate = todayISODate
 
   const isDateSelected = Boolean(checkInDate)
-  const isPastOrTodaySelected = isDateSelected && checkInDate <= todayISODate
+  const isPastOrTodaySelected = isDateSelected && checkInDate < todayISODate
   const isUnavailableForSelectedDate = availability?.available === false
   const parsedGuestCount = Number(guestCount)
   const hasGuestCount = Number.isInteger(parsedGuestCount) && parsedGuestCount > 0
@@ -59,7 +59,7 @@ export default function PackageOfferDateEditor({
       : !isDateSelected
         ? 'Pick a check-in date to continue booking this offer.'
         : isPastOrTodaySelected
-          ? 'Check-in date must be a future date (starting tomorrow).'
+          ? 'Check-in date cannot be in the past.'
           : isChecking
             ? 'Checking availability...'
             : isUnavailableForSelectedDate

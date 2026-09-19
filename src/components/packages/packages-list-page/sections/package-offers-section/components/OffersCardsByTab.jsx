@@ -41,7 +41,7 @@ export default function OffersCardsByTab({
       aria-label="Available resort offers"
     >
       {/* Desktop & Tablet Table Layout */}
-      <div className="hidden md:block overflow-x-auto">
+      <div className="hidden min-[900px]:block overflow-x-auto">
         <table className="w-full border-collapse text-left" aria-label={ariaLabel}>
           <thead>
             <tr className="border-b border-ink/10 bg-sand-soft/70 text-[11px] font-semibold tracking-wider text-ink/70 uppercase">
@@ -162,7 +162,7 @@ export default function OffersCardsByTab({
       </div>
 
       {/* Mobile Row Layout */}
-      <div className="divide-y divide-ink/10 md:hidden" role="list" aria-label={ariaLabel}>
+      <div className="divide-y divide-ink/10 min-[900px]:hidden" role="list" aria-label={ariaLabel}>
         {activeOffers.map((offer) => {
           const offerType =
             offer.offerType ?? (offer.type === 'OVERNIGHT' ? 'overnight' : 'daytour')

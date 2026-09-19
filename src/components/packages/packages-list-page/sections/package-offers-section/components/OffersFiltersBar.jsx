@@ -35,7 +35,7 @@ export default function OffersFiltersBar({
   const noticeMessage = (() => {
     if (requiresStayDates && isPastOrTodaySelected) {
       return {
-        text: 'Check-in date must be a future date (starting tomorrow).',
+        text: 'Check-in date cannot be in the past.',
         isWarning: true,
       }
     }
@@ -101,7 +101,7 @@ export default function OffersFiltersBar({
       </div>
 
       {requiresStayDates ? (
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 min-[900px]:grid-cols-3">
           <div className={fieldGroupClass}>
             <label htmlFor="offers-checkin" className="ui-label text-xs font-semibold text-ink/80">
               Check-in / visit date
@@ -313,7 +313,7 @@ export default function OffersFiltersBar({
       {/* Expandable Resort Reminders Panel inside Search Card */}
       {showReminders && (
         <div className="mt-4 border-t border-ink/5 pt-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-2">
             <article className="rounded-[14px] border border-amber-200/60 bg-[#fffdf9] p-4">
               <p className="ui-eyebrow text-[11px] font-semibold tracking-wider text-amber-800">
                 Good to Know

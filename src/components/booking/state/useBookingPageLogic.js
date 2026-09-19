@@ -66,7 +66,7 @@ export default function useBookingPageLogic() {
   }, [offerId])
 
   const todayISODate = getTodayISODate()
-  const minCheckInDate = addDaysToISODate(todayISODate, 1)
+  const minCheckInDate = todayISODate
   const maxAllowedGuests = selectedOffer?.maxGuests ?? 1000
   const checkInValidationMessage = getCheckInValidationMessage(formData.checkInDate, todayISODate)
   const guestValidationMessage = getGuestValidationMessage(formData.guests, maxAllowedGuests)

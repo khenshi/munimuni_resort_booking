@@ -19,7 +19,7 @@ export default function OffersDateNotices({
       ) : null}
 
       {requiresStayDates && isPastOrTodaySelected ? (
-        <p className={noticeClass}>Check-in date must be a future date (starting tomorrow).</p>
+        <p className={noticeClass}>Check-in date cannot be in the past.</p>
       ) : null}
 
       {requiresStayDates && checkInDate && activeTab === 'all' && allAvailableCount === 0 ? (

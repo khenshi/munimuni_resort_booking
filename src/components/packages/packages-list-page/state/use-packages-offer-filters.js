@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { defaultFilters } from '../../../../features/offers/utils/offer-list'
+import { getTodayISODate } from '../../../../features/offers/utils/availability'
 
 const OFFERS_FILTERS_STORAGE_KEY = 'resortPackagesOffersFiltersV1'
 
@@ -32,10 +33,19 @@ function normalizeFilters(entry) {
 export default function usePackagesOfferFilters(activeTab) {
   const [filtersByTab, setFiltersByTab] = useState(() => readStoredFilters())
 
-  const activeFilters = useMemo(
-    () => normalizeFilters(filtersByTab?.[activeTab]),
-    [filtersByTab, activeTab],
-  )
+  const activeFilters = useMemo(() => {
+    const normalized = normalizeFilters(filtersByTab?.[activeTab])
+    const todayISODate = getTodayISODate()
+
+    if (
+      (activeTab === 'overnight' || activeTab === 'daytour') &&
+      (!normalized.checkInDate || normalized.checkInDate < todayISODate)
+    ) {
+      return { ...normalized, checkInDate: todayISODate }
+    }
+
+    return normalized
+  }, [filtersByTab, activeTab])
 
   const updateActiveFilters = (patch) => {
     setFiltersByTab((prev) => ({
