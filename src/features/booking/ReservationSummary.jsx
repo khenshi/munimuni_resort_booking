@@ -3,7 +3,9 @@ import { formatManilaDateTime } from './format'
 
 const statusCopy = {
   PENDING: 'Awaiting verified deposit or accommodation assignment.',
-  CONFIRMED: 'Your deposit is verified and this booking is confirmed.',
+  CONFIRMED: 'Your required payment is verified and this booking is confirmed.',
+  CHECKED_IN: 'Your stay is active and checked in.',
+  CHECKED_OUT: 'Your stay has been completed and checked out.',
   REJECTED: 'The resort rejected this booking. Please contact the resort.',
   CANCELLED: 'This booking was cancelled.',
   EXPIRED: 'The payment window ended without an eligible pending proof or payment.',
@@ -82,24 +84,28 @@ export default function ReservationSummary({ reservation }) {
             {formatMoney(reservation.pricing.totalAmount)}
           </dd>
         </div>
-        <div>
-          <dt className="text-ink/50">Required deposit (50%)</dt>
-          <dd className="mt-1 font-semibold text-cyan">
-            {formatMoney(reservation.deposit.requiredAmount)}
-          </dd>
-        </div>
+        {reservation.deposit?.requiredAmount && reservation.deposit?.paymentDeadline ? (
+          <div>
+            <dt className="text-ink/50">Required deposit</dt>
+            <dd className="mt-1 font-semibold text-cyan">
+              {formatMoney(reservation.deposit.requiredAmount)}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt className="text-ink/50">Balance due</dt>
           <dd className="mt-1 font-semibold text-ink">
             {formatMoney(reservation.paymentSummary.balanceDue)}
           </dd>
         </div>
-        <div>
-          <dt className="text-ink/50">Payment deadline</dt>
-          <dd className="mt-1 font-semibold text-ink">
-            {formatManilaDateTime(reservation.deposit.paymentDeadline)}
-          </dd>
-        </div>
+        {reservation.deposit?.paymentDeadline ? (
+          <div>
+            <dt className="text-ink/50">Payment deadline</dt>
+            <dd className="mt-1 font-semibold text-ink">
+              {formatManilaDateTime(reservation.deposit.paymentDeadline)}
+            </dd>
+          </div>
+        ) : null}
       </dl>
     </section>
   )

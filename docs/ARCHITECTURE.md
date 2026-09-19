@@ -17,13 +17,14 @@ Single-page React application hosted as static assets. The browser calls the res
 
 ```text
 public package API -> catalogue/details
-package + dates + guests -> availability/quote API -> estimated availability/pricing
-contact + selection -> create reservation -> booking reference + authoritative totals/deadline
-reference + email -> lookup -> reservation, occupants, proof submissions
-occupant/proof mutation -> refresh lookup data
+package + dates + guests -> availability/quote API -> estimated availability/full payment
+contact + selection + payment proof -> booking payment request -> request reference/review state
+request reference + email -> request lookup -> approved booking reference when available
+booking reference + email -> reservation, occupants, and compatible legacy proof submissions
+occupant/legacy-proof mutation -> refresh reservation lookup data
 ```
 
-Form data stays in React memory until submission. The backend owns active packages, capacity, pricing, deposit rules, deadlines, status transitions, payment verification, and expiration. Quote calls do not hold inventory; reservation creation rechecks transactionally.
+Form data stays in React memory until submission. The backend owns active packages, capacity, pricing, inventory holds, payment review, and reservation creation. Quote calls do not hold inventory; the combined booking/payment request rechecks price and availability transactionally. Historical reservations keep their saved deposit and deadline rules.
 
 ## Identity and Authorization
 

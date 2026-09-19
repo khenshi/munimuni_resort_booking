@@ -11,7 +11,7 @@ const FAQ_GROUPS = [
       {
         question: 'How do I confirm a booking?',
         answer:
-          'A booking is confirmed once the reservation details are completed and the required payment step is approved. You will receive an on-screen confirmation and booking reference for your records.',
+          'Submit your reservation details and full-payment proof together. The resort holds inventory while an eligible request is reviewed, and the booking is confirmed only after staff approval. You will then receive a booking reference.',
       },
       {
         question: 'Can I change my booking date?',
@@ -38,12 +38,12 @@ const FAQ_GROUPS = [
       {
         question: 'When is payment due?',
         answer:
-          'Payment may be due at booking, upon arrival, or before check-in depending on the package rules. The payment confirmation screen shows the current payment status.',
+          'New online bookings require the full quoted amount when the booking and payment proof are submitted for review. Historical bookings continue to follow their saved payment terms.',
       },
       {
         question: 'Where can I check my payment status?',
         answer:
-          'After payment, the confirmation screen shows whether the booking is paid in full or has an outstanding balance.',
+          'Use your payment-request reference and email on the guest self-service page. It will show whether the request is under review, needs reconciliation, was approved, or was rejected.',
       },
     ],
   },

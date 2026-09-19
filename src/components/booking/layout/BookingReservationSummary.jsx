@@ -211,11 +211,11 @@ export default function BookingReservationSummary({
                     {formatMoney(quote.pricing.totalAmount)}
                   </dd>
                 </div>
-                {quote.deposit ? (
+                {quote.payment?.requiredAmount || quote.pricing?.totalAmount ? (
                   <div className="flex justify-between gap-4 text-ink/60">
-                    <dt>Required deposit ({quote.deposit.percentage}%)</dt>
+                    <dt>Full payment required</dt>
                     <dd className="m-0 font-semibold text-ink">
-                      {formatMoney(quote.deposit.requiredAmount)}
+                      {formatMoney(quote.payment?.requiredAmount ?? quote.pricing.totalAmount)}
                     </dd>
                   </div>
                 ) : null}
@@ -228,7 +228,7 @@ export default function BookingReservationSummary({
 
             <p className="mt-3 border-t border-cyan/15 pt-2.5 text-[10px] leading-[1.5] text-ink/50">
               Estimate only. No inventory is held; availability and pricing are checked again when
-              you create the reservation.
+              you submit the booking and proof.
             </p>
           </section>
 
@@ -240,8 +240,8 @@ export default function BookingReservationSummary({
           </Link>
 
           <p className="mt-4 rounded-[10px] bg-cyan/[.07] px-3 py-2.5 text-[11px] leading-[1.55] text-ink/60">
-            Creating the reservation does not confirm it. Confirmation follows the resort’s deposit
-            verification process.
+            Your booking and full-payment proof are submitted together. The booking is confirmed
+            only after staff approval.
           </p>
         </div>
       </div>

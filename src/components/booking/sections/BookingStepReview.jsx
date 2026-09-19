@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { formatMoney } from '../../../features/offers/utils/public-package'
 import { buildFullName } from '../utils/booking-form-utils'
 
 function formatDate(value) {
@@ -44,7 +45,13 @@ function ReviewRow({ label, value }) {
   )
 }
 
-export default function BookingStepReview({ formData, selectedOffer, onChange, onEditStep }) {
+export default function BookingStepReview({
+  formData,
+  selectedOffer,
+  onChange,
+  onEditStep,
+  quote,
+}) {
   const guestDisplayName = buildFullName(formData.firstName, formData.lastName)
 
   return (
@@ -52,7 +59,7 @@ export default function BookingStepReview({ formData, selectedOffer, onChange, o
       <header className="mb-5">
         <h2 className="mt-1.5 font-display text-[26px] text-ink">Review your reservation</h2>
         <p className="mt-1 text-sm leading-[1.6] text-ink/60">
-          Make sure everything looks right before continuing to payment.
+          Confirm the booking and full-payment proof that will be sent for staff review.
         </p>
       </header>
 
@@ -77,6 +84,21 @@ export default function BookingStepReview({ formData, selectedOffer, onChange, o
           <ReviewRow label="Mobile" value={formData.phone} />
           <ReviewRow label="Email" value={formData.email} />
           {formData.address ? <ReviewRow label="Address" value={formData.address} /> : null}
+        </ReviewSection>
+
+        <ReviewSection eyebrow="Payment" title="Proof for review" onEdit={() => onEditStep(3)}>
+          <ReviewRow
+            label="Full amount"
+            value={formatMoney(quote?.payment?.requiredAmount ?? quote?.pricing?.totalAmount)}
+          />
+          <ReviewRow
+            label="Method"
+            value={formData.paymentMethod === 'E_WALLET' ? 'E-wallet' : 'Bank transfer'}
+          />
+          {formData.externalReference ? (
+            <ReviewRow label="Transaction reference" value={formData.externalReference} />
+          ) : null}
+          <ReviewRow label="Receipt" value={formData.paymentProof?.name} />
         </ReviewSection>
 
         <label
@@ -109,7 +131,8 @@ export default function BookingStepReview({ formData, selectedOffer, onChange, o
         </label>
 
         <p className="text-center text-[11px] leading-[1.5] text-ink/50">
-          You’ll review payment details before the reservation is confirmed.
+          Your details and payment proof will be submitted together for staff review. This does not
+          confirm the booking.
         </p>
       </div>
     </div>

@@ -28,6 +28,7 @@ export async function apiRequest(path, options = {}) {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       signal: controller.signal,
+      credentials: 'include',
       headers: {
         Accept: 'application/json',
         ...(isFormData ? {} : options.body ? { 'Content-Type': 'application/json' } : {}),
@@ -56,6 +57,10 @@ export function publicErrorMessage(error, fallback) {
   if (error?.status === 429) return 'Too many attempts. Please wait before trying again.'
   if (error?.status === 502)
     return 'The proof could not be stored. Keep this form open and retry later.'
+  if (error?.status === 503)
+    return 'The resort service is temporarily unavailable. Keep this form open and try again.'
+  if (error?.status === 410)
+    return 'This booking flow is temporarily unavailable. Please contact the resort.'
   if (error?.status === 409)
     return 'Availability or payment details changed. Please review the latest information.'
   if (error instanceof TypeError)
