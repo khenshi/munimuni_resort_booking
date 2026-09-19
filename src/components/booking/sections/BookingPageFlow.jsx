@@ -168,11 +168,7 @@ export default function BookingPageFlow({
               ) : null}
 
               <div className="mt-5 flex items-center gap-3 border-t border-ink/10 pt-4 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-20 max-[900px]:grid max-[900px]:grid-cols-[minmax(0,.72fr)_minmax(0,1.28fr)] max-[900px]:rounded-[14px] max-[900px]:border max-[900px]:border-ink/10 max-[900px]:bg-white/95 max-[900px]:p-2.5 max-[900px]:shadow-[0_-10px_30px_rgba(22,32,51,.08)] max-[900px]:backdrop-blur-md">
-                <button
-                  type="button"
-                  className={actionButtonClass}
-                  onClick={handlePrevious}
-                >
+                <button type="button" className={actionButtonClass} onClick={handlePrevious}>
                   <span aria-hidden="true">←</span> Previous
                 </button>
 

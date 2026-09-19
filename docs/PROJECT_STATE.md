@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-08-31
+Last updated: 2026-09-19
 
 ## Status
 
@@ -13,6 +13,7 @@ The customer booking SPA is integrated with the public backend API and builds su
 - Reference + email booking lookup, occupant replacement, payment-proof upload/review tracking.
 - Backend-authoritative pricing, deposits, deadlines, expiration/status handling, and field error mapping.
 - Accessible inner-page redesign and cross-device repository documentation/configuration.
+- Documented the customer booking visual system in `DESIGN.md` and added a development-only component reference at `/design-system`.
 
 ## Current Milestone
 

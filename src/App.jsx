@@ -9,6 +9,7 @@ import { PackagesLayout } from './components/packages/packages-list-page'
 import NotFoundPage from './pages/content/NotFoundPage'
 import BookingConfirmationPage from './pages/booking/BookingConfirmationPage'
 import ManageBookingPage from './pages/booking/ManageBookingPage'
+import DesignSystemPage from './pages/design-system/DesignSystemPage'
 
 export default function App() {
   return (
@@ -25,6 +26,10 @@ export default function App() {
         </Route>
         <Route path="/policies" element={<PoliciesAgreementsPage />} />
         <Route path="/faq" element={<FAQPage />} />
+        <Route
+          path="/design-system"
+          element={import.meta.env.DEV ? <DesignSystemPage /> : <NotFoundPage />}
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>

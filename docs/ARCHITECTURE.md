@@ -7,10 +7,12 @@ Single-page React application hosted as static assets. The browser calls the res
 ## Modules
 
 - `src/pages/`: route-level composition for landing, packages, booking, confirmation, lookup/management, and content pages.
-- `src/components/`: domain UI and local flow logic (`landing`, `packages`, `booking`, `shared`).
+- `src/pages/design-system/`: development-only visual and component reference; renders the not-found UI in production.
+- `src/components/`: domain UI and local flow logic (`landing`, `packages`, `booking`, `shared`, `ui`).
 - `src/features/`: offer adapters/utilities and shared booking presentation.
 - `src/api/`: one fetch client plus public package, reservation, occupant, and payment-proof endpoint wrappers.
 - `src/index.css`: Tailwind v4 theme tokens and shared UI primitives.
+- `DESIGN.md`: durable customer booking design tokens, component conventions, and visual guardrails.
 - `src/data/` and offer static data: marketing/legacy content, not authoritative booking state.
 
 ## Customer Data Flow

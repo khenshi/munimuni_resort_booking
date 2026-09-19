@@ -185,10 +185,7 @@ export default function PackagesOffersSection({ activeTab }) {
     }
 
     if (isPastOrTodaySelected) {
-      showBookingGuardPopup(
-        'Invalid Check-in Date',
-        'Check-in date cannot be in the past.',
-      )
+      showBookingGuardPopup('Invalid Check-in Date', 'Check-in date cannot be in the past.')
       return false
     }
 
@@ -229,9 +226,7 @@ export default function PackagesOffersSection({ activeTab }) {
         {heading}
       </h2>
 
-      {isLoading ? (
-        <OffersLoadingSkeleton />
-      ) : null}
+      {isLoading ? <OffersLoadingSkeleton /> : null}
 
       {!isLoading && error ? (
         <div
