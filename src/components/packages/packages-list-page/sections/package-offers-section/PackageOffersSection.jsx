@@ -38,8 +38,8 @@ export default function PackagesOffersSection({ activeTab }) {
   const requiresStayDates =
     activeTab === 'all' || activeTab === 'overnight' || activeTab === 'daytour'
   const todayISODate = getTodayISODate()
-  const minCheckInDate = addDaysToISODate(todayISODate, 1)
-  const isPastOrTodaySelected = Boolean(checkInDate) && checkInDate <= todayISODate
+  const minCheckInDate = todayISODate
+  const isPastOrTodaySelected = Boolean(checkInDate) && checkInDate < todayISODate
   const stayNights = getStayNightsByTab(activeTab)
   const checkOutDate =
     (activeTab === 'overnight' || activeTab === 'all') &&
@@ -186,7 +186,7 @@ export default function PackagesOffersSection({ activeTab }) {
     if (isPastOrTodaySelected) {
       showBookingGuardPopup(
         'Invalid Check-in Date',
-        'Check-in date must be a future date (starting tomorrow).',
+        'Check-in date cannot be in the past.',
       )
       return false
     }

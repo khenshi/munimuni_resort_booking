@@ -35,7 +35,7 @@ export default function OffersFiltersBar({
   const noticeMessage = (() => {
     if (requiresStayDates && isPastOrTodaySelected) {
       return {
-        text: 'Check-in date must be a future date (starting tomorrow).',
+        text: 'Check-in date cannot be in the past.',
         isWarning: true,
       }
     }

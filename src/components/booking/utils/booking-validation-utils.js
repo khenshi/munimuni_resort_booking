@@ -27,7 +27,7 @@ export function getMaxAllowedGuests(selectedOffer, selectedAvailabilityItem, che
 
 export function getCheckInValidationMessage(checkInDate, todayISODate) {
   if (!checkInDate) return ''
-  return checkInDate <= todayISODate ? 'Check-in date cannot be today or in the past.' : ''
+  return checkInDate < todayISODate ? 'Check-in date cannot be in the past.' : ''
 }
 
 export function getActiveDateUnavailable(selectedAvailabilityItem, checkInDate) {
