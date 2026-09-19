@@ -19,7 +19,7 @@ const packageCategories = [
 export default function PackagesCatalogueIntro({ activeTab, onTabChange }) {
   return (
     <section
-      className="grid items-end gap-6 pt-2 md:grid-cols-[minmax(260px,.7fr)_minmax(500px,1.3fr)] md:gap-10 md:pt-5"
+      className="grid items-end gap-6 pt-2 min-[900px]:grid-cols-[minmax(260px,.7fr)_minmax(500px,1.3fr)] min-[900px]:gap-10 min-[900px]:pt-5"
       aria-labelledby="packages-catalogue-heading"
     >
       <div>
