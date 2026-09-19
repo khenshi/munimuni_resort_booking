@@ -8,7 +8,8 @@ export default function BookingStepPayment({ formData, paymentErrors, onChange, 
       <header className="col-span-full mb-1">
         <h2 className="mt-1.5 font-display text-[26px] text-ink">Payment details</h2>
         <p className="mt-1 text-sm leading-[1.6] text-ink/60">
-          Pay the full quoted amount externally, then attach one receipt for manual review.
+          Final step: pay the full quoted amount externally, then attach one receipt for manual
+          review.
         </p>
       </header>
 

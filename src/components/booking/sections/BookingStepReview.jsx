@@ -59,7 +59,7 @@ export default function BookingStepReview({
       <header className="mb-5">
         <h2 className="mt-1.5 font-display text-[26px] text-ink">Review your reservation</h2>
         <p className="mt-1 text-sm leading-[1.6] text-ink/60">
-          Confirm the booking and full-payment proof that will be sent for staff review.
+          Confirm your booking details before continuing to full payment.
         </p>
       </header>
 
@@ -74,6 +74,10 @@ export default function BookingStepReview({
             label="Guests"
             value={`${formData.guests} guest${formData.guests === '1' ? '' : 's'}`}
           />
+          <ReviewRow
+            label="Full payment due"
+            value={formatMoney(quote?.payment?.requiredAmount ?? quote?.pricing?.totalAmount)}
+          />
           {formData.specialRequest ? (
             <ReviewRow label="Special request" value={formData.specialRequest} />
           ) : null}
@@ -84,21 +88,6 @@ export default function BookingStepReview({
           <ReviewRow label="Mobile" value={formData.phone} />
           <ReviewRow label="Email" value={formData.email} />
           {formData.address ? <ReviewRow label="Address" value={formData.address} /> : null}
-        </ReviewSection>
-
-        <ReviewSection eyebrow="Payment" title="Proof for review" onEdit={() => onEditStep(3)}>
-          <ReviewRow
-            label="Full amount"
-            value={formatMoney(quote?.payment?.requiredAmount ?? quote?.pricing?.totalAmount)}
-          />
-          <ReviewRow
-            label="Method"
-            value={formData.paymentMethod === 'E_WALLET' ? 'E-wallet' : 'Bank transfer'}
-          />
-          {formData.externalReference ? (
-            <ReviewRow label="Transaction reference" value={formData.externalReference} />
-          ) : null}
-          <ReviewRow label="Receipt" value={formData.paymentProof?.name} />
         </ReviewSection>
 
         <label
@@ -131,8 +120,7 @@ export default function BookingStepReview({
         </label>
 
         <p className="text-center text-[11px] leading-[1.5] text-ink/50">
-          Your details and payment proof will be submitted together for staff review. This does not
-          confirm the booking.
+          Continue to payment to select a method and attach your proof. Nothing is submitted yet.
         </p>
       </div>
     </div>

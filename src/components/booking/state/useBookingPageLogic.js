@@ -148,6 +148,17 @@ export default function useBookingPageLogic() {
 
   const onChange = (key, value) => {
     submissionKey.current = null
+    const invalidatesReview = [
+      'checkInDate',
+      'checkOutDate',
+      'guests',
+      'specialRequest',
+      'firstName',
+      'lastName',
+      'phone',
+      'email',
+      'address',
+    ].includes(key)
     setFieldErrors((current) => {
       if (!current[key]) return current
       const next = { ...current }
@@ -173,9 +184,14 @@ export default function useBookingPageLogic() {
           ...previous,
           checkInDate: value,
           checkOutDate: addDaysToISODate(value, currentNights),
+          termsAccepted: false,
         }
       }
-      return { ...previous, [key]: value }
+      return {
+        ...previous,
+        [key]: value,
+        ...(invalidatesReview ? { termsAccepted: false } : {}),
+      }
     })
   }
 
@@ -192,16 +208,20 @@ export default function useBookingPageLogic() {
       )
     }
     if (step === 3) {
+      return Boolean(formData.termsAccepted)
+    }
+    if (step === 4) {
       const file = formData.paymentProof
       return Boolean(
         quote?.availability.available &&
         quote?.pricing?.totalAmount &&
+        formData.termsAccepted &&
         formData.paymentMethod &&
         file &&
         !paymentProofError,
       )
     }
-    return Boolean(formData.termsAccepted)
+    return false
   }, [step, quote, isCheckingAvailability, formData, hasGuestInfoErrors, paymentProofError])
 
   const submitBooking = async (event) => {
@@ -280,8 +300,7 @@ export default function useBookingPageLogic() {
         apiFields.externalReference ||
         apiFields.file
       ) {
-        setFormData((previous) => ({ ...previous, termsAccepted: false }))
-        setStep(3)
+        setStep(4)
       }
     } finally {
       setIsSubmitting(false)

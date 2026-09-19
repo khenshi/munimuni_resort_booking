@@ -8,6 +8,6 @@ export default function BookingStepContent(props) {
 
   if (step === 1) return <BookingStepStayDetails {...props} />
   if (step === 2) return <BookingStepGuestInfo {...props} />
-  if (step === 3) return <BookingStepPayment {...props} />
-  return <BookingStepReview {...props} />
+  if (step === 3) return <BookingStepReview {...props} />
+  return <BookingStepPayment {...props} />
 }
