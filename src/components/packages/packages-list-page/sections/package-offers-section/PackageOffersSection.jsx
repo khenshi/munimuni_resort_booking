@@ -7,6 +7,7 @@ import {
   getTodayISODate,
 } from '../../../../../features/offers/utils/availability'
 import BookingGuardPopup from '../../feedback/BookingGuardPopup'
+import { OffersLoadingSkeleton } from '../../../../shared/loading/LoadingSkeletons'
 import usePackagesOfferFilters from '../../state/use-packages-offer-filters'
 import OffersCardsByTab from './components/OffersCardsByTab'
 import OffersFiltersBar from './components/OffersFiltersBar'
@@ -229,10 +230,7 @@ export default function PackagesOffersSection({ activeTab }) {
       </h2>
 
       {isLoading ? (
-        <div className={statusPanelClass} role="status" aria-live="polite">
-          <h3 className="mb-1.5 text-[17px] text-ink">Loading offers</h3>
-          <p>We are preparing the latest resort options.</p>
-        </div>
+        <OffersLoadingSkeleton />
       ) : null}
 
       {!isLoading && error ? (

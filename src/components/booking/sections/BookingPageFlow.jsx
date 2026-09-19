@@ -4,6 +4,7 @@ import BookingStateNotice from './BookingStateNotice'
 import BookingStepContent from './BookingStepContent'
 import BookingStepsIndicator from '../layout/BookingStepsIndicator'
 import BookingReservationSummary from '../layout/BookingReservationSummary'
+import { BookingLoadingSkeleton } from '../../shared/loading/LoadingSkeletons'
 
 export default function BookingPageFlow({
   pageHeading,
@@ -93,9 +94,7 @@ export default function BookingPageFlow({
         </h1>
 
         {isLoadingOffer ? (
-          <div className="ui-surface p-5" role="status">
-            Loading the latest package…
-          </div>
+          <BookingLoadingSkeleton />
         ) : loadError ? (
           <BookingStateNotice
             title="Package unavailable"
