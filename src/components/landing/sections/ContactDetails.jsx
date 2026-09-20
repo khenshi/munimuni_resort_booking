@@ -1,160 +1,138 @@
-const contactItemClass =
-  'rounded-[14px] border border-[rgba(22,32,51,.1)] bg-[rgba(243,251,255,.8)] p-3.5'
-const contactIconClass =
-  'mb-2.5 inline-flex size-9 items-center justify-center rounded-full bg-cyan/15 text-cyan [&_svg]:size-[18px]'
-const contactHeadingClass = 'mb-1.5 text-base text-ink'
-const contactCopyClass = 'text-sm leading-[1.7] text-[rgba(22,32,51,.72)]'
-const contactLinkClass = 'mt-3 inline-flex font-semibold text-cyan no-underline'
-
 export default function ContactDetails() {
-  //map link and embed URL for the resort location
   const mapLink = 'https://maps.app.goo.gl/Ukzys2Q58NGMzrad7'
   const mapQuery = 'MuniMuni Beach Resort Samal, Brgy, Tagbay, Samal, 8119 Davao del Norte'
   const mapEmbedUrl = `https://www.google.com/maps?output=embed&q=${encodeURIComponent(mapQuery)}`
 
   return (
     <section
-      className="relative bg-[#f3fbff] px-5 py-28 max-[760px]:py-20 sm:py-32 lg:py-40"
+      className="border-t border-ink/[0.06] bg-sand-soft px-4 py-20 max-[760px]:py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-28"
       id="resort-contact"
+      aria-labelledby="contact-heading"
     >
-      <div className="mx-auto w-full max-w-[1120px]">
-        <header className="mx-auto mb-14 max-w-[760px] text-center sm:mb-16 lg:mb-20">
-          <h2 className="my-2.5 font-display text-[clamp(32px,3.8vw,46px)] font-medium tracking-[-.025em] text-ink">
-            Contact and Location Details
+      <div className="mx-auto w-full max-w-[1400px]">
+        <header className="mx-auto mb-9 max-w-[860px] text-center sm:mb-12">
+          <h2
+            className="m-0 font-display text-[clamp(32px,3.8vw,46px)] font-medium tracking-[-.025em] text-ink"
+            id="contact-heading"
+          >
+            Location & Contact
           </h2>
-          <p className="mt-4 mb-0 font-body text-[15px] leading-[1.75] text-[rgba(22,32,51,.74)] sm:text-[16px]">
-            MuniMuni Beach Resort is tucked along a quiet coastal area with convenient access from
-            the main highway.
+
+          {/* Address directly below heading */}
+          <p className="mt-3 mb-0 font-body text-[15px] leading-relaxed text-ink/75 sm:text-[16px]">
+            <span>Brgy. Tagbay, Samal Island, 8119 Davao del Norte</span>
+            <span className="mx-2 text-ink/30">•</span>
+            <a
+              href={mapLink}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-cyan hover:underline"
+            >
+              <span>Open in Google Maps</span>
+              <span aria-hidden="true">↗</span>
+            </a>
           </p>
+
+          {/* Simple Contact Links */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 font-body text-[13px] text-ink/80 sm:gap-3.5 sm:text-[13.5px]">
+            {/* Phone */}
+            <a
+              href="tel:+639171234567"
+              className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white/80 px-4 py-2 text-ink shadow-[0_2px_8px_rgba(22,32,51,.03)] backdrop-blur-xs transition-colors hover:border-cyan/40 hover:text-cyan"
+            >
+              <svg
+                className="size-4 text-cyan"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <path d="M6.7 4h3.1l1.4 3.3-1.8 1.7a14 14 0 0 0 5.8 5.8l1.7-1.8 3.3 1.4v3.1a2 2 0 0 1-2.2 2 15.8 15.8 0 0 1-14.5-14.5A2 2 0 0 1 6.7 4Z" />
+              </svg>
+              <span>+63 917 123 4567</span>
+            </a>
+
+            {/* Email */}
+            <a
+              href="mailto:munimunibeachresort@gmail.com"
+              className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white/80 px-4 py-2 text-ink shadow-[0_2px_8px_rgba(22,32,51,.03)] backdrop-blur-xs transition-colors hover:border-cyan/40 hover:text-cyan"
+            >
+              <svg
+                className="size-4 text-cyan"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <rect x="3.5" y="5" width="17" height="14" rx="2" />
+                <path d="m4 7 8 6 8-6" />
+              </svg>
+              <span>munimunibeachresort@gmail.com</span>
+            </a>
+
+            {/* Facebook */}
+            <a
+              href="https://www.facebook.com"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white/80 px-4 py-2 text-ink shadow-[0_2px_8px_rgba(22,32,51,.03)] backdrop-blur-xs transition-colors hover:border-cyan/40 hover:text-cyan"
+            >
+              <svg
+                className="size-4 text-cyan"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" />
+              </svg>
+              <span>Facebook</span>
+            </a>
+
+            {/* Instagram */}
+            <a
+              href="https://www.instagram.com"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white/80 px-4 py-2 text-ink shadow-[0_2px_8px_rgba(22,32,51,.03)] backdrop-blur-xs transition-colors hover:border-cyan/40 hover:text-cyan"
+            >
+              <svg
+                className="size-4 text-cyan"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" />
+              </svg>
+              <span>Instagram</span>
+            </a>
+          </div>
         </header>
 
-        <div className="grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] items-stretch gap-4 max-[980px]:grid-cols-1">
-          <div className="min-w-0">
-            <article className="h-full rounded-[18px] border border-[rgba(22,32,51,.12)] bg-white p-[18px] shadow-[0_16px_36px_rgba(0,0,0,.08)]">
-              <h3 className="mb-2 text-xl text-ink">Contact Information</h3>
-              <p className="leading-[1.7] text-[rgba(22,32,51,.72)]">
-                Reach us through any of the channels below for reservations, inquiries, and updates.
-              </p>
+        {/* Wide Full-Width Map */}
+        <div className="relative w-full overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white shadow-[0_16px_40px_rgba(22,32,51,.08)]">
+          <iframe
+            className="block h-[400px] w-full border-0 sm:h-[480px] lg:h-[520px]"
+            title="MuniMuni Beach Resort map"
+            src={mapEmbedUrl}
+            loading="lazy"
+            allowFullScreen
+            referrerPolicy="no-referrer-when-downgrade"
+          />
 
-              <div className="mt-3.5 grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
-                <article className={contactItemClass}>
-                  <span className={contactIconClass} aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" role="presentation">
-                      <path
-                        d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                      />
-                      <circle cx="12" cy="11" r="2.4" stroke="currentColor" strokeWidth="1.8" />
-                    </svg>
-                  </span>
-                  <h4 className={contactHeadingClass}>Location</h4>
-                  <p className={contactCopyClass}>
-                    MuniMuni Beach Resort Samal, Brgy. Tagbay, Samal, 8119 Davao del Norte
-                  </p>
-                  <a className={contactLinkClass} href={mapLink} target="_blank" rel="noreferrer">
-                    Open in Maps
-                  </a>
-                </article>
-
-                <article className={contactItemClass}>
-                  <span className={contactIconClass} aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" role="presentation">
-                      <path
-                        d="M6.7 4h3.1l1.4 3.3-1.8 1.7a14 14 0 0 0 5.8 5.8l1.7-1.8 3.3 1.4v3.1a2 2 0 0 1-2.2 2 15.8 15.8 0 0 1-14.5-14.5A2 2 0 0 1 6.7 4Z"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                      />
-                    </svg>
-                  </span>
-                  <h4 className={contactHeadingClass}>Phone</h4>
-                  <p className={contactCopyClass}>For reservations and inquiries, call us at:</p>
-                  <a className={contactLinkClass} href="tel:+639171234567">
-                    +63 917 123 4567
-                  </a>
-                </article>
-
-                <article className={contactItemClass}>
-                  <span className={contactIconClass} aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" role="presentation">
-                      <rect
-                        x="3.5"
-                        y="5"
-                        width="17"
-                        height="14"
-                        rx="2"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                      />
-                      <path d="m4 7 8 6 8-6" stroke="currentColor" strokeWidth="1.8" />
-                    </svg>
-                  </span>
-                  <h4 className={contactHeadingClass}>Email</h4>
-                  <p className={contactCopyClass}>Reach us anytime via email:</p>
-                  <a
-                    className={`${contactLinkClass} break-all whitespace-normal`}
-                    href="mailto:munimunibeachresort@gmail.com"
-                  >
-                    munimunibeachresort@gmail.com
-                  </a>
-                </article>
-
-                <article className={contactItemClass}>
-                  <span className={contactIconClass} aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" role="presentation">
-                      <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.8" />
-                      <path
-                        d="M8.5 13.5c1.2 1.2 2.4 1.8 3.5 1.8 1.1 0 2.3-.6 3.5-1.8M9 10.2h.01M15 10.2h.01"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </span>
-                  <h4 className={contactHeadingClass}>Social Media</h4>
-                  <p className={contactCopyClass}>
-                    Follow us for updates, promos, and resort highlights:
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-3">
-                    <a
-                      className="font-semibold text-cyan no-underline"
-                      href="https://www.facebook.com"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Facebook
-                    </a>
-                    <a
-                      className="font-semibold text-cyan no-underline"
-                      href="https://www.instagram.com"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Instagram
-                    </a>
-                  </div>
-                </article>
-              </div>
-            </article>
-          </div>
-
-          {/* Map card with embedded Google Map iframe for location preview */}
-          <article className="flex min-h-full flex-col rounded-[18px] border border-[rgba(22,32,51,.12)] bg-white p-[18px] shadow-[0_16px_36px_rgba(0,0,0,.08)]">
-            <h3 className="mb-2 text-xl text-ink">Map</h3>
-            <p className="leading-[1.7] text-[rgba(22,32,51,.72)]">
-              Preview the exact location below and tap the map to open navigation.
-            </p>
-            <div className="mt-3.5 min-h-0 w-full flex-1 overflow-hidden rounded-[14px] border border-[rgba(22,32,51,.12)]">
-              <iframe
-                className="block h-full min-h-80 w-full border-0 max-[980px]:h-[clamp(320px,50vw,460px)]"
-                title="MuniMuni Beach Resort map"
-                src={mapEmbedUrl}
-                loading="lazy"
-                allowFullScreen
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+          {/* Floating map info badge */}
+          <div className="pointer-events-none absolute bottom-5 left-5 hidden sm:flex items-center gap-3 rounded-2xl border border-white/70 bg-white/95 px-4 py-3 shadow-[0_10px_25px_rgba(0,0,0,0.12)] backdrop-blur-md">
+            <span className="size-2.5 rounded-full bg-cyan animate-pulse" aria-hidden="true" />
+            <div>
+              <p className="m-0 font-body text-xs font-bold text-ink">MuniMuni Beach Resort</p>
+              <p className="m-0 font-body text-[11px] text-ink/65">Samal Island, Davao del Norte</p>
             </div>
-          </article>
+          </div>
         </div>
       </div>
     </section>

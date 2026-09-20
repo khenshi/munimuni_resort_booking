@@ -12,8 +12,8 @@ export default function LandingPage() {
   const navItems = [
     { label: 'Highlights', targetId: 'resort-highlights' },
     { label: 'Featured Offers', targetId: 'featured-offers' },
-    { label: 'Gallery', targetId: 'resort-gallery' },
     { label: 'Contact', targetId: 'resort-contact' },
+    { label: 'Gallery', targetId: 'resort-gallery' },
   ]
 
   return (
@@ -22,8 +22,8 @@ export default function LandingPage() {
       <Hero />
       <ResortHighlights />
       <Experiences />
-      <ResortGallery />
       <ContactDetails />
+      <ResortGallery />
       <LandingFooter />
     </div>
   )
