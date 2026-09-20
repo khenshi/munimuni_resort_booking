@@ -7,14 +7,28 @@ const OFFERS_FILTERS_STORAGE_KEY = 'resortPackagesOffersFiltersV1'
 function readStoredFilters() {
   if (typeof window === 'undefined') return {}
 
+  let storedFilters = {}
   try {
     const rawValue = window.localStorage.getItem(OFFERS_FILTERS_STORAGE_KEY)
-    if (!rawValue) return {}
-    const parsed = JSON.parse(rawValue)
-    return parsed && typeof parsed === 'object' ? parsed : {}
+    const parsed = rawValue ? JSON.parse(rawValue) : {}
+    storedFilters = parsed && typeof parsed === 'object' ? parsed : {}
   } catch {
-    return {}
+    storedFilters = {}
   }
+
+  const params = new URLSearchParams(window.location.search)
+  const checkInDate = params.get('checkIn') || ''
+  const checkOutDate = params.get('checkOut') || ''
+  const paxValue = params.get('guests') || ''
+  if (!checkInDate && !checkOutDate && !paxValue) return storedFilters
+
+  const queryFilters = { checkInDate, checkOutDate, paxValue }
+  return Object.fromEntries(
+    ['all', 'overnight', 'daytour'].map((tab) => [
+      tab,
+      { ...normalizeFilters(storedFilters[tab]), ...queryFilters },
+    ]),
+  )
 }
 
 function normalizeFilters(entry) {

@@ -82,6 +82,55 @@
     }
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes hero-nav-arrive {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+    }
+
+    @keyframes hero-copy-arrive {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+    }
+
+    @keyframes hero-booking-arrive {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+    }
+
+    .hero-logo,
+    .hero-nav {
+      animation: hero-nav-arrive 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .hero-copy {
+      animation: hero-copy-arrive 620ms 100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .hero-booking {
+      animation: hero-booking-arrive 560ms 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .hero-image {
+      animation: hero-image-settle 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes hero-image-settle {
+      from {
+        transform: scale(1.025);
+      }
+      to {
+        transform: scale(1);
+      }
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
