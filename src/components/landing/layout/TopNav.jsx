@@ -145,7 +145,7 @@ export default function TopNav({ navItems }) {
           }`}
         >
           <RouterLink
-            className={`inline-flex items-center justify-center rounded-full bg-cyan font-body font-medium tracking-[.2px] text-white no-underline shadow-[0_10px_30px_rgba(0,169,216,.25)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-px hover:shadow-[0_14px_38px_rgba(0,169,216,.35)] ${
+            className={`inline-flex items-center justify-center rounded-full bg-cyan font-body font-medium tracking-[.2px] text-white no-underline shadow-[0_8px_22px_rgba(0,139,177,.14)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-px hover:shadow-[0_12px_28px_rgba(0,139,177,.2)] ${
               isScrolled
                 ? 'px-4 py-2 text-[13px]'
                 : 'px-5 py-2.5 text-[14px] max-[480px]:px-3.5 max-[480px]:text-[13px]'
@@ -212,7 +212,7 @@ export default function TopNav({ navItems }) {
           </RouterLink>
           <RouterLink
             to="/packages"
-            className="rounded-[12px] bg-cyan px-3.5 py-2.5 text-center font-body text-sm font-semibold text-white no-underline shadow-[0_10px_30px_rgba(0,169,216,.25)]"
+            className="rounded-[12px] bg-cyan px-3.5 py-2.5 text-center font-body text-sm font-semibold text-white no-underline shadow-[0_8px_22px_rgba(0,139,177,.14)]"
             onClick={onMobileBookNowClick}
           >
             Book Here

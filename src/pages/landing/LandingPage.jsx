@@ -11,9 +11,9 @@ import {
 export default function LandingPage() {
   const navItems = [
     { label: 'Highlights', targetId: 'resort-highlights' },
-    { label: 'Gallery', targetId: 'resort-gallery' },
     { label: 'Featured Offers', targetId: 'featured-offers' },
     { label: 'Contact', targetId: 'resort-contact' },
+    { label: 'Gallery', targetId: 'resort-gallery' },
   ]
 
   return (
@@ -21,9 +21,9 @@ export default function LandingPage() {
       <TopNav navItems={navItems} />
       <Hero />
       <ResortHighlights />
-      <ResortGallery />
       <Experiences />
       <ContactDetails />
+      <ResortGallery />
       <LandingFooter />
     </div>
   )

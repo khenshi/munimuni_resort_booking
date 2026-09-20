@@ -16,6 +16,7 @@ The customer booking SPA now implements the payment-first frontend contract for 
 - Payment-first checkout, combined multipart submission, request receipt/status presentation, and request-reference lookup.
 - Separate presentation for current booking-payment requests and historical reservation payment submissions.
 - Deployed-development end-to-end tests passed across quote, combined submission, `PENDING_REVIEW` lookup, signed proof access, identical submission retry, staff approval, `APPROVED` lookup, confirmed/fully-paid reservation lookup, occupant and legacy-proof reads, staff rejection with idempotent retry, public `REJECTED` lookup, `REQUIRES_RECONCILIATION` with `AMOUNT_MISMATCH`, and cleanup of every inventory hold.
+- Landing page full aesthetic redesign: floating docked Hero booking form with stay type toggle, responsive auto-fitting Highlights section with resort logo, Featured Offers showcase, simplified Location & Contact section with clean inline chips and wide map, full Bento grid Resort Gallery with modal lightbox, Google Maps rating badge (4.0 ★, 71 reviews) in Hero, and luxury branded LandingFooter with logo and quick links.
 
 ## Current Milestone
 
