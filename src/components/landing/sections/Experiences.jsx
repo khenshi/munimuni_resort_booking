@@ -3,100 +3,121 @@ import { useOffers } from '../../../features/offers/hooks/useOffers'
 
 export default function Experiences() {
   const { dayTours, overnight, isLoading } = useOffers()
-  const featuredOffers = [...dayTours, ...overnight].slice(0, 3)
+  const featuredOffers = [...overnight, ...dayTours].slice(0, 3)
+
   return (
     <section
-      className="relative bg-[radial-gradient(circle_at_15%_10%,rgba(0,169,216,.12),transparent_38%),linear-gradient(180deg,#f7fbfe_0%,#fff_100%)] px-5 py-20 max-[700px]:px-4 max-[700px]:py-14"
+      className="border-t border-ink/[0.06] bg-sand-soft px-4 pt-10 pb-24 sm:px-6 sm:pt-12 sm:pb-28 lg:px-8 lg:pt-14 lg:pb-32"
       id="featured-offers"
+      aria-labelledby="featured-offers-heading"
     >
-      <div className="mx-auto w-full max-w-[1120px]">
-        <header className="mx-auto mb-7 max-w-[760px] text-center">
-          <h2 className="my-2.5 text-[clamp(28px,3vw,40px)] text-ink">
-            Featured Offers & Cottages
+      <div className="mx-auto w-full max-w-[1400px]">
+        <header className="mx-auto mb-14 max-w-[720px] text-center sm:mb-16 lg:mb-20">
+          <h2
+            className="m-0 font-display text-[clamp(32px,3.8vw,46px)] font-medium tracking-[-.025em] text-ink"
+            id="featured-offers-heading"
+          >
+            Featured Offers & Stays
           </h2>
-          <p className="leading-[1.7] text-[rgba(22,32,51,.72)]">
+          <p className="mt-4 mb-0 font-body text-[15px] leading-[1.75] text-ink/75 sm:text-[16px]">
             Discover our most loved stays, handpicked for comfort, privacy, and unforgettable views.
           </p>
         </header>
 
-        <div className="grid grid-cols-3 gap-4 max-[980px]:grid-cols-2 max-[700px]:flex max-[700px]:snap-x max-[700px]:gap-3 max-[700px]:overflow-x-auto max-[700px]:px-1 max-[700px]:pt-0.5 max-[700px]:pb-2.5 max-[700px]:[scrollbar-width:none] max-[700px]:[&::-webkit-scrollbar]:hidden">
-          {isLoading
-            ? // Skeleton loader while fetching live offers
-              Array.from({ length: 3 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="h-[360px] animate-pulse rounded-[20px] bg-
-            slate-200"
-                />
-              ))
-            : featuredOffers.map((offer) => (
-                <article
-                  className="overflow-hidden rounded-[20px] border
-            border-[rgba(22,32,51,.12)] shadow-[0_20px_48px_rgba(0,0,0,.1)]
-            backdrop-blur-[14px] max-[700px]:w-[min(84vw,330px)] max-
-            [700px]:flex-none max-[700px]:snap-start"
-                  key={offer.slug}
-                >
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:gap-8">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex flex-col overflow-hidden rounded-[24px] border border-ink/[0.06] bg-white p-4 shadow-sm"
+              >
+                <div className="aspect-[16/10] w-full animate-pulse rounded-[18px] bg-ink/[0.07]" />
+                <div className="flex-1 space-y-3 p-4 pt-6">
+                  <div className="h-6 w-3/4 animate-pulse rounded-md bg-ink/[0.08]" />
+                  <div className="h-4 w-full animate-pulse rounded-md bg-ink/[0.05]" />
+                  <div className="h-4 w-4/5 animate-pulse rounded-md bg-ink/[0.05]" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:gap-8">
+            {featuredOffers.map((offer) => (
+              <article
+                className="group flex flex-col overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white shadow-[0_12px_36px_rgba(22,32,51,.06)] transition-all duration-300 hover:-translate-y-1.5 hover:border-cyan/35 hover:shadow-[0_22px_50px_rgba(22,32,51,.13)]"
+                key={offer.slug || offer.id}
+              >
+                <div className="relative aspect-[16/10] overflow-hidden bg-sand/30">
                   {offer.imageUrl ? (
                     <img
                       src={offer.imageUrl}
                       alt={offer.imageAlt || offer.title}
-                      className="block h-[200px] w-full object-cover
-            max-[700px]:h-[220px]"
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       loading="lazy"
                     />
                   ) : (
-                    <div
-                      className="flex h-[200px] w-full items-center
-            justify-center bg-cyan/10 font-display text-lg text-ink/50"
-                    >
+                    <div className="flex h-full w-full items-center justify-center bg-cyan/10 p-5 font-display text-lg text-ink/50">
                       {offer.title}
                     </div>
                   )}
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center rounded-full border border-white/60 bg-white/90 px-3 py-1 font-body text-[11px] font-semibold text-ink shadow-sm backdrop-blur-md">
+                      {offer.offerType === 'overnight' ? 'Overnight Stay' : 'Day Tour'}
+                    </span>
+                    {offer.paxLabel ? (
+                      <span className="inline-flex items-center rounded-full bg-ink/75 px-3 py-1 font-body text-[11px] font-medium text-white shadow-sm backdrop-blur-md">
+                        {offer.paxLabel}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
 
-                  <div className="p-4">
-                    <h3
-                      className="m-0 text-[22px] leading-tight text-
-            ink"
-                    >
+                <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
+                  <div>
+                    <h3 className="m-0 font-display text-[23px] font-bold leading-snug text-ink transition-colors duration-200 group-hover:text-cyan sm:text-[25px]">
                       {offer.title}
                     </h3>
-                    <p
-                      className="mt-2 mb-3.5 line-clamp-2 text-sm text-
-            [rgba(22,32,51,.72)]"
-                    >
+                    <p className="mt-2.5 mb-0 line-clamp-2 font-body text-[13.5px] leading-relaxed text-ink/70 sm:text-[14px]">
                       {offer.description}
                     </p>
+                  </div>
 
-                    <div
-                      className="flex items-center justify-between
-            gap-2.5 text-sm text-[rgba(22,32,51,.78)]"
-                    >
+                  <div className="pt-6">
+                    <div className="mb-4 border-t border-ink/[0.07]" />
+                    <div className="flex items-center justify-between gap-3">
                       <div className="flex flex-col">
-                        <span>
-                          <strong className="text-ink">{offer.priceLabel}</strong>
+                        <span className="font-body text-[10px] font-bold tracking-[.1em] text-ink/45 uppercase">
+                          Rates from
                         </span>
-                        <span>{offer.paxLabel ? offer.paxLabel : ''}</span>
+                        <span className="font-body text-[17px] font-bold text-ink sm:text-[19px]">
+                          {offer.priceLabel}
+                        </span>
                       </div>
                       <Link
-                        className="font-semibold text-cyan no-underline
-            transition hover:underline"
+                        className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[12px] bg-cyan px-5 py-2 font-body text-[12.5px] font-semibold text-white shadow-[0_8px_20px_rgba(0,169,216,.2)] transition-all duration-200 hover:-translate-y-px hover:bg-[#009bc7] hover:shadow-[0_12px_26px_rgba(0,169,216,.28)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan sm:text-[13px]"
                         to={`/packages/offers/${offer.offerType}/${offer.slug}`}
                       >
-                        View Offer
+                        View details
                       </Link>
                     </div>
                   </div>
-                </article>
-              ))}
-        </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
 
-        <div className="mt-6 flex justify-center">
+        <div className="mt-16 text-center max-[700px]:mt-12 sm:mt-20">
           <Link
-            className="inline-flex min-h-[35px] items-center justify-center rounded-[10px] bg-cyan px-5 py-2 font-semibold tracking-[.2px] text-white no-underline transition hover:-translate-y-px hover:shadow-[0_18px_40px_rgba(0,169,216,.32)] max-[700px]:w-full max-[700px]:max-w-[300px]"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-ink/20 bg-white px-8 py-3 font-body text-[13px] font-semibold tracking-[.02em] text-ink shadow-[0_4px_16px_rgba(0,0,0,0.04)] transition-all duration-200 hover:-translate-y-px hover:border-cyan hover:bg-cyan/10 hover:text-cyan hover:shadow-[0_8px_24px_rgba(0,169,216,0.15)]"
             to="/packages"
           >
-            View All Offers
+            <span>Explore all packages</span>
+            <span aria-hidden="true">→</span>
           </Link>
         </div>
       </div>

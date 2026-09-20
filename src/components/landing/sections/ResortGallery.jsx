@@ -36,11 +36,11 @@ export default function ResortGallery() {
 
   return (
     <section
-      className="relative flex flex-col items-center overflow-hidden bg-white px-5 py-20 max-[768px]:px-4 max-[768px]:pt-14 max-[768px]:pb-16"
+      className="relative flex flex-col items-center overflow-hidden bg-white px-5 py-28 max-[768px]:px-4 max-[768px]:py-20 sm:py-32 lg:py-40"
       id="resort-gallery"
     >
-      <header className="mx-auto mb-[22px] w-full max-w-[1120px] text-center max-[768px]:mb-4">
-        <h2 className="mt-2 text-[clamp(26px,2.4vw,34px)] text-ink max-[768px]:mt-1.5 max-[768px]:mb-6">
+      <header className="mx-auto mb-14 w-full max-w-[1120px] text-center sm:mb-16 lg:mb-20">
+        <h2 className="mt-2 font-display text-[clamp(32px,3.8vw,46px)] font-medium tracking-[-.025em] text-ink">
           Resort Gallery
         </h2>
       </header>
