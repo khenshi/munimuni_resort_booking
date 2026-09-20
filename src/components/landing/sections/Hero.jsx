@@ -93,15 +93,76 @@ export default function Hero() {
             <span className="font-bold italic text-cyan">Muni-Muni</span> Beach Resort{' '}
             <span className="whitespace-nowrap">Samal Island</span>
           </h1>
-          <ScrollLink
-            className="mt-4 inline-flex min-h-11 cursor-pointer items-center border-b border-white/65 px-0.5 font-body text-[13px] font-semibold tracking-[.05em] text-white no-underline transition-[border-color,color] duration-200 hover:border-[#9fd9df] hover:text-[#b9e4e8] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"
-            to="resort-gallery"
-            smooth
-            offset={-88}
-            duration={450}
-          >
-            View Gallery
-          </ScrollLink>
+
+          {/* Google Maps Rating Badge */}
+          <div className="mt-5 sm:mt-6">
+            <a
+              href="https://maps.app.goo.gl/Ukzys2Q58NGMzrad7"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="4.0 out of 5 stars based on 71 Google reviews. Open in Google Maps"
+              className="group inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.25)] backdrop-blur-md transition-all duration-200 hover:border-white/40 hover:bg-black/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+            >
+              {/* Google G icon */}
+              <svg className="size-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#EA4335"
+                  d="M12 5c1.54 0 2.93.56 4.02 1.48l3.02-3.02C17.21 1.83 14.77 1 12 1 7.42 1 3.53 3.6 1.63 7.37l3.65 2.83C6.15 7.16 8.84 5 12 5z"
+                />
+                <path
+                  fill="#4285F4"
+                  d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.16-2 3.71-4.94 3.71-8.7z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.8c-.24-.71-.38-1.47-.38-2.26s.14-1.55.38-2.26L1.63 7.37C.6 9.42 0 11.64 0 14s.6 4.58 1.63 6.63l3.65-2.83z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.71-2.88c-1.07.72-2.45 1.16-4.22 1.16-3.16 0-5.85-2.16-6.72-5.19L1.63 16C3.53 19.8 7.42 23 12 23z"
+                />
+              </svg>
+
+              {/* 5 Stars (4 filled gold, 1 subtle) */}
+              <div className="flex items-center gap-0.5 text-[#FBBC04]" aria-hidden="true">
+                {[1, 2, 3, 4].map((star) => (
+                  <svg key={star} className="size-3.5 fill-current" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                ))}
+                <svg className="size-3.5 fill-white/20" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+              </div>
+
+              {/* Text */}
+              <span className="font-body text-xs font-medium text-white/90">
+                <strong className="font-semibold text-white">4.0</strong>
+                <span className="mx-1 text-white/40">•</span>
+                <span>71 reviews</span>
+              </span>
+
+              <span
+                className="text-[11px] text-white/60 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              >
+                ↗
+              </span>
+            </a>
+          </div>
+
+          {/* View Gallery Link */}
+          <div className="mt-3.5">
+            <ScrollLink
+              className="inline-flex min-h-9 cursor-pointer items-center border-b border-white/65 px-0.5 font-body text-[13px] font-semibold tracking-[.05em] text-white no-underline transition-[border-color,color] duration-200 hover:border-[#9fd9df] hover:text-[#b9e4e8] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"
+              to="resort-gallery"
+              smooth
+              offset={-88}
+              duration={450}
+            >
+              View Gallery
+            </ScrollLink>
+          </div>
         </div>
       </div>
 

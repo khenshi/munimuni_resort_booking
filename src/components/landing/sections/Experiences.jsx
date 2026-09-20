@@ -7,12 +7,12 @@ export default function Experiences() {
 
   return (
     <section
-      className="border-t border-ink/[0.06] bg-sand-soft px-4 pt-10 pb-24 sm:px-6 sm:pt-12 sm:pb-28 lg:px-8 lg:pt-14 lg:pb-32"
+      className="border-t border-ink/[0.06] bg-sand-soft px-4 pt-14 pb-14 sm:px-6 sm:pt-16 sm:pb-16 lg:px-8 lg:pt-20 lg:pb-20"
       id="featured-offers"
       aria-labelledby="featured-offers-heading"
     >
       <div className="mx-auto w-full max-w-[1400px]">
-        <header className="mx-auto mb-14 max-w-[720px] text-center sm:mb-16 lg:mb-20">
+        <header className="mx-auto mb-12 max-w-[720px] text-center sm:mb-14 lg:mb-16">
           <h2
             className="m-0 font-display text-[clamp(32px,3.8vw,46px)] font-medium tracking-[-.025em] text-ink"
             id="featured-offers-heading"

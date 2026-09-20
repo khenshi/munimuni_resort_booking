@@ -84,12 +84,12 @@ export default function ResortGallery() {
 
   return (
     <section
-      className="border-t border-ink/[0.06] bg-sand-soft px-4 py-24 max-[760px]:py-16 sm:px-6 sm:py-28 lg:px-8 lg:py-32"
+      className="border-t border-ink/[0.06] bg-sand-soft px-4 pt-14 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:px-8 lg:pt-20 lg:pb-24"
       id="resort-gallery"
       aria-labelledby="gallery-heading"
     >
       <div className="mx-auto w-full max-w-[1400px]">
-        <header className="mx-auto mb-12 max-w-[720px] text-center max-[700px]:mb-8 sm:mb-14">
+        <header className="mx-auto mb-12 max-w-[720px] text-center sm:mb-14 lg:mb-16">
           <h2
             className="m-0 font-display text-[clamp(32px,3.8vw,46px)] font-medium tracking-[-.025em] text-ink"
             id="gallery-heading"

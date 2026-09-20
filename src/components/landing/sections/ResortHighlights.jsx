@@ -38,12 +38,12 @@ const highlights = [
 export default function ResortHighlights() {
   return (
     <section
-      className="overflow-hidden bg-sand-soft px-4 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-14 lg:px-8 lg:pt-32 lg:pb-16"
+      className="overflow-hidden bg-sand-soft px-4 pt-20 pb-14 sm:px-6 sm:pt-24 sm:pb-16 lg:px-8 lg:pt-28 lg:pb-20"
       id="resort-highlights"
       aria-labelledby="highlights-heading"
     >
       <div className="mx-auto w-full max-w-[1680px]">
-        <div className="mx-auto mb-14 max-w-[760px] text-center sm:mb-16 lg:mb-20">
+        <div className="mx-auto mb-12 max-w-[760px] text-center sm:mb-14 lg:mb-16">
           <h2
             className="m-0 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 font-display text-[clamp(32px,3.8vw,48px)] font-medium tracking-[-.025em] text-ink"
             id="highlights-heading"

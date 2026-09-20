@@ -5,12 +5,12 @@ export default function ContactDetails() {
 
   return (
     <section
-      className="border-t border-ink/[0.06] bg-sand-soft px-4 py-20 max-[760px]:py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-28"
+      className="border-t border-ink/[0.06] bg-sand-soft px-4 pt-14 pb-14 sm:px-6 sm:pt-16 sm:pb-16 lg:px-8 lg:pt-20 lg:pb-20"
       id="resort-contact"
       aria-labelledby="contact-heading"
     >
       <div className="mx-auto w-full max-w-[1400px]">
-        <header className="mx-auto mb-9 max-w-[860px] text-center sm:mb-12">
+        <header className="mx-auto mb-12 max-w-[860px] text-center sm:mb-14 lg:mb-16">
           <h2
             className="m-0 font-display text-[clamp(32px,3.8vw,46px)] font-medium tracking-[-.025em] text-ink"
             id="contact-heading"
