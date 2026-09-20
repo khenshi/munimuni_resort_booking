@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useOffers } from '../../../features/offers/hooks/useOffers'
 
 export default function Experiences() {
-  const { dayTours, overnight, isLoading } = useOffers()
+  const { dayTours, overnight, isLoading, error, retry } = useOffers()
   const featuredOffers = [...overnight, ...dayTours].slice(0, 3)
 
   return (
@@ -39,6 +39,20 @@ export default function Experiences() {
                 </div>
               </div>
             ))}
+          </div>
+        ) : error && featuredOffers.length === 0 ? (
+          <div className="mx-auto max-w-[560px] rounded-[24px] border border-ink/[0.08] bg-white p-8 text-center shadow-sm sm:p-10">
+            <h3 className="m-0 font-display text-xl font-semibold text-ink">
+              Unable to load current offers
+            </h3>
+            <p className="mt-2.5 mb-0 font-body text-sm leading-relaxed text-ink/70">{error}</p>
+            <button
+              type="button"
+              onClick={retry}
+              className="mt-6 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-cyan px-7 py-2.5 font-body text-xs font-semibold text-white shadow-md shadow-cyan/20 transition-all hover:bg-[#009bc7] active:scale-95"
+            >
+              Try again
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:gap-8">

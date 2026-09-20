@@ -21,7 +21,7 @@ export class ApiError extends Error {
 
 export async function apiRequest(path, options = {}) {
   const controller = new AbortController()
-  const timeoutId = window.setTimeout(() => controller.abort(), options.timeout ?? 15000)
+  const timeoutId = window.setTimeout(() => controller.abort(), options.timeout ?? 45000)
   const isFormData = options.body instanceof FormData
 
   try {
