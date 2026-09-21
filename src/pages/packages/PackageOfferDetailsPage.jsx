@@ -63,9 +63,7 @@ export default function PackageOfferDetailsPage() {
     <div className="inner-page-shell">
       <main className="inner-page-container min-h-screen pt-[108px] pb-9 max-[860px]:pt-[104px] max-[860px]:pb-6">
         <section className="mt-5 flex flex-col" aria-labelledby="offer-detail-heading">
-          {isLoading ? (
-            <PackageDetailsLoadingSkeleton />
-          ) : null}
+          {isLoading ? <PackageDetailsLoadingSkeleton /> : null}
           {error ? (
             <p className="ui-field-error" role="alert">
               {error}

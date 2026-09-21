@@ -35,6 +35,12 @@ export default function BookingPageFlow({
   submitError,
   isSubmitting,
   quote,
+  bookingExtras,
+  isLoadingExtras,
+  extrasError,
+  retryBookingExtras,
+  onExtraQuantityValidityChange,
+  extrasFieldError,
 }) {
   const formRef = useRef(null)
   const navigate = useNavigate()
@@ -53,17 +59,20 @@ export default function BookingPageFlow({
   }
 
   const moveToStep = (direction) => {
+    if (isSubmitting) return
     if (direction > 0 && !canProceed) return
     setStep((currentStep) => Math.min(4, Math.max(1, currentStep + direction)))
     scrollToForm()
   }
 
   const editStep = (targetStep) => {
+    if (isSubmitting) return
     setStep(targetStep)
     scrollToForm()
   }
 
   const handlePrevious = () => {
+    if (isSubmitting) return
     if (step > 1) {
       moveToStep(-1)
       return
@@ -133,8 +142,9 @@ export default function BookingPageFlow({
             >
               <BookingStepsIndicator step={step} onStepClick={editStep} />
 
-              <div className="ui-surface-muted p-3.5">
+              <fieldset disabled={isSubmitting} className="ui-surface-muted min-w-0 p-3.5">
                 <BookingStepContent
+                  quote={quote}
                   step={step}
                   selectedOffer={selectedOffer}
                   formData={formData}
@@ -149,6 +159,12 @@ export default function BookingPageFlow({
                   endDateError={endDateError}
                   onChange={onChange}
                   onEditStep={editStep}
+                  bookingExtras={bookingExtras}
+                  isLoadingExtras={isLoadingExtras}
+                  extrasError={extrasError}
+                  onRetryExtras={retryBookingExtras}
+                  onExtraQuantityValidityChange={onExtraQuantityValidityChange}
+                  extrasFieldError={extrasFieldError}
                   availabilityMessage={
                     activeDateUnavailable
                       ? availabilityMessage ||
@@ -158,7 +174,13 @@ export default function BookingPageFlow({
                         : availabilityMessage
                   }
                 />
-              </div>
+              </fieldset>
+
+              {step >= 3 && availabilityMessage ? (
+                <p className="ui-field-error mt-4" role="alert">
+                  {availabilityMessage}
+                </p>
+              ) : null}
 
               {submitError ? (
                 <p
@@ -174,6 +196,7 @@ export default function BookingPageFlow({
                   type="button"
                   className={actionButtonClass}
                   onClick={handlePrevious}
+                  disabled={isSubmitting}
                 >
                   <span aria-hidden="true">←</span> Previous
                 </button>

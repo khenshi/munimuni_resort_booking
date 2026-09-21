@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { formatMoney } from '../../../features/offers/utils/public-package'
 import { buildFullName } from '../utils/booking-form-utils'
+import BookingExtrasSelection from './BookingExtrasSelection'
 
 function formatDate(value) {
   if (!value) return 'Not set'
@@ -51,6 +52,13 @@ export default function BookingStepReview({
   onChange,
   onEditStep,
   quote,
+  isCheckingAvailability,
+  bookingExtras,
+  isLoadingExtras,
+  extrasError,
+  onRetryExtras,
+  onExtraQuantityValidityChange,
+  extrasFieldError,
 }) {
   const guestDisplayName = buildFullName(formData.firstName, formData.lastName)
 
@@ -90,6 +98,54 @@ export default function BookingStepReview({
           {formData.address ? <ReviewRow label="Address" value={formData.address} /> : null}
         </ReviewSection>
 
+        <BookingExtrasSelection
+          extras={bookingExtras}
+          selectedExtras={formData.selectedExtras}
+          onChange={(selectedExtras) => onChange('selectedExtras', selectedExtras)}
+          isLoading={isLoadingExtras}
+          error={extrasError}
+          onRetry={onRetryExtras}
+          onQuantityValidityChange={onExtraQuantityValidityChange}
+          fieldError={extrasFieldError}
+          quote={quote}
+          isCheckingAvailability={isCheckingAvailability}
+        />
+
+        {quote?.extras?.length || quote?.schedule ? (
+          <section
+            className="rounded-[14px] border border-ink/10 bg-white p-4"
+            aria-label="Updated quote"
+          >
+            <p className="text-[10px] font-semibold tracking-[.16em] text-ink/45 uppercase">
+              Updated quote
+            </p>
+            <h3 className="mt-1 font-display text-xl text-ink">Your selected extras</h3>
+            {quote.extras?.length ? (
+              <dl className="mt-3 grid gap-2.5 text-sm">
+                {quote.extras.map((extra) => (
+                  <ReviewRow
+                    key={extra.id}
+                    label={`${extra.name}${extra.quantity > 1 ? ` × ${extra.quantity}` : ''}`}
+                    value={formatMoney(extra.subtotal)}
+                  />
+                ))}
+                <ReviewRow
+                  label="Extras subtotal"
+                  value={formatMoney(quote.pricing?.extrasSubtotal)}
+                />
+              </dl>
+            ) : (
+              <p className="mt-3 text-sm text-ink/60">No optional extras selected.</p>
+            )}
+            {quote.schedule ? (
+              <dl className="mt-3 grid gap-2.5 border-t border-ink/10 pt-3 text-sm">
+                <ReviewRow label="Check-in time" value={quote.schedule.checkInTime} />
+                <ReviewRow label="Check-out time" value={quote.schedule.checkOutTime} />
+              </dl>
+            ) : null}
+          </section>
+        ) : null}
+
         <label
           className={`flex cursor-pointer items-start gap-3 rounded-[14px] border p-4 transition-colors ${
             formData.termsAccepted
@@ -103,6 +159,7 @@ export default function BookingStepReview({
             type="checkbox"
             className="mt-0.5 size-4 shrink-0 accent-cyan"
             checked={formData.termsAccepted}
+            disabled={!quote?.availability.available || isCheckingAvailability}
             onChange={(event) => onChange('termsAccepted', event.target.checked)}
           />
           <span className="text-[13px] leading-[1.6] text-ink/70">
