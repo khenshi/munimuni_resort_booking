@@ -20,6 +20,7 @@ release requirements that are not fully represented by OpenAPI.
 Do not infer behavior from old frontend flows, old screenshots, or deprecated
 request types. When this guide and Swagger disagree, report the mismatch before
 shipping and treat the runtime API contract as authoritative.
+
 ## Shared API rules
 
 - Use the backend base URL configured for the environment. Do not hard-code a
@@ -502,11 +503,11 @@ prices, payment policy, and schedule clocks.
 2. Apply the ordered migrations in the target environment before starting the
    backend release. The development database migrations were applied on
    2026-09-13; production rollout is separate and not authorized by that work.
-  The stay schedule migration is `20260912003000_stay_time_policy`; rental
-  migrations are `20260913000000_rental_hours_and_interval_pricing`,
-  `20260913001000_equipment_rental_foundation`, and
-  `20260913002000_rental_operation_retries`. Apply all earlier prerequisite
-  migrations in their committed order as well.
+   The stay schedule migration is `20260912003000_stay_time_policy`; rental
+   migrations are `20260913000000_rental_hours_and_interval_pricing`,
+   `20260913001000_equipment_rental_foundation`, and
+   `20260913002000_rental_operation_retries`. Apply all earlier prerequisite
+   migrations in their committed order as well.
 3. Run nonproduction tests against real PostgreSQL for booking overlap/capacity,
    payment-request submission and approval, occupancy uniqueness, shared locks,
    rental issuance, returns/extensions, inventory edits, retries, and checkout

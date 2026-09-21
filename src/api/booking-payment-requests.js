@@ -1,10 +1,11 @@
 import { apiRequest } from './client'
 
-export function submitBookingPaymentRequest({ file, ...fields }) {
+export function submitBookingPaymentRequest({ file, selectedExtras = [], ...fields }) {
   const form = new FormData()
   Object.entries(fields).forEach(([key, value]) => {
     if (value !== null && value !== undefined && value !== '') form.append(key, String(value))
   })
+  form.append('selectedExtras', JSON.stringify(selectedExtras))
   form.append('file', file)
 
   return apiRequest('/public/booking-payment-requests', {

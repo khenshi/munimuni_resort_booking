@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { listBookingExtras } from '../../../api/booking-extras'
 import { getPackage } from '../../../api/packages'
 import { quoteReservation } from '../../../api/reservations'
 import { submitBookingPaymentRequest } from '../../../api/booking-payment-requests'
@@ -15,6 +16,12 @@ import {
   sanitizePhoneInput,
 } from '../utils/booking-form-utils'
 import { getCheckInValidationMessage } from '../utils/booking-validation-utils'
+import {
+  canonicalSelectedExtras,
+  currentQuote,
+  getSubmissionAttempt,
+} from '../utils/booking-request-utils'
+import { reconcileSelectedExtras } from '../utils/booking-extras-utils'
 
 export default function useBookingPageLogic() {
   const location = useLocation()
@@ -27,14 +34,22 @@ export default function useBookingPageLogic() {
   const [loadError, setLoadError] = useState('')
   const [isLoadingOffer, setIsLoadingOffer] = useState(Boolean(offerId))
   const [step, setStep] = useState(1)
-  const [quote, setQuote] = useState(null)
+  const [quoteRecord, setQuoteRecord] = useState(null)
+  const [quoteRevision, setQuoteRevision] = useState(0)
   const [quoteError, setQuoteError] = useState('')
   const [quoteFieldErrors, setQuoteFieldErrors] = useState({})
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false)
+  const [bookingExtras, setBookingExtras] = useState([])
+  const [extrasCatalogType, setExtrasCatalogType] = useState(null)
+  const [isLoadingExtras, setIsLoadingExtras] = useState(false)
+  const [extrasError, setExtrasError] = useState('')
+  const [extrasReloadKey, setExtrasReloadKey] = useState(0)
+  const [areExtraQuantitiesValid, setAreExtraQuantitiesValid] = useState(true)
   const [submitError, setSubmitError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submissionKey = useRef(null)
+  const submissionInFlight = useRef(false)
   const prefilledCheckInDate = query.get('checkInDate') ?? ''
   const prefilledCheckOutDate = query.get('checkOutDate') ?? ''
   const prefilledGuests = query.get('guests') ?? ''
@@ -50,6 +65,11 @@ export default function useBookingPageLogic() {
   useEffect(() => {
     if (!offerId) return
     let active = true
+    setSelectedOffer(null)
+    setLoadError('')
+    setQuoteRecord(null)
+    submissionKey.current = null
+    setFormData((previous) => ({ ...previous, selectedExtras: [], termsAccepted: false }))
     setIsLoadingOffer(true)
     getPackage(offerId)
       .then((item) => {
@@ -75,6 +95,7 @@ export default function useBookingPageLogic() {
   const guestInfoErrors = { ...getGuestInfoErrors(formData), ...quoteFieldErrors, ...fieldErrors }
   const hasGuestInfoErrors = Object.values(guestInfoErrors).some(Boolean)
   const isOvernight = selectedOffer?.type === 'OVERNIGHT'
+  const packageType = selectedOffer?.type === 'DAY_TOUR' || isOvernight ? selectedOffer.type : null
   const endDateError =
     isOvernight && (!formData.checkOutDate || formData.checkOutDate <= formData.checkInDate)
       ? 'Check-out must be after check-in.'
@@ -87,6 +108,75 @@ export default function useBookingPageLogic() {
         : ''
     : ''
 
+  const currentSelections = useMemo(
+    () =>
+      extrasCatalogType === packageType
+        ? reconcileSelectedExtras(formData.selectedExtras, bookingExtras)
+        : [],
+    [bookingExtras, extrasCatalogType, formData.selectedExtras, packageType],
+  )
+  const quoteInput = useMemo(
+    () => ({
+      packageId: selectedOffer?.apiId,
+      startDate: formData.checkInDate,
+      ...(isOvernight ? { endDate: formData.checkOutDate } : {}),
+      guestCount: Number(formData.guests),
+      selectedExtras: canonicalSelectedExtras(currentSelections),
+    }),
+    [
+      selectedOffer,
+      formData.checkInDate,
+      formData.checkOutDate,
+      formData.guests,
+      currentSelections,
+      isOvernight,
+    ],
+  )
+  const quoteInputKey = JSON.stringify(quoteInput)
+  const quote =
+    selectedOffer?.slug === offerId ? currentQuote(quoteRecord, quoteInputKey, quoteRevision) : null
+
+  useEffect(() => {
+    if (step !== 3 || !packageType) return
+    let active = true
+    setIsLoadingExtras(true)
+    setExtrasError('')
+    setExtrasCatalogType(null)
+    listBookingExtras(packageType)
+      .then(({ data }) => {
+        if (!active) return
+        const applicableExtras = data.filter((extra) =>
+          extra.applicablePackageTypes.includes(packageType),
+        )
+        setBookingExtras(applicableExtras)
+        setExtrasCatalogType(packageType)
+        setFormData((previous) => {
+          const selectedExtras = reconcileSelectedExtras(previous.selectedExtras, applicableExtras)
+          if (JSON.stringify(selectedExtras) === JSON.stringify(previous.selectedExtras))
+            return previous
+          submissionKey.current = null
+          return { ...previous, selectedExtras, termsAccepted: false }
+        })
+      })
+      .catch((error) => {
+        if (!active) return
+        setBookingExtras([])
+        setExtrasCatalogType(null)
+        setExtrasError(publicErrorMessage(error, 'Available extras could not be loaded.'))
+      })
+      .finally(() => {
+        if (active) setIsLoadingExtras(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [extrasReloadKey, packageType, step])
+
+  const retryBookingExtras = useCallback(() => setExtrasReloadKey((current) => current + 1), [])
+  const onExtraQuantityValidityChange = useCallback((valid) => {
+    setAreExtraQuantitiesValid(valid)
+  }, [])
+
   useEffect(() => {
     const guestCount = Number(formData.guests)
     if (
@@ -97,34 +187,38 @@ export default function useBookingPageLogic() {
       checkInValidationMessage ||
       endDateError
     ) {
-      setQuote(null)
+      setQuoteRecord(null)
+      setIsCheckingAvailability(false)
       setQuoteError('')
       setQuoteFieldErrors({})
       return
     }
     let active = true
+    setIsCheckingAvailability(true)
+    setQuoteRecord(null)
+    setQuoteError('')
+    setFormData((previous) => ({ ...previous, termsAccepted: false }))
     const timeout = window.setTimeout(async () => {
       setIsCheckingAvailability(true)
       setQuoteError('')
       try {
-        const result = await quoteReservation({
-          packageId: selectedOffer.apiId,
-          startDate: formData.checkInDate,
-          endDate: isOvernight ? formData.checkOutDate : undefined,
-          guestCount: guestCount,
-        })
+        const result = await quoteReservation(quoteInput)
         if (active) {
-          setQuote(result)
+          setQuoteRecord({ inputKey: quoteInputKey, revision: quoteRevision, response: result })
           setQuoteFieldErrors({})
         }
       } catch (error) {
         if (active) {
           const apiFields = error?.fieldErrors ?? {}
-          setQuote(null)
+          setQuoteRecord(null)
           setQuoteFieldErrors({
             checkInDate: apiFields.startDate,
             checkOutDate: apiFields.endDate,
             guests: apiFields.guestCount,
+            selectedExtras: Object.entries(apiFields)
+              .filter(([key]) => key.startsWith('selectedExtras'))
+              .map(([, message]) => message)
+              .join(' '),
           })
           setQuoteError(publicErrorMessage(error, 'The reservation estimate could not be loaded.'))
         }
@@ -144,10 +238,26 @@ export default function useBookingPageLogic() {
     checkInValidationMessage,
     endDateError,
     isOvernight,
+    quoteInput,
+    quoteInputKey,
+    quoteRevision,
   ])
 
   const onChange = (key, value) => {
-    submissionKey.current = null
+    if (submissionInFlight.current) return
+    if (key === 'selectedExtras') value = canonicalSelectedExtras(value)
+    if (key === 'guests') value = sanitizeGuestCountInput(value, maxAllowedGuests)
+    if (key === 'phone') value = sanitizePhoneInput(value)
+    if (formData[key] === value) return
+    if (key !== 'termsAccepted' && formData[key] !== value) submissionKey.current = null
+    if (['checkInDate', 'checkOutDate', 'guests', 'selectedExtras'].includes(key))
+      setQuoteRecord(null)
+    if (
+      key === 'termsAccepted' &&
+      value &&
+      (!quote?.availability.available || isCheckingAvailability)
+    )
+      return
     const invalidatesReview = [
       'checkInDate',
       'checkOutDate',
@@ -158,6 +268,7 @@ export default function useBookingPageLogic() {
       'phone',
       'email',
       'address',
+      'selectedExtras',
     ].includes(key)
     setFieldErrors((current) => {
       if (!current[key]) return current
@@ -165,8 +276,6 @@ export default function useBookingPageLogic() {
       delete next[key]
       return next
     })
-    if (key === 'guests') value = sanitizeGuestCountInput(value, maxAllowedGuests)
-    if (key === 'phone') value = sanitizePhoneInput(value)
     setFormData((previous) => {
       if (key === 'checkInDate' && isOvernight) {
         const currentNights =
@@ -208,13 +317,26 @@ export default function useBookingPageLogic() {
       )
     }
     if (step === 3) {
-      return Boolean(formData.termsAccepted)
+      return Boolean(
+        formData.termsAccepted &&
+        quote?.availability.available &&
+        !isCheckingAvailability &&
+        extrasCatalogType === packageType &&
+        !isLoadingExtras &&
+        !extrasError &&
+        areExtraQuantitiesValid,
+      )
     }
     if (step === 4) {
       const file = formData.paymentProof
       return Boolean(
         quote?.availability.available &&
         quote?.pricing?.totalAmount &&
+        !isCheckingAvailability &&
+        extrasCatalogType === packageType &&
+        !isLoadingExtras &&
+        !extrasError &&
+        areExtraQuantitiesValid &&
         formData.termsAccepted &&
         formData.paymentMethod &&
         file &&
@@ -222,21 +344,30 @@ export default function useBookingPageLogic() {
       )
     }
     return false
-  }, [step, quote, isCheckingAvailability, formData, hasGuestInfoErrors, paymentProofError])
+  }, [
+    step,
+    quote,
+    isCheckingAvailability,
+    formData,
+    hasGuestInfoErrors,
+    paymentProofError,
+    extrasCatalogType,
+    packageType,
+    isLoadingExtras,
+    extrasError,
+    areExtraQuantitiesValid,
+  ])
 
   const submitBooking = async (event) => {
     if (event?.preventDefault) event.preventDefault()
-    if (step !== 4 || !canProceed || !selectedOffer || !quote || isSubmitting) return
+    if (step !== 4 || !canProceed || !selectedOffer || !quote || submissionInFlight.current) return
+    submissionInFlight.current = true
     setSubmitError('')
     setFieldErrors({})
     setIsSubmitting(true)
     const requiredAmount = quote.payment?.requiredAmount ?? quote.pricing.totalAmount
-    submissionKey.current ||= crypto.randomUUID()
     const payload = {
-      packageId: selectedOffer.apiId,
-      startDate: formData.checkInDate,
-      ...(isOvernight ? { endDate: formData.checkOutDate } : {}),
-      guestCount: Number(formData.guests),
+      ...quoteInput,
       firstName: formData.firstName.trim(),
       lastName: formData.lastName.trim(),
       email: formData.email.trim(),
@@ -246,11 +377,14 @@ export default function useBookingPageLogic() {
       amount: requiredAmount,
       method: formData.paymentMethod,
       externalReference: formData.externalReference.trim() || null,
-      idempotencyKey: submissionKey.current,
       file: formData.paymentProof,
     }
+    submissionKey.current = getSubmissionAttempt(submissionKey.current, payload)
     try {
-      const paymentRequest = await submitBookingPaymentRequest(payload)
+      const paymentRequest = await submitBookingPaymentRequest({
+        ...payload,
+        idempotencyKey: submissionKey.current.key,
+      })
       submissionKey.current = null
       navigate('/booking-confirmation', {
         replace: true,
@@ -271,23 +405,21 @@ export default function useBookingPageLogic() {
         method: apiFields.method,
         externalReference: apiFields.externalReference,
         file: apiFields.file,
+        selectedExtras: Object.entries(apiFields)
+          .filter(([key]) => key.startsWith('selectedExtras'))
+          .map(([, message]) => message)
+          .join(' '),
       })
       setSubmitError(publicErrorMessage(error, 'Your booking and payment could not be submitted.'))
       if (error?.status === 409) {
         submissionKey.current = null
+        setFormData((previous) => ({ ...previous, termsAccepted: false }))
+        setQuoteRecord(null)
+        setQuoteRevision((previous) => previous + 1)
         setStep(1)
-        try {
-          setQuote(
-            await quoteReservation({
-              packageId: selectedOffer.apiId,
-              startDate: formData.checkInDate,
-              endDate: isOvernight ? formData.checkOutDate : undefined,
-              guestCount: Number(formData.guests),
-            }),
-          )
-        } catch {
-          setQuote(null)
-        }
+      } else if (Object.keys(apiFields).some((key) => key.startsWith('selectedExtras'))) {
+        setFormData((previous) => ({ ...previous, termsAccepted: false }))
+        setStep(3)
       } else if (apiFields.startDate || apiFields.endDate || apiFields.guestCount) {
         setStep(1)
       } else if (apiFields.firstName || apiFields.lastName || apiFields.email || apiFields.phone) {
@@ -303,6 +435,7 @@ export default function useBookingPageLogic() {
         setStep(4)
       }
     } finally {
+      submissionInFlight.current = false
       setIsSubmitting(false)
     }
   }
@@ -342,6 +475,12 @@ export default function useBookingPageLogic() {
     guestCapacityHint: getGuestCapacityHint(selectedOffer, formData.checkInDate, maxAllowedGuests),
     maxAllowedGuests,
     quote,
+    bookingExtras,
+    isLoadingExtras,
+    extrasError,
+    retryBookingExtras,
+    onExtraQuantityValidityChange,
+    extrasFieldError: quoteFieldErrors.selectedExtras || fieldErrors.selectedExtras,
     activeDateUnavailable: quote?.availability.available === false,
     availabilityMessage:
       quoteError || unavailableReasons.map((reason) => reasonLabels[reason]).join(' '),

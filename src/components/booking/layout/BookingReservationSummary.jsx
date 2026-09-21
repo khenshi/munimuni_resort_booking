@@ -205,6 +205,36 @@ export default function BookingReservationSummary({
                     <dd className="m-0 font-medium text-ink">{quote.stay.numberOfNights}</dd>
                   </div>
                 ) : null}
+                {quote.extras?.length ? (
+                  <>
+                    <div className="grid gap-1 border-t border-cyan/15 pt-3 text-ink/60">
+                      <dt>Selected extras</dt>
+                      {quote.extras.map((extra) => (
+                        <dd className="m-0 flex justify-between gap-3" key={extra.id}>
+                          <span>
+                            {extra.name}
+                            {extra.quantity > 1 ? ` × ${extra.quantity}` : ''}
+                          </span>
+                          <span className="font-medium text-ink">
+                            {formatMoney(extra.subtotal)}
+                          </span>
+                        </dd>
+                      ))}
+                    </div>
+                    <div className="flex justify-between gap-4 text-ink/60">
+                      <dt>Extras subtotal</dt>
+                      <dd className="m-0 font-semibold text-ink">
+                        {formatMoney(quote.pricing.extrasSubtotal)}
+                      </dd>
+                    </div>
+                  </>
+                ) : null}
+                {quote.schedule ? (
+                  <div className="flex justify-between gap-4 text-ink/60">
+                    <dt>Check-in time</dt>
+                    <dd className="m-0 font-medium text-ink">{quote.schedule.checkInTime}</dd>
+                  </div>
+                ) : null}
                 <div className="flex items-end justify-between gap-4 border-t border-cyan/15 pt-3">
                   <dt className="font-semibold text-ink">Estimated total</dt>
                   <dd className="m-0 font-display text-[24px] leading-none text-cyan">

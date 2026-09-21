@@ -15,6 +15,7 @@ export function createInitialBookingFormData({
       prefilledCheckOutDate ||
       (prefilledCheckInDate ? resolveAutoCheckOutDate(prefilledCheckInDate, stayTab) : ''),
     guests: prefilledGuests,
+    selectedExtras: [],
     specialRequest: '',
     firstName: '',
     lastName: '',
