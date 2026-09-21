@@ -53,6 +53,7 @@ test('Summary and Payment receive the authoritative quote through the booking fl
     )
     const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'))
     assert.match(form, /₱1,500\.00/)
+    if (step === 3) assert.match(form, /View extras/)
   }
 })
 

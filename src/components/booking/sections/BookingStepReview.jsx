@@ -107,6 +107,8 @@ export default function BookingStepReview({
           onRetry={onRetryExtras}
           onQuantityValidityChange={onExtraQuantityValidityChange}
           fieldError={extrasFieldError}
+          quote={quote}
+          isCheckingAvailability={isCheckingAvailability}
         />
 
         {quote?.extras?.length || quote?.schedule ? (
