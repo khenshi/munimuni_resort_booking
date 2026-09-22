@@ -30,6 +30,7 @@ export default function BookingReservationSummary({
   detailsTo,
   quote,
   isLoadingQuote,
+  step = 1,
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const editSelectionTo = buildEditSelectionTo(detailsTo, formData)
@@ -48,22 +49,26 @@ export default function BookingReservationSummary({
         )
       : null
 
+  const guestFullName = [formData.firstName, formData.lastName].filter(Boolean).join(' ')
+  const hasContactInfo = Boolean(
+    guestFullName || formData.email || formData.phone || formData.address,
+  )
+  const showContactSection = step >= 2 || hasContactInfo
+
   return (
     <aside
-      className="sticky top-[108px] overflow-hidden rounded-[20px] border border-ink/10 bg-white shadow-[0_18px_46px_rgba(22,32,51,.1)] max-[980px]:static"
+      className="sticky top-[108px] overflow-hidden rounded-[22px] border border-ink/10 bg-white shadow-[0_20px_50px_rgba(7,28,34,0.08),0_4px_16px_rgba(0,0,0,0.04)] max-[1024px]:static"
       aria-labelledby="reservation-summary-heading"
     >
       <button
         type="button"
-        className="hidden w-full cursor-pointer items-center justify-between gap-4 border-0 bg-white px-4 py-3.5 text-left max-[980px]:flex"
+        className="hidden w-full cursor-pointer items-center justify-between gap-4 border-0 bg-white px-4 py-3.5 text-left max-[1024px]:flex"
         aria-expanded={isOpen}
         aria-controls="reservation-summary-content"
         onClick={() => setIsOpen((current) => !current)}
       >
         <span>
-          <span className="block text-[11px] font-semibold tracking-[.16em] text-ink/50 uppercase">
-            Your selection
-          </span>
+          <span className="block text-xs font-medium text-ink/60">Selected stay</span>
           <span className="mt-0.5 block font-display text-lg text-ink">{selectedOffer.title}</span>
         </span>
         <span
@@ -75,21 +80,20 @@ export default function BookingReservationSummary({
       </button>
 
       <div
-        className={`max-[980px]:border-t max-[980px]:border-ink/10 ${isOpen ? 'block' : 'block max-[980px]:hidden'}`}
+        className={`max-[1024px]:border-t max-[1024px]:border-ink/10 ${isOpen ? 'block' : 'block max-[1024px]:hidden'}`}
         id="reservation-summary-content"
       >
         {selectedOffer.imageUrl ? (
           <img
-            className="block aspect-[16/10] w-full object-cover max-[980px]:hidden"
+            className="block aspect-[16/10] w-full object-cover max-[1024px]:hidden"
             src={selectedOffer.imageUrl}
             alt={`${selectedOffer.title} booking selection`}
           />
         ) : null}
 
-        <div className="p-5 max-[980px]:p-4">
-          <p className="ui-eyebrow max-[980px]:hidden">Your Selection</p>
+        <div className="p-6 max-[1024px]:p-4.5">
           <h2
-            className="mt-1.5 font-display text-[24px] leading-tight text-ink max-[980px]:hidden"
+            className="font-display text-[24px] leading-tight text-ink max-[1024px]:hidden"
             id="reservation-summary-heading"
           >
             {selectedOffer.title}
@@ -102,14 +106,24 @@ export default function BookingReservationSummary({
             <div className="flex items-start justify-between gap-4">
               <dt className="text-ink/55">Check-in</dt>
               <dd className="m-0 text-right font-medium text-ink">
-                {formatDate(formData.checkInDate)}
+                <div>{formatDate(formData.checkInDate)}</div>
+                {quote?.schedule?.checkInTime ? (
+                  <div className="text-xs font-normal text-ink/50">
+                    From {quote.schedule.checkInTime}
+                  </div>
+                ) : null}
               </dd>
             </div>
             {formData.checkOutDate ? (
               <div className="flex items-start justify-between gap-4">
                 <dt className="text-ink/55">Check-out</dt>
                 <dd className="m-0 text-right font-medium text-ink">
-                  {formatDate(formData.checkOutDate)}
+                  <div>{formatDate(formData.checkOutDate)}</div>
+                  {quote?.schedule?.checkOutTime ? (
+                    <div className="text-xs font-normal text-ink/50">
+                      Until {quote.schedule.checkOutTime}
+                    </div>
+                  ) : null}
                 </dd>
               </div>
             ) : null}
@@ -127,59 +141,66 @@ export default function BookingReservationSummary({
                 {formData.guests || 'Not selected'}
               </dd>
             </div>
+            {formData.specialRequest ? (
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-ink/55">Special request</dt>
+                <dd className="m-0 max-w-[65%] text-right text-xs font-medium break-words text-ink">
+                  {formData.specialRequest}
+                </dd>
+              </div>
+            ) : null}
           </dl>
 
-          <div className="border-b border-ink/10 py-4">
-            <p className="text-[10px] font-semibold tracking-[.16em] text-ink/45 uppercase">
-              Primary contact
-            </p>
-            <dl className="mt-3 grid gap-2.5 text-sm">
-              <div className="flex items-start justify-between gap-4">
-                <dt className="text-ink/55">Name</dt>
-                <dd className="m-0 max-w-[65%] text-right font-medium break-words text-ink">
-                  {[formData.firstName, formData.lastName].filter(Boolean).join(' ') ||
-                    'Not entered'}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between text-sm gap-4">
-                <dt className="text-ink/55">Email</dt>
-                <dd className="m-0 max-w-[65%] text-right text-sm font-medium break-all text-ink">
-                  {formData.email || 'Not entered'}
-                </dd>
-              </div>
-              <div className="flex items-start text-sm justify-between gap-4">
-                <dt className="text-ink/55">Phone</dt>
-                <dd className="m-0 text-right text-sm font-medium text-ink">
-                  {formData.phone || 'Not entered'}
-                </dd>
-              </div>
-              {formData.address ? (
-                <div className="flex items-start text-sm justify-between gap-4">
-                  <dt className="text-ink/55">Address</dt>
-                  <dd className="m-0 max-w-[65%] text-right text-sm font-medium break-words text-ink">
-                    {formData.address}
-                  </dd>
-                </div>
-              ) : null}
-              {formData.specialRequest ? (
-                <div className="flex items-start justify-between gap-4">
-                  <dt className="text-ink/55">Request</dt>
-                  <dd className="m-0 max-w-[65%] text-right text-xs font-medium break-words text-ink">
-                    {formData.specialRequest}
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-          </div>
+          {showContactSection ? (
+            <div className="border-b border-ink/10 py-4">
+              <h3 className="text-xs font-semibold text-ink/75">Primary contact</h3>
+              {hasContactInfo ? (
+                <dl className="mt-3 grid gap-2.5 text-sm">
+                  {guestFullName ? (
+                    <div className="flex items-start justify-between gap-4">
+                      <dt className="text-ink/55">Name</dt>
+                      <dd className="m-0 max-w-[65%] text-right font-medium break-words text-ink">
+                        {guestFullName}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {formData.email ? (
+                    <div className="flex items-start justify-between text-sm gap-4">
+                      <dt className="text-ink/55">Email</dt>
+                      <dd className="m-0 max-w-[65%] text-right text-sm font-medium break-all text-ink">
+                        {formData.email}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {formData.phone ? (
+                    <div className="flex items-start text-sm justify-between gap-4">
+                      <dt className="text-ink/55">Phone</dt>
+                      <dd className="m-0 text-right text-sm font-medium text-ink">
+                        {formData.phone}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {formData.address ? (
+                    <div className="flex items-start text-sm justify-between gap-4">
+                      <dt className="text-ink/55">Address</dt>
+                      <dd className="m-0 max-w-[65%] text-right text-sm font-medium break-words text-ink">
+                        {formData.address}
+                      </dd>
+                    </div>
+                  ) : null}
+                </dl>
+              ) : (
+                <p className="mt-2 text-xs text-ink/50">Guest details will appear as entered.</p>
+              )}
+            </div>
+          ) : null}
 
           <section
-            className="mt-4 rounded-[14px] border border-cyan/20 bg-cyan/[.06] p-3.5"
+            className="mt-5 rounded-[18px] border border-cyan/25 bg-[linear-gradient(135deg,rgba(0,169,216,.08),rgba(21,63,66,.04))] p-4.5 shadow-sm"
             aria-live="polite"
           >
             <div className="flex items-center justify-between gap-3">
-              <p className="text-[10px] font-semibold tracking-[.16em] text-ink/45 uppercase">
-                Current estimate
-              </p>
+              <h3 className="text-xs font-semibold text-ink/75">Price summary</h3>
               {quote ? (
                 <span
                   className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
@@ -229,49 +250,36 @@ export default function BookingReservationSummary({
                     </div>
                   </>
                 ) : null}
-                {quote.schedule ? (
-                  <div className="flex justify-between gap-4 text-ink/60">
-                    <dt>Check-in time</dt>
-                    <dd className="m-0 font-medium text-ink">{quote.schedule.checkInTime}</dd>
+                <div className="flex items-baseline justify-between gap-4 border-t border-cyan/15 pt-3">
+                  <div>
+                    <dt className="font-semibold text-ink">Total amount due</dt>
+                    <span className="text-[11px] text-ink/50">
+                      Full payment required upon booking
+                    </span>
                   </div>
-                ) : null}
-                <div className="flex items-end justify-between gap-4 border-t border-cyan/15 pt-3">
-                  <dt className="font-semibold text-ink">Estimated total</dt>
-                  <dd className="m-0 font-display text-[24px] leading-none text-cyan">
-                    {formatMoney(quote.pricing.totalAmount)}
+                  <dd className="m-0 font-display text-[24px] font-semibold text-cyan">
+                    {formatMoney(quote.payment?.requiredAmount ?? quote.pricing.totalAmount)}
                   </dd>
                 </div>
-                {quote.payment?.requiredAmount || quote.pricing?.totalAmount ? (
-                  <div className="flex justify-between gap-4 text-ink/60">
-                    <dt>Full payment required</dt>
-                    <dd className="m-0 font-semibold text-ink">
-                      {formatMoney(quote.payment?.requiredAmount ?? quote.pricing.totalAmount)}
-                    </dd>
-                  </div>
-                ) : null}
               </dl>
             ) : (
               <p className="mt-3 text-sm leading-[1.5] text-ink/55">
                 Complete valid dates and guest count to see an estimate.
               </p>
             )}
-
-            <p className="mt-3 border-t border-cyan/15 pt-2.5 text-[10px] leading-[1.5] text-ink/50">
-              Estimate only. No inventory is held; availability and pricing are checked again when
-              you submit the booking and proof.
-            </p>
           </section>
 
-          <Link
-            to={editSelectionTo}
-            className="mt-4 inline-flex text-[13px] font-semibold text-cyan no-underline hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan/70"
-          >
-            Edit package or dates
-          </Link>
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <Link
+              to={editSelectionTo}
+              className="text-[13px] font-semibold text-cyan no-underline hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan/70"
+            >
+              Change package or dates
+            </Link>
+          </div>
 
-          <p className="mt-4 rounded-[10px] bg-cyan/[.07] px-3 py-2.5 text-[11px] leading-[1.55] text-ink/60">
-            Your booking and full-payment proof are submitted together. The booking is confirmed
-            only after staff approval.
+          <p className="mt-4 rounded-[12px] border border-cyan/15 bg-cyan/[.04] p-3 text-xs leading-relaxed text-ink/60">
+            Bookings and payment proofs are verified by resort staff before confirmation.
           </p>
         </div>
       </div>

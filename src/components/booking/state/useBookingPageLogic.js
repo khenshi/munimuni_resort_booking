@@ -137,7 +137,7 @@ export default function useBookingPageLogic() {
     selectedOffer?.slug === offerId ? currentQuote(quoteRecord, quoteInputKey, quoteRevision) : null
 
   useEffect(() => {
-    if (step !== 3 || !packageType) return
+    if (!packageType) return
     let active = true
     setIsLoadingExtras(true)
     setExtrasError('')
@@ -170,7 +170,7 @@ export default function useBookingPageLogic() {
     return () => {
       active = false
     }
-  }, [extrasReloadKey, packageType, step])
+  }, [extrasReloadKey, packageType])
 
   const retryBookingExtras = useCallback(() => setExtrasReloadKey((current) => current + 1), [])
   const onExtraQuantityValidityChange = useCallback((valid) => {
@@ -305,8 +305,20 @@ export default function useBookingPageLogic() {
   }
 
   const canProceed = useMemo(() => {
-    if (step === 1) return Boolean(quote?.availability.available && !isCheckingAvailability)
+    if (step === 1) {
+      return Boolean(quote?.availability.available && !isCheckingAvailability)
+    }
     if (step === 2) {
+      return Boolean(
+        quote?.availability.available &&
+        !isCheckingAvailability &&
+        extrasCatalogType === packageType &&
+        !isLoadingExtras &&
+        !extrasError &&
+        areExtraQuantitiesValid,
+      )
+    }
+    if (step === 3) {
       return (
         Boolean(
           formData.firstName.trim() &&
@@ -314,17 +326,6 @@ export default function useBookingPageLogic() {
           formData.phone.trim() &&
           formData.email.trim(),
         ) && !hasGuestInfoErrors
-      )
-    }
-    if (step === 3) {
-      return Boolean(
-        formData.termsAccepted &&
-        quote?.availability.available &&
-        !isCheckingAvailability &&
-        extrasCatalogType === packageType &&
-        !isLoadingExtras &&
-        !extrasError &&
-        areExtraQuantitiesValid,
       )
     }
     if (step === 4) {
@@ -419,12 +420,12 @@ export default function useBookingPageLogic() {
         setStep(1)
       } else if (Object.keys(apiFields).some((key) => key.startsWith('selectedExtras'))) {
         setFormData((previous) => ({ ...previous, termsAccepted: false }))
-        setStep(3)
+        setStep(2)
       } else if (apiFields.startDate || apiFields.endDate || apiFields.guestCount) {
         setStep(1)
       } else if (apiFields.firstName || apiFields.lastName || apiFields.email || apiFields.phone) {
         setFormData((previous) => ({ ...previous, termsAccepted: false }))
-        setStep(2)
+        setStep(3)
       } else if (
         apiFields.amount ||
         apiFields.quotedTotalAmount ||

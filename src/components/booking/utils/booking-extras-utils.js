@@ -10,6 +10,15 @@ export function getExtraQuantityError(value, maxQuantity) {
   return ''
 }
 
+export function areSelectedExtraQuantitiesValid(selections = [], extras = [], quantityDrafts = {}) {
+  const selectedById = new Map(selections.map((selection) => [selection.extraId, selection]))
+  return !extras.some((extra) => {
+    if (!isQuantityExtra(extra) || !selectedById.has(extra.id)) return false
+    const quantity = quantityDrafts[extra.id] ?? selectedById.get(extra.id)?.quantity
+    return Boolean(getExtraQuantityError(quantity, extra.maxQuantity))
+  })
+}
+
 export function reconcileSelectedExtras(selections = [], extras = []) {
   const extrasById = new Map(extras.map((extra) => [extra.id, extra]))
   return selections.flatMap((selection) => {

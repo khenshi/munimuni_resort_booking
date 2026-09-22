@@ -1,18 +1,19 @@
 export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChange }) {
-  const fieldClass = 'grid gap-1.5'
-  const labelClass = 'ui-label'
-  const inputClass = 'ui-field'
+  const fieldClass = 'flex flex-col gap-1.5'
+  const labelClass = 'text-[13px] font-semibold text-ink/75'
+  const inputClass = 'ui-field rounded-[12px]'
   const errorClass = 'ui-field-error'
 
   return (
-    <div className="grid grid-cols-2 items-start gap-x-4 gap-y-4 max-[720px]:grid-cols-1">
+    <div className="grid grid-cols-2 items-start gap-x-5 gap-y-4.5 max-[720px]:grid-cols-1">
       <header className="col-span-full mb-1">
-        <h2 className="mt-1.5 font-display text-[26px] text-ink">Who should we expect?</h2>
+        <h2 className="font-display text-[26px] text-ink">Who should we expect?</h2>
         <p className="mt-1 text-sm leading-[1.6] text-ink/60">
           Enter the primary guest’s contact information for reservation updates.
         </p>
       </header>
 
+      {/* First Name */}
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="firstName">
           First Name
@@ -35,6 +36,7 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
         ) : null}
       </div>
 
+      {/* Last Name */}
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="lastName">
           Last Name
@@ -57,6 +59,7 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
         ) : null}
       </div>
 
+      {/* Mobile Number */}
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="phone">
           Mobile Number
@@ -82,6 +85,7 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
         ) : null}
       </div>
 
+      {/* Email Address */}
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="email">
           Email Address
@@ -104,6 +108,7 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
         ) : null}
       </div>
 
+      {/* Address */}
       <div className={`${fieldClass} col-span-full`}>
         <label className={labelClass} htmlFor="address">
           Address <span className="font-normal text-ink/45">(optional)</span>
@@ -115,6 +120,7 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
           autoComplete="street-address"
           value={formData.address}
           onChange={(e) => onChange('address', e.target.value)}
+          placeholder="City, Province or complete address"
         />
       </div>
     </div>
