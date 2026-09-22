@@ -47,8 +47,7 @@ export default function BookingConfirmationPage() {
       </InnerPageHeader>
       <main className="inner-page-container pt-28 pb-12">
         <div className="mx-auto max-w-[780px]">
-          <p className="ui-eyebrow">Request received</p>
-          <h1 className="mt-2 mb-3 text-[clamp(34px,5vw,50px)] text-ink">
+          <h1 className="mb-3 font-display text-[clamp(34px,5vw,50px)] leading-[1.25] text-ink">
             Save your payment-request reference
           </h1>
           <p className="mb-6 max-w-[680px] leading-[1.7] text-ink/65">

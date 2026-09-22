@@ -1,27 +1,38 @@
+import { Link } from 'react-router-dom'
 import { formatMoney } from '../../../features/offers/utils/public-package'
 
-export default function BookingStepPayment({ formData, paymentErrors, onChange, quote }) {
+export default function BookingStepPayment({
+  formData,
+  paymentErrors,
+  onChange,
+  quote,
+  isCheckingAvailability,
+}) {
   const requiredAmount = quote?.payment?.requiredAmount ?? quote?.pricing?.totalAmount
+  const labelClass = 'text-[13px] font-semibold text-ink/75'
+  const inputClass = 'ui-field rounded-[12px]'
 
   return (
-    <div className="grid grid-cols-2 items-start gap-x-4 gap-y-4 max-[720px]:grid-cols-1">
+    <div className="grid grid-cols-2 items-start gap-x-5 gap-y-4.5 max-[720px]:grid-cols-1">
       <header className="col-span-full mb-1">
-        <h2 className="mt-1.5 font-display text-[26px] text-ink">Payment details</h2>
+        <h2 className="font-display text-[26px] text-ink">Payment details</h2>
         <p className="mt-1 text-sm leading-[1.6] text-ink/60">
           Final step: pay the full quoted amount externally, then attach one receipt for manual
           review.
         </p>
       </header>
 
-      <div className="col-span-full rounded-xl border border-cyan/20 bg-cyan/[.07] p-4">
-        <p className="text-xs font-semibold tracking-[.12em] text-ink/50 uppercase">
-          Full payment required
-        </p>
-        <p className="mt-1 font-display text-[30px] text-cyan">
+      {/* Full payment required notice */}
+      <div className="col-span-full rounded-[16px] border border-cyan/25 bg-[linear-gradient(135deg,rgba(0,169,216,.08),rgba(21,63,66,.04))] p-4.5">
+        <div className="flex items-baseline justify-between gap-4">
+          <span className="text-xs font-semibold text-ink/75">Total amount to settle</span>
+          <span className="text-[11px] text-ink/50">Full payment required</span>
+        </div>
+        <p className="mt-1 font-display text-[32px] font-semibold text-cyan">
           {requiredAmount ? formatMoney(requiredAmount) : 'Updating…'}
         </p>
-        <p className="mt-1 text-xs leading-[1.5] text-ink/55">
-          Your proof will be reviewed by resort staff. Uploading it does not confirm the booking.
+        <p className="mt-1 text-xs text-ink/60">
+          Payment is verified by resort staff before reservation confirmation.
         </p>
         {paymentErrors?.amount ? (
           <p className="ui-field-error mt-2" role="alert">
@@ -30,36 +41,72 @@ export default function BookingStepPayment({ formData, paymentErrors, onChange, 
         ) : null}
       </div>
 
-      <label className="ui-label">
-        Payment method
-        <select
-          className="ui-field mt-1"
-          value={formData.paymentMethod}
-          onChange={(event) => onChange('paymentMethod', event.target.value)}
+      {/* Payment method selector */}
+      <div className="col-span-full flex flex-col gap-2">
+        <span className={labelClass}>Payment method</span>
+        <div
+          className="inline-flex max-w-fit rounded-full border border-ink/10 bg-ink/[0.04] p-1"
+          role="tablist"
+          aria-label="Payment method"
         >
-          <option value="E_WALLET">E-wallet</option>
-          <option value="BANK_TRANSFER">Bank transfer</option>
-        </select>
-        {paymentErrors?.method ? <p className="ui-field-error">{paymentErrors.method}</p> : null}
-      </label>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={formData.paymentMethod === 'E_WALLET'}
+            onClick={() => onChange('paymentMethod', 'E_WALLET')}
+            className={`cursor-pointer rounded-full px-5 py-2 font-body text-xs font-semibold transition-all duration-200 ${
+              formData.paymentMethod === 'E_WALLET'
+                ? 'bg-white text-ink shadow-[0_2px_8px_rgba(0,0,0,0.1)]'
+                : 'text-ink/65 hover:text-ink'
+            }`}
+          >
+            E-wallet (GCash / Maya)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={formData.paymentMethod === 'BANK_TRANSFER'}
+            onClick={() => onChange('paymentMethod', 'BANK_TRANSFER')}
+            className={`cursor-pointer rounded-full px-5 py-2 font-body text-xs font-semibold transition-all duration-200 ${
+              formData.paymentMethod === 'BANK_TRANSFER'
+                ? 'bg-white text-ink shadow-[0_2px_8px_rgba(0,0,0,0.1)]'
+                : 'text-ink/65 hover:text-ink'
+            }`}
+          >
+            Bank transfer
+          </button>
+        </div>
+        {paymentErrors?.method ? (
+          <p className="ui-field-error mt-1">{paymentErrors.method}</p>
+        ) : null}
+      </div>
 
-      <label className="ui-label">
-        Transaction reference <span className="font-normal text-ink/45">(optional)</span>
+      {/* Transaction reference */}
+      <div className="col-span-full flex flex-col gap-1.5">
+        <label className={labelClass} htmlFor="externalReference">
+          Transaction reference <span className="font-normal text-ink/45">(optional)</span>
+        </label>
         <input
-          className="ui-field mt-1"
+          id="externalReference"
+          className={inputClass}
           maxLength="150"
           value={formData.externalReference}
           onChange={(event) => onChange('externalReference', event.target.value)}
+          placeholder="e.g. GCash Ref No. / Bank Ref"
         />
         {paymentErrors?.externalReference ? (
           <p className="ui-field-error">{paymentErrors.externalReference}</p>
         ) : null}
-      </label>
+      </div>
 
-      <label className="ui-label col-span-full">
-        Payment receipt
+      {/* Payment receipt upload */}
+      <div className="col-span-full flex flex-col gap-1.5">
+        <label className={labelClass} htmlFor="paymentProof">
+          Payment receipt screenshot
+        </label>
         <input
-          className="ui-field mt-1 file:mr-3"
+          id="paymentProof"
+          className={`${inputClass} file:mr-3 file:cursor-pointer file:rounded-[8px] file:border file:border-ink/15 file:bg-sand-soft file:px-3 file:py-1 file:font-body file:text-xs file:font-semibold file:text-ink hover:file:bg-white`}
           type="file"
           accept="image/jpeg,image/png,image/webp"
           aria-invalid={Boolean(paymentErrors?.file)}
@@ -71,16 +118,49 @@ export default function BookingStepPayment({ formData, paymentErrors, onChange, 
             {paymentErrors.file}
           </p>
         ) : (
-          <p className="mt-1 text-xs leading-[1.5] text-ink/55">
-            JPEG, PNG, or WebP, up to 5 MB. Collected only for payment verification.
+          <p className="text-xs text-ink/50">
+            JPEG, PNG, or WebP up to 5 MB. Collected only for payment verification.
           </p>
         )}
         {formData.paymentProof ? (
-          <p className="mt-2 text-sm font-medium break-all text-ink/70">
-            Selected: {formData.paymentProof.name}
+          <p className="text-xs font-semibold text-cyan">
+            ✓ Selected file: {formData.paymentProof.name}
           </p>
         ) : null}
-      </label>
+      </div>
+
+      {/* Terms agreement */}
+      <div className="col-span-full pt-1">
+        <label
+          className={`flex cursor-pointer items-start gap-3 rounded-[14px] border p-4 transition-colors ${
+            formData.termsAccepted
+              ? 'border-cyan/35 bg-cyan/[.07]'
+              : 'border-ink/10 bg-white hover:border-cyan/25'
+          }`}
+          htmlFor="termsAccepted"
+        >
+          <input
+            id="termsAccepted"
+            type="checkbox"
+            className="mt-0.5 size-4 shrink-0 accent-cyan"
+            checked={formData.termsAccepted}
+            disabled={!quote?.availability.available || isCheckingAvailability}
+            onChange={(event) => onChange('termsAccepted', event.target.checked)}
+          />
+          <span className="text-[13px] leading-[1.6] text-ink/70">
+            I have reviewed my reservation and agree to the{' '}
+            <Link
+              className="font-semibold text-cyan underline decoration-cyan/35 underline-offset-2"
+              to="/policies"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              booking and cancellation policy
+            </Link>
+            .
+          </span>
+        </label>
+      </div>
     </div>
   )
 }

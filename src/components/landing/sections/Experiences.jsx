@@ -100,19 +100,19 @@ export default function Experiences() {
                     </p>
                   </div>
 
-                  <div className="pt-6">
+                  <div className="pt-5">
                     <div className="mb-4 border-t border-ink/[0.07]" />
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex flex-col">
-                        <span className="font-body text-[10px] font-bold tracking-[.1em] text-ink/45 uppercase">
+                    <div className="flex flex-col gap-3">
+                      <div>
+                        <span className="block font-body text-[11px] font-semibold text-ink/50">
                           Rates from
                         </span>
-                        <span className="font-body text-[17px] font-bold text-ink sm:text-[19px]">
+                        <span className="mt-0.5 block font-body text-[17px] font-bold text-ink sm:text-[19px]">
                           {offer.priceLabel}
                         </span>
                       </div>
                       <Link
-                        className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[12px] bg-cyan px-5 py-2 font-body text-[12.5px] font-semibold text-white shadow-[0_8px_20px_rgba(0,169,216,.2)] transition-all duration-200 hover:-translate-y-px hover:bg-[#009bc7] hover:shadow-[0_12px_26px_rgba(0,169,216,.28)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan sm:text-[13px]"
+                        className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-[12px] bg-cyan px-5 py-2.5 font-body text-[13px] font-semibold text-white shadow-[0_6px_18px_rgba(0,169,216,.2)] transition-all duration-200 hover:-translate-y-px hover:bg-[#009bc7] hover:shadow-[0_10px_24px_rgba(0,169,216,.28)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
                         to={`/packages/offers/${offer.offerType}/${offer.slug}`}
                       >
                         View details

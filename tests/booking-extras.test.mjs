@@ -19,12 +19,11 @@ const { quoteReservation } = await server.ssrLoadModule('/src/api/reservations.j
 const { canonicalSelectedExtras, currentQuote, getSubmissionAttempt } = await server.ssrLoadModule(
   '/src/components/booking/utils/booking-request-utils.js',
 )
-const { getExtraQuantityError, reconcileSelectedExtras } = await server.ssrLoadModule(
-  '/src/components/booking/utils/booking-extras-utils.js',
-)
+const { areSelectedExtraQuantitiesValid, getExtraQuantityError, reconcileSelectedExtras } =
+  await server.ssrLoadModule('/src/components/booking/utils/booking-extras-utils.js')
 after(() => server.close())
 
-test('Summary and Payment receive the authoritative quote through the booking flow', async () => {
+test('Extras and Payment receive the authoritative quote through the booking flow', async () => {
   const { default: BookingPageFlow } = await server.ssrLoadModule(
     '/src/components/booking/sections/BookingPageFlow.jsx',
   )
@@ -38,6 +37,10 @@ test('Summary and Payment receive the authoritative quote through the booking fl
       guests: '2',
       checkInDate: '2026-12-01',
       termsAccepted: false,
+      selectedExtras: [],
+      paymentMethod: 'E_WALLET',
+      externalReference: '',
+      paymentProof: null,
     },
     quote: {
       stay: { numberOfNights: 0 },
@@ -47,13 +50,18 @@ test('Summary and Payment receive the authoritative quote through the booking fl
     },
     guestInfoErrors: {},
   }
-  for (const step of [3, 4]) {
+  for (const step of [2, 4]) {
     const html = renderToStaticMarkup(
       createElement(MemoryRouter, null, createElement(BookingPageFlow, { ...props, step })),
     )
     const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'))
-    assert.match(form, /₱1,500\.00/)
-    if (step === 3) assert.match(form, /View extras/)
+    if (step === 4) {
+      assert.doesNotMatch(form, /Review your reservation/)
+      assert.match(form, /Payment details/)
+      assert.match(form, /₱1,500\.00/)
+      assert.doesNotMatch(form, /0917 123 4567|0012 3456 7890|BDO Unibank/)
+    }
+    if (step === 2) assert.match(form, /Enhance your stay/)
   }
 })
 
@@ -181,10 +189,25 @@ test('catalog reconciliation preserves compatible selections and removes stale o
   assert.deepEqual(reconcileSelectedExtras([{ extraId: 'quantity', quantity: 4 }], catalog), [])
 })
 
-test('quantity validation requires a positive whole number within the catalog maximum', () => {
+test('quantity validation requires every selected quantity extra to be valid', () => {
   assert.equal(getExtraQuantityError('1', 3), '')
   assert.equal(getExtraQuantityError('3', 3), '')
   for (const value of ['', '0', '-1', '1.5', 'four'])
     assert.match(getExtraQuantityError(value, 3), /whole quantity/)
   assert.equal(getExtraQuantityError('4', 3), 'Choose no more than 3.')
+
+  const selections = [
+    { extraId: 'first', quantity: 1 },
+    { extraId: 'second', quantity: 2 },
+  ]
+  const extras = [
+    { id: 'first', pricingMode: 'PER_QUANTITY', maxQuantity: 3 },
+    { id: 'second', pricingMode: 'PER_QUANTITY', maxQuantity: 3 },
+  ]
+  assert.equal(areSelectedExtraQuantitiesValid(selections, extras), true)
+  assert.equal(areSelectedExtraQuantitiesValid(selections, extras, { first: '4' }), false)
+  assert.equal(
+    areSelectedExtraQuantitiesValid(selections, extras, { first: '4', second: '3' }),
+    false,
+  )
 })

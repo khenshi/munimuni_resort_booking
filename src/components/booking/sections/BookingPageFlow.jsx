@@ -44,9 +44,10 @@ export default function BookingPageFlow({
 }) {
   const formRef = useRef(null)
   const navigate = useNavigate()
-  const actionButtonClass = 'ui-button ui-button-secondary max-[900px]:w-full'
+  const actionButtonClass =
+    'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[12px] border border-ink/20 bg-white px-5 py-2.5 font-body text-[13px] font-semibold tracking-[.02em] text-ink transition-all hover:border-cyan hover:bg-cyan/10 max-[900px]:w-full'
   const primaryActionClass =
-    'ui-button ui-button-primary min-w-[180px] max-[900px]:min-w-0 max-[900px]:w-full'
+    'inline-flex min-h-12 cursor-pointer items-center justify-center rounded-[12px] border-0 bg-cyan px-7 font-body text-[13px] font-semibold tracking-[.04em] text-white shadow-[0_10px_24px_rgba(0,139,177,.2)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-px hover:bg-[#009bc7] hover:shadow-[0_14px_28px_rgba(0,139,177,.28)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:transform-none disabled:shadow-none min-w-[180px] max-[900px]:min-w-0 max-[900px]:w-full'
 
   const scrollToForm = () => {
     window.requestAnimationFrame(() => {
@@ -96,10 +97,12 @@ export default function BookingPageFlow({
   }
 
   return (
-    <main className="inner-page-container pt-28 pb-9 max-[900px]:pt-[104px] max-[900px]:pb-6">
+    <main className="inner-page-container max-w-[1280px] pt-28 pb-9 max-[900px]:pt-[104px] max-[900px]:pb-6">
       <section className="w-full" aria-labelledby="booking-heading">
-        <p className="ui-eyebrow">Reservation</p>
-        <h1 className="mt-2 mb-[18px] text-[clamp(30px,4vw,44px)] text-ink" id="booking-heading">
+        <h1
+          className="mb-6 font-display text-[clamp(32px,4vw,44px)] font-medium text-ink"
+          id="booking-heading"
+        >
           {pageHeading}
         </h1>
 
@@ -134,15 +137,15 @@ export default function BookingPageFlow({
             actionLabel="Choose Another Date"
           />
         ) : (
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(290px,360px)] items-start gap-6 max-[980px]:grid-cols-1 max-[980px]:gap-4">
+          <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(420px,480px)] items-start gap-8 max-[1024px]:grid-cols-1 max-[1024px]:gap-6">
             <form
-              className="ui-surface min-w-0 scroll-mt-[104px] p-[18px] max-[560px]:p-4"
+              className="min-w-0 scroll-mt-[104px] rounded-[22px] border border-ink/10 bg-white p-7 shadow-[0_20px_50px_rgba(7,28,34,0.08),0_4px_16px_rgba(0,0,0,0.04)] max-[560px]:p-4.5"
               onSubmit={handleFormSubmit}
               ref={formRef}
             >
               <BookingStepsIndicator step={step} onStepClick={editStep} />
 
-              <fieldset disabled={isSubmitting} className="ui-surface-muted min-w-0 p-3.5">
+              <fieldset disabled={isSubmitting} className="min-w-0 border-0 p-0">
                 <BookingStepContent
                   quote={quote}
                   step={step}
@@ -209,7 +212,11 @@ export default function BookingPageFlow({
                     disabled={!canProceed || isSubmitting}
                     onClick={() => moveToStep(1)}
                   >
-                    Continue <span aria-hidden="true">→</span>
+                    {step === 2 &&
+                    (!formData.selectedExtras || formData.selectedExtras.length === 0)
+                      ? 'Skip to guest details'
+                      : 'Continue'}{' '}
+                    <span aria-hidden="true">→</span>
                   </button>
                 ) : (
                   <button
@@ -225,13 +232,14 @@ export default function BookingPageFlow({
               </div>
             </form>
 
-            <div className="max-[980px]:order-first">
+            <div className="max-[1024px]:order-first">
               <BookingReservationSummary
                 selectedOffer={selectedOffer}
                 formData={formData}
                 detailsTo={detailsTo}
                 quote={quote}
                 isLoadingQuote={isCheckingAvailability}
+                step={step}
               />
             </div>
           </div>
