@@ -6,7 +6,7 @@ The customer SPA calls only `/api/v1/public/*`. Staff authentication and operati
 
 ## Backend-Authoritative Booking Rules
 
-Availability, quote pricing, required full payment, inventory holds, and status come from the backend. Quotes improve pre-submit UX but do not hold inventory; combined booking/payment submission revalidates. Consequence: the UI must handle changed availability/pricing and `409` responses.
+Availability, quote pricing, permitted full/downpayment options, required initial payment, inventory holds, and status come from the backend. Quotes improve pre-submit UX but do not hold inventory; combined booking/payment submission revalidates. The browser uses returned decimal amounts without calculating a percentage. Consequence: the UI must handle changed availability/pricing and `409` responses.
 
 ## Passwordless Booking Access
 
@@ -14,7 +14,7 @@ Customers restore bookings with reference + email instead of accounts. Lookup us
 
 ## Manual Payment Verification
 
-The active flow submits new booking details and one external full-payment proof together as a `BookingPaymentRequest`; it does not collect card credentials or claim upload equals approval. Approval creates the confirmed reservation and verified payment together. Historical reservation proofs retain their separate `PaymentSubmission` lifecycle, and the two status models are never combined.
+The active flow submits new booking details and one external full-payment or downpayment proof together as a `BookingPaymentRequest`; it does not collect card credentials or claim upload equals approval. Approval creates the confirmed reservation and verified initial payment together. A downpayment can leave a balance on a confirmed booking. Online balance proofs must cover the entire current outstanding balance, include a transaction reference, and remain separate `PaymentSubmission` records. A rejected balance proof can be replaced without implying that the reservation was released. Initial-request and later-proof status models are never combined.
 
 ## Local UI State
 

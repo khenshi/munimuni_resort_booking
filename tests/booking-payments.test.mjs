@@ -1,0 +1,436 @@
+import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createServer } from 'vite'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
+
+const cacheDir = mkdtempSync(join(tmpdir(), 'munimuni-payments-test-'))
+const server = await createServer({
+  cacheDir,
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+  appType: 'custom',
+  optimizeDeps: { noDiscovery: true, include: [] },
+})
+after(async () => {
+  await server.close()
+  rmSync(cacheDir, { recursive: true, force: true })
+})
+const {
+  buildBookingPaymentPayload,
+  getInitialPayment,
+  getBalancePaymentState,
+  getPaymentReferenceError,
+  getPaymentProofError,
+} = await server.ssrLoadModule('/src/features/booking/payment.js')
+const { submitBookingPaymentRequest } = await server.ssrLoadModule(
+  '/src/api/booking-payment-requests.js',
+)
+const { getSubmissionAttempt } = await server.ssrLoadModule(
+  '/src/components/booking/utils/booking-request-utils.js',
+)
+const { default: BookingStepPayment } = await server.ssrLoadModule(
+  '/src/components/booking/sections/BookingStepPayment.jsx',
+)
+const { default: BookingReservationSummary } = await server.ssrLoadModule(
+  '/src/components/booking/layout/BookingReservationSummary.jsx',
+)
+const { PaymentProofPanel } = await server.ssrLoadModule('/src/pages/booking/ManageBookingPage.jsx')
+const { default: PaymentRequestSummary } = await server.ssrLoadModule(
+  '/src/features/booking/PaymentRequestSummary.jsx',
+)
+const { default: ReservationSummary } = await server.ssrLoadModule(
+  '/src/features/booking/ReservationSummary.jsx',
+)
+const { SavedBookingExtras, SavedBookingSchedule } = await server.ssrLoadModule(
+  '/src/features/booking/SavedBookingDetails.jsx',
+)
+const { formatBookingDate } = await server.ssrLoadModule('/src/features/booking/format.js')
+
+const quote = {
+  availability: { available: true },
+  pricing: { totalAmount: '1234.57' },
+  stay: { numberOfNights: 1 },
+  payment: {
+    fullPaymentRequired: false,
+    downpaymentPercentage: 37,
+    fullAmount: '1234.57',
+    requiredAmount: '456.79',
+  },
+}
+const form = {
+  firstName: ' Test ',
+  lastName: ' Guest ',
+  email: 'GUEST@EXAMPLE.COM',
+  phone: '+639171234567',
+  specialRequest: '',
+  paymentMethod: 'E_WALLET',
+  paymentOption: 'FULL',
+  externalReference: ' TEST-REFERENCE ',
+  paymentProof: new File(['proof'], 'proof.png', { type: 'image/png' }),
+  termsAccepted: false,
+}
+const reservation = {
+  bookingReference: 'MUNI-TEST',
+  status: 'CONFIRMED',
+  deposit: { satisfied: true, paymentDeadline: null },
+  paymentSummary: { balanceDue: '777.78', state: 'PARTIALLY_PAID' },
+}
+
+test('payment choices preserve exact server strings and configured percentage', () => {
+  assert.equal(getInitialPayment(quote, 'FULL').amount, '1234.57')
+  assert.equal(getInitialPayment(quote, 'DOWNPAYMENT').amount, '456.79')
+  assert.equal(getInitialPayment(quote).options[1].label, '37% downpayment')
+  const fullOnly = { ...quote, payment: { ...quote.payment, fullPaymentRequired: true } }
+  assert.equal(getInitialPayment(fullOnly, 'DOWNPAYMENT').option, 'FULL')
+  assert.equal(getInitialPayment(fullOnly).options.length, 1)
+  const missingPercentage = {
+    ...quote,
+    payment: { ...quote.payment, downpaymentPercentage: undefined },
+  }
+  assert.equal(getInitialPayment(missingPercentage).options.length, 1)
+  assert.equal(getInitialPayment(null).amount, null)
+  for (const amount of ['0.00', '12.5', 1234.57, '-1.00']) {
+    assert.equal(getInitialPayment({ pricing: { totalAmount: amount } }).amount, null)
+  }
+})
+
+test('checkout submits the chosen server amount, full quote total, and canonical extras', async (t) => {
+  const previousWindow = globalThis.window
+  globalThis.window = { setTimeout, clearTimeout }
+  t.after(() => {
+    globalThis.window = previousWindow
+  })
+  const fetchMock = t.mock.method(globalThis, 'fetch')
+  const input = {
+    packageId: 'package',
+    startDate: '2026-12-01',
+    guestCount: 2,
+    selectedExtras: [{ extraId: 'extra', quantity: 2 }],
+  }
+  for (const [paymentOption, amount] of [
+    ['FULL', '1234.57'],
+    ['DOWNPAYMENT', '456.79'],
+  ]) {
+    const payload = buildBookingPaymentPayload(input, { ...form, paymentOption }, quote)
+    fetchMock.mock.mockImplementation(async (_url, options) => {
+      assert.equal(options.body.get('paymentOption'), paymentOption)
+      assert.equal(options.body.get('amount'), amount)
+      assert.equal(options.body.get('quotedTotalAmount'), '1234.57')
+      assert.equal(options.body.get('email'), 'guest@example.com')
+      assert.equal(options.body.get('externalReference'), 'TEST-REFERENCE')
+      assert.deepEqual(JSON.parse(options.body.get('selectedExtras')), input.selectedExtras)
+      assert.equal(options.headers['Content-Type'], undefined)
+      return Response.json({ status: 'PENDING_REVIEW' })
+    })
+    await submitBookingPaymentRequest({ ...payload, idempotencyKey: 'test-key' })
+  }
+  assert.throws(() => buildBookingPaymentPayload(input, form, null), /Refresh the quote/)
+})
+
+test('retry identity includes payment option even when two options have identical amounts', () => {
+  const payload = { amount: '100.00', paymentOption: 'FULL', file: form.paymentProof }
+  const attempt = getSubmissionAttempt(null, payload)
+  assert.equal(getSubmissionAttempt(attempt, { ...payload }), attempt)
+  assert.notEqual(
+    getSubmissionAttempt(attempt, { ...payload, paymentOption: 'DOWNPAYMENT' }).key,
+    attempt.key,
+  )
+})
+
+test('verified downpayments allow exact balance settlement and rejected proofs can be replaced', () => {
+  assert.equal(getBalancePaymentState(reservation).disabled, false)
+  assert.equal(getBalancePaymentState(reservation).amount, '777.78')
+  assert.equal(getBalancePaymentState(reservation, [{ status: 'PENDING' }]).disabled, true)
+  for (const status of ['REJECTED', 'SUPERSEDED', 'APPROVED'])
+    assert.equal(getBalancePaymentState(reservation, [{ status }]).disabled, false)
+  assert.equal(
+    getBalancePaymentState({ ...reservation, paymentSummary: { balanceDue: '0.00' } }).disabled,
+    true,
+  )
+  for (const status of ['CANCELLED', 'REJECTED', 'EXPIRED', 'CHECKED_IN', 'CHECKED_OUT'])
+    assert.equal(getBalancePaymentState({ ...reservation, status }).disabled, true)
+  assert.equal(getBalancePaymentState({ ...reservation, paymentSummary: {} }).disabled, true)
+  assert.equal(getBalancePaymentState({ ...reservation, status: 'PENDING' }).disabled, true)
+  const pending = {
+    ...reservation,
+    status: 'PENDING',
+    deposit: { paymentDeadline: '2026-12-01T00:00:00Z' },
+  }
+  assert.equal(
+    getBalancePaymentState(pending, [], Date.parse('2026-11-30T00:00:00Z')).disabled,
+    false,
+  )
+  assert.equal(
+    getBalancePaymentState(pending, [], Date.parse('2026-12-01T00:00:00Z')).disabled,
+    true,
+  )
+})
+
+test('online methods require a nonblank reference and proof constraints remain enforced', () => {
+  for (const method of ['E_WALLET', 'BANK_TRANSFER', 'CARD', 'OTHER']) {
+    assert.match(getPaymentReferenceError(method, '  '), /transaction reference/)
+    assert.equal(getPaymentReferenceError(method, ' TEST '), '')
+  }
+  assert.equal(getPaymentReferenceError('CASH', ''), '')
+  assert.match(getPaymentProofError(null), /Choose/)
+  assert.match(getPaymentProofError({ type: 'application/pdf', size: 10 }), /JPEG/)
+  assert.equal(getPaymentProofError({ type: 'image/png', size: 5 * 1024 * 1024 }), '')
+  assert.match(getPaymentProofError({ type: 'image/png', size: 5 * 1024 * 1024 + 1 }), /5 MB/)
+})
+
+test('checkout and sidebar distinguish total from initial downpayment', () => {
+  const props = {
+    formData: { ...form, paymentOption: 'DOWNPAYMENT' },
+    quote,
+    paymentErrors: {},
+    onChange: () => {},
+  }
+  const html = renderToStaticMarkup(
+    createElement(MemoryRouter, null, createElement(BookingStepPayment, props)),
+  )
+  assert.match(html, /37% downpayment/)
+  assert.match(html, /₱456\.79/)
+  const selectedRadio = html.match(/<input[^>]*value="DOWNPAYMENT"[^>]*>/)?.[0]
+  assert.match(selectedRadio, /checked=""/)
+  assert.doesNotMatch(html, /Full payment required/)
+  assert.match(html, /id="externalReference"[^>]*required/)
+  const summary = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(BookingReservationSummary, {
+        ...props,
+        selectedOffer: { title: 'Test stay' },
+        detailsTo: '/packages',
+      }),
+    ),
+  )
+  assert.match(summary, /Booking total/)
+  assert.match(summary, /₱1,234\.57/)
+  assert.match(summary, /Downpayment due now/)
+  assert.match(summary, /₱456\.79/)
+})
+
+test('balance panel shows exact amount with no editable amount and preserves proof status history', () => {
+  const props = {
+    reservation,
+    credentials: { bookingReference: 'MUNI-TEST', email: 'guest@example.com' },
+    submissions: [],
+    refresh: async () => {},
+  }
+  const html = renderToStaticMarkup(createElement(PaymentProofPanel, props))
+  assert.match(html, /₱777\.78/)
+  assert.match(html, /Online proof must cover this exact amount/)
+  assert.doesNotMatch(html, /inputMode="decimal"/)
+  assert.match(html, /Submit for review/)
+  const pending = renderToStaticMarkup(
+    createElement(PaymentProofPanel, {
+      ...props,
+      submissions: [
+        { id: 'proof', status: 'PENDING', amount: '777.78', submittedAt: '2026-10-01T00:00:00Z' },
+      ],
+    }),
+  )
+  assert.doesNotMatch(pending, /Submit for review/)
+  assert.match(pending, /awaiting staff review/)
+  const request = renderToStaticMarkup(
+    createElement(PaymentRequestSummary, {
+      request: { status: 'APPROVED', paymentOption: 'DOWNPAYMENT', amount: '456.79' },
+    }),
+  )
+  assert.match(request, /Submitted downpayment/)
+  assert.doesNotMatch(request, /approved the full payment/)
+})
+
+const savedBooking = {
+  package: { type: 'OVERNIGHT', name: 'Saved overnight package', basePrice: '1000.00' },
+  stay: { startDate: '2026-12-01', endDate: '2026-12-02', guestCount: 2, numberOfNights: 1 },
+  schedule: {
+    checkInTime: '10:00',
+    checkOutTime: '12:00',
+    timezone: 'Asia/Manila',
+    scheduledCheckInAt: '2026-12-01T02:00:00.000Z',
+    scheduledCheckOutAt: '2026-12-02T04:00:00.000Z',
+  },
+  extras: [
+    {
+      id: 'early',
+      name: 'Saved Early Check-in',
+      pricingMode: 'FLAT',
+      unitPrice: '500.00',
+      quantity: 1,
+      subtotal: '123.45',
+      effect: 'EARLY_CHECK_IN',
+      earlyCheckInTime: '05:30',
+    },
+    {
+      id: 'corkage',
+      name: 'Saved Corkage',
+      pricingMode: 'PER_QUANTITY',
+      unitPrice: '100.00',
+      quantity: 2,
+      subtotal: '234.56',
+      effect: 'NONE',
+    },
+  ],
+  pricing: { packageSubtotal: '1000.00', extrasSubtotal: '543.21', totalAmount: '1543.21' },
+}
+
+test('saved extras preserve snapshot names, quantities, prices and subtotals without catalog lookup or arithmetic', () => {
+  const html = renderToStaticMarkup(
+    createElement(SavedBookingExtras, {
+      booking: savedBooking,
+      catalog: [{ id: 'early', name: 'Renamed catalog extra', price: '9999.00' }],
+    }),
+  )
+  assert.match(html, /Saved Early Check-in/)
+  assert.match(html, /Saved Corkage/)
+  assert.match(html, /2 × ₱100\.00/)
+  assert.match(html, /₱123\.45/)
+  assert.match(html, /₱234\.56/)
+  assert.match(html, /₱543\.21/)
+  assert.doesNotMatch(html, /Renamed catalog extra|₱9,999\.00|₱200\.00/)
+})
+
+test('saved schedule uses Manila timestamps rather than interpreting an extra effect', () => {
+  const html = renderToStaticMarkup(
+    createElement('dl', null, createElement(SavedBookingSchedule, { booking: savedBooking })),
+  )
+  assert.match(html, /Check-in/)
+  assert.match(html, /10:00 AM/)
+  assert.match(html, /Check-out/)
+  assert.match(html, /12:00 PM/)
+  assert.match(html, /Manila time/)
+  assert.doesNotMatch(html, /05:30|2:00 AM/)
+  const dayTour = {
+    ...savedBooking,
+    package: { type: 'DAY_TOUR' },
+    schedule: {
+      checkInTime: '08:00',
+      checkOutTime: '17:00',
+      timezone: 'Asia/Manila',
+      scheduledCheckInAt: '2026-12-01T00:00:00Z',
+      scheduledCheckOutAt: '2026-12-01T09:00:00Z',
+    },
+  }
+  const dayHtml = renderToStaticMarkup(
+    createElement('dl', null, createElement(SavedBookingSchedule, { booking: dayTour })),
+  )
+  assert.match(dayHtml, /Visit arrival/)
+  assert.match(dayHtml, /Visit departure/)
+  assert.match(dayHtml, /8:00 AM/)
+  assert.match(dayHtml, /5:00 PM/)
+  assert.doesNotMatch(dayHtml, /Dec 2/)
+})
+
+test('legacy summaries tolerate missing snapshots and fall back to calendar dates and saved clocks', () => {
+  assert.equal(renderToStaticMarkup(createElement(SavedBookingExtras, { booking: {} })), '')
+  const empty = renderToStaticMarkup(
+    createElement(SavedBookingExtras, {
+      booking: { extras: [], pricing: { extrasSubtotal: '0.00' } },
+    }),
+  )
+  assert.match(empty, /No extras selected/)
+  assert.match(empty, /₱0\.00/)
+  const html = renderToStaticMarkup(
+    createElement(
+      'dl',
+      null,
+      createElement(SavedBookingSchedule, { booking: { ...savedBooking, schedule: null } }),
+    ),
+  )
+  assert.match(html, /Dec 1, 2026/)
+  assert.match(html, /Dec 2, 2026/)
+  assert.doesNotMatch(html, /Manila time/)
+  const clocks = renderToStaticMarkup(
+    createElement(
+      'dl',
+      null,
+      createElement(SavedBookingSchedule, {
+        booking: { ...savedBooking, schedule: { checkInTime: '10:00', checkOutTime: '12:00' } },
+      }),
+    ),
+  )
+  assert.match(clocks, /10:00/)
+  assert.match(clocks, /12:00/)
+  assert.equal(formatBookingDate('2026-12-01'), 'Dec 1, 2026')
+})
+
+test('all request statuses show saved totals separately from downpayment with no invented current balance', () => {
+  for (const status of ['PENDING_REVIEW', 'APPROVED', 'REJECTED', 'REQUIRES_RECONCILIATION']) {
+    const html = renderToStaticMarkup(
+      createElement(PaymentRequestSummary, {
+        request: {
+          status,
+          paymentOption: 'DOWNPAYMENT',
+          downpaymentPercentage: 37,
+          amount: '456.79',
+          requiredInitialAmount: '456.79',
+          booking: savedBooking,
+          bookingReference: status === 'APPROVED' ? 'MUNI-TEST' : null,
+        },
+      }),
+    )
+    assert.match(html, /Booking total/)
+    assert.match(html, /₱1,543\.21/)
+    assert.match(html, /37% downpayment/)
+    assert.match(html, /Submitted downpayment/)
+    assert.match(html, /₱456\.79/)
+    assert.match(html, /Saved Corkage/)
+    assert.match(html, /10:00 AM/)
+    assert.doesNotMatch(html, /₱1,086\.42/)
+    if (status === 'APPROVED') assert.match(html, /check its current balance/)
+    else assert.doesNotMatch(html, /Your downpayment is verified/)
+  }
+  const noAmount = renderToStaticMarkup(
+    createElement(PaymentRequestSummary, {
+      request: { status: 'PENDING_REVIEW', paymentOption: 'DOWNPAYMENT', totalAmount: '1000.00' },
+    }),
+  )
+  assert.match(noAmount, /Booking total/)
+  assert.doesNotMatch(noAmount, /Submitted downpayment/)
+})
+
+test('reservation summary renders actual payment state and initial requirement without needing a deadline', () => {
+  const savedReservation = {
+    ...savedBooking,
+    ...reservation,
+    deposit: {
+      paymentOption: 'DOWNPAYMENT',
+      percentage: 37,
+      requiredAmount: '456.79',
+      satisfied: true,
+      paymentDeadline: null,
+    },
+    paymentSummary: { state: 'PARTIALLY_PAID', balanceDue: '777.78', netPaidAmount: '765.43' },
+  }
+  const html = renderToStaticMarkup(
+    createElement(ReservationSummary, { reservation: savedReservation }),
+  )
+  assert.match(html, /37% downpayment/)
+  assert.match(html, /Required initial payment/)
+  assert.match(html, /₱456\.79/)
+  assert.match(html, /Partially paid/)
+  assert.match(html, /₱777\.78/)
+  assert.match(html, /₱765\.43/)
+  assert.match(html, /Saved Early Check-in/)
+  assert.match(html, /10:00 AM/)
+  assert.doesNotMatch(html, /Payment deadline/)
+  for (const [state, label] of [
+    ['PAID', 'Paid in full'],
+    ['UNPAID', 'Unpaid'],
+    ['REFUNDED', 'Refunded'],
+  ]) {
+    const nextHtml = renderToStaticMarkup(
+      createElement(ReservationSummary, {
+        reservation: { ...savedReservation, paymentSummary: { state, balanceDue: '0.00' } },
+      }),
+    )
+    assert.match(nextHtml, new RegExp(label))
+    assert.doesNotMatch(nextHtml, /Settle the remaining balance online/)
+  }
+})

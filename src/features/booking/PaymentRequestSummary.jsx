@@ -3,14 +3,15 @@ import {
   getPaymentRequestReference,
 } from '../../api/booking-payment-requests'
 import { formatMoney } from '../offers/utils/public-package'
-import { formatManilaDateTime } from './format'
+import { formatManilaDateTime, formatPaymentOption } from './format'
+import { SavedBookingExtras, SavedBookingSchedule } from './SavedBookingDetails'
 
 const statusPresentation = {
   PENDING_REVIEW: {
     label: 'Payment under review',
     tone: 'bg-cyan/10 text-cyan',
     message:
-      'The resort received your details and proof. Inventory is held while staff verifies the full payment. This is not yet a confirmed booking.',
+      'The resort received your details and proof. Inventory is held while staff verifies your initial payment. This is not yet a confirmed booking.',
   },
   REQUIRES_RECONCILIATION: {
     label: 'Resort review required',
@@ -22,7 +23,7 @@ const statusPresentation = {
     label: 'Booking confirmed',
     tone: 'bg-emerald-100 text-emerald-800',
     message:
-      'Staff approved the full payment. Your confirmed reservation and verified payment were created together.',
+      'Staff approved your initial payment. Your confirmed reservation and verified payment were created together.',
   },
   REJECTED: {
     label: 'Request not approved',
@@ -35,16 +36,7 @@ const statusPresentation = {
 const conflictCopy = {
   PRICE_CHANGED: 'The package price changed before submission.',
   INVENTORY_UNAVAILABLE: 'The requested inventory was no longer available.',
-  AMOUNT_MISMATCH: 'The submitted payment amount did not match the current total.',
-}
-
-function formatDate(value) {
-  if (!value) return ''
-  return new Intl.DateTimeFormat('en-PH', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(new Date(`${value}T00:00:00`))
+  AMOUNT_MISMATCH: 'The submitted payment amount did not match the required initial payment.',
 }
 
 export default function PaymentRequestSummary({ request }) {
@@ -55,11 +47,13 @@ export default function PaymentRequestSummary({ request }) {
   }
   const reference = getPaymentRequestReference(request)
   const bookingReference = getApprovedBookingReference(request)
-  const amount = request.amount ?? request.totalAmount ?? request.booking?.pricing?.totalAmount
+  const amount = request.amount
   const submittedAt = request.submittedAt ?? request.createdAt
   const rejectionReason = request.rejectionReason ?? request.review?.rejectionReason
   const proof = request.proof
   const booking = request.booking
+  const total = booking?.pricing?.totalAmount ?? request.totalAmount
+  const paymentOption = formatPaymentOption(request.paymentOption, request.downpaymentPercentage)
 
   return (
     <section className="ui-surface p-5 max-[560px]:p-4" aria-live="polite">
@@ -76,6 +70,12 @@ export default function PaymentRequestSummary({ request }) {
       </div>
 
       <p className="mt-3 text-sm leading-[1.6] text-ink/65">{presentation.message}</p>
+      {request.status === 'APPROVED' && request.paymentOption === 'DOWNPAYMENT' ? (
+        <p className="mt-3 text-sm text-ink/75">
+          Your downpayment is verified. Open the confirmed booking to check its current balance and
+          settle any remaining amount before check-in.
+        </p>
+      ) : null}
 
       {request.status === 'REQUIRES_RECONCILIATION' ? (
         <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -100,29 +100,42 @@ export default function PaymentRequestSummary({ request }) {
             <dd className="mt-1 font-semibold text-ink">{booking.package.name}</dd>
           </div>
         ) : null}
-        {booking?.stay?.startDate ? (
-          <div>
-            <dt className="text-ink/50">
-              {booking.package?.type === 'DAY_TOUR' ? 'Visit date' : 'Check-in'}
-            </dt>
-            <dd className="mt-1 font-semibold text-ink">{formatDate(booking.stay.startDate)}</dd>
-          </div>
-        ) : null}
-        {booking?.package?.type === 'OVERNIGHT' && booking.stay?.endDate ? (
-          <div>
-            <dt className="text-ink/50">Check-out</dt>
-            <dd className="mt-1 font-semibold text-ink">{formatDate(booking.stay.endDate)}</dd>
-          </div>
-        ) : null}
+        {booking ? <SavedBookingSchedule booking={booking} /> : null}
         {booking?.stay?.guestCount ? (
           <div>
             <dt className="text-ink/50">Guests</dt>
             <dd className="mt-1 font-semibold text-ink">{booking.stay.guestCount}</dd>
           </div>
         ) : null}
+        {total ? (
+          <div>
+            <dt className="text-ink/65">Booking total</dt>
+            <dd className="mt-1 font-semibold text-ink">{formatMoney(total)}</dd>
+          </div>
+        ) : null}
+        {paymentOption ? (
+          <div>
+            <dt className="text-ink/65">Initial payment option</dt>
+            <dd className="mt-1 font-semibold text-ink">{paymentOption}</dd>
+          </div>
+        ) : null}
+        {request.requiredInitialAmount ? (
+          <div>
+            <dt className="text-ink/65">Required initial payment</dt>
+            <dd className="mt-1 font-semibold text-ink">
+              {formatMoney(request.requiredInitialAmount)}
+            </dd>
+          </div>
+        ) : null}
         {amount ? (
           <div>
-            <dt className="text-ink/50">Submitted full payment</dt>
+            <dt className="text-ink/50">
+              {request.paymentOption === 'DOWNPAYMENT'
+                ? 'Submitted downpayment'
+                : request.paymentOption === 'FULL'
+                  ? 'Submitted full payment'
+                  : 'Submitted payment'}
+            </dt>
             <dd className="mt-1 font-semibold text-ink">{formatMoney(amount)}</dd>
           </div>
         ) : null}
@@ -145,6 +158,7 @@ export default function PaymentRequestSummary({ request }) {
           </div>
         ) : null}
       </dl>
+      {booking ? <SavedBookingExtras booking={booking} /> : null}
       {proof?.url ? (
         <a
           className="mt-4 inline-block text-sm font-semibold text-cyan"

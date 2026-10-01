@@ -17,14 +17,18 @@ Single-page React application hosted as static assets. The browser calls the res
 
 ```text
 public package API -> catalogue/details
-package + dates + guests -> availability/quote API -> estimated availability/full payment
+package + dates + guests + extras -> availability/quote API -> estimated total/full payment/downpayment
 contact + selection + payment proof -> booking payment request -> request reference/review state
 request reference + email -> request lookup -> approved booking reference when available
 booking reference + email -> reservation, occupants, and compatible legacy proof submissions
-occupant/legacy-proof mutation -> refresh reservation lookup data
+occupant/balance-proof mutation -> refresh reservation lookup data
 ```
 
 Form data stays in React memory until submission. The backend owns active packages, capacity, pricing, inventory holds, payment review, and reservation creation. Quote calls do not hold inventory; the combined booking/payment request rechecks price and availability transactionally. Historical reservations keep their saved deposit and deadline rules.
+
+`src/features/booking/payment.js` selects server-provided full/downpayment amounts and validates proof/reference inputs. Checkout sends the full quoted total separately from the chosen initial amount. Balance uploads use the exact current `paymentSummary.balanceDue`, preserve identical retry keys, refresh after conflicts, and require receipt review when that balance changes. Pending proofs and failed conflict refreshes block another upload until authoritative status is available.
+
+`SavedBookingDetails.jsx` shares snapshot-extra and effective-schedule presentation between request receipts and reservation lookup. Saved names, quantities, unit prices, subtotals, and schedule timestamps come directly from each booking response, never from the current extras catalog or browser arithmetic. Timestamps render in Asia/Manila; older records fall back to saved dates/clocks and tolerate absent extras. Request amounts are historical submissions, not a source for the current reservation balance.
 
 ## Identity and Authorization
 
