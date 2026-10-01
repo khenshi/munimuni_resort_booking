@@ -12,6 +12,13 @@ import { lookupPaymentSubmissions, submitPaymentProof } from '../../api/payment-
 import ReservationSummary from '../../features/booking/ReservationSummary'
 import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
 import { formatManilaDateTime } from '../../features/booking/format'
+import { formatMoney } from '../../features/offers/utils/public-package'
+import {
+  getBalancePaymentState,
+  getPaymentProofError,
+  getPaymentReferenceError,
+} from '../../features/booking/payment'
+import { getSubmissionAttempt } from '../../components/booking/utils/booking-request-utils'
 
 const terminalStatuses = new Set(['REJECTED', 'CANCELLED', 'EXPIRED'])
 const newGuest = () => ({
@@ -31,53 +38,104 @@ function ErrorText({ errors, path }) {
   ) : null
 }
 
-function PaymentProofPanel({ credentials, reservation, submissions, refresh }) {
+export function PaymentProofPanel({ credentials, reservation, submissions, refresh }) {
   const [form, setForm] = useState({
-    amount: reservation.deposit?.requiredAmount ?? reservation.paymentSummary?.balanceDue ?? '',
     method: 'E_WALLET',
     externalReference: '',
     file: null,
+    fileBalance: null,
   })
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const idempotencyKey = useRef(null)
-  const disabled = terminalStatuses.has(reservation.status) || reservation.deposit?.satisfied
+  const submissionAttempt = useRef(null)
+  const submissionInFlight = useRef(false)
+  const [submittedId, setSubmittedId] = useState(null)
+  const [needsRefresh, setNeedsRefresh] = useState(false)
+  const balance = getBalancePaymentState(reservation, submissions)
+  const awaitingRefresh = submittedId && !submissions.some((item) => item.id === submittedId)
+  const disabled = balance.disabled || Boolean(awaitingRefresh) || needsRefresh
+  const staleProof = Boolean(form.file && form.fileBalance !== balance.amount)
+
+  const refreshStatus = async () => {
+    if (submissionInFlight.current) return
+    setBusy(true)
+    try {
+      await refresh()
+      setNeedsRefresh(false)
+    } catch (error) {
+      setErrors({
+        form: publicErrorMessage(error, 'The latest payment status could not be loaded.'),
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const submit = async (event) => {
     event.preventDefault()
+    if (disabled || busy || submissionInFlight.current) return
     setErrors({})
     setMessage('')
-    if (!form.file) return setErrors({ file: 'Choose a payment-proof image.' })
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(form.file.type)) {
-      return setErrors({ file: 'Use a JPEG, PNG, or WebP image.' })
-    }
-    if (form.file.size > 5 * 1024 * 1024) {
-      return setErrors({ file: 'The image must be 5 MB or smaller.' })
-    }
+    const fileError = getPaymentProofError(form.file)
+    const referenceError = getPaymentReferenceError(form.method, form.externalReference)
+    if (fileError || referenceError || staleProof)
+      return setErrors({
+        file:
+          fileError ||
+          (staleProof ? 'The balance changed. Select a receipt for the current balance.' : ''),
+        externalReference: referenceError,
+      })
+    submissionInFlight.current = true
     setBusy(true)
     const formElement = event.currentTarget
-    idempotencyKey.current ||= crypto.randomUUID()
+    const payload = {
+      ...credentials,
+      amount: balance.amount,
+      method: form.method,
+      externalReference: form.externalReference.trim(),
+      file: form.file,
+    }
+    submissionAttempt.current = getSubmissionAttempt(submissionAttempt.current, payload)
     try {
-      await submitPaymentProof({
-        ...credentials,
-        amount: form.amount,
-        method: form.method,
-        externalReference: form.externalReference || null,
-        idempotencyKey: idempotencyKey.current,
-        file: form.file,
+      const submission = await submitPaymentProof({
+        ...payload,
+        idempotencyKey: submissionAttempt.current.key,
       })
+      setSubmittedId(submission.id)
       setMessage('Proof submitted for staff review. It is not approved yet.')
-      setForm((current) => ({ ...current, externalReference: '', file: null }))
-      idempotencyKey.current = null
+      setForm((current) => ({ ...current, externalReference: '', file: null, fileBalance: null }))
+      submissionAttempt.current = null
       formElement.reset()
-      await refresh()
+      try {
+        await refresh()
+      } catch (error) {
+        setErrors({
+          form: publicErrorMessage(
+            error,
+            'Proof was submitted, but the latest status could not be loaded. Refresh before uploading again.',
+          ),
+        })
+      }
     } catch (error) {
       setErrors({
         ...(error?.fieldErrors ?? {}),
         form: publicErrorMessage(error, 'Proof could not be submitted.'),
       })
+      if (error?.status === 409) {
+        setNeedsRefresh(true)
+        try {
+          await refresh()
+          setNeedsRefresh(false)
+        } catch {
+          setErrors((current) => ({
+            ...current,
+            form: 'Payment details changed and the latest balance could not be loaded. Refresh this booking before trying again.',
+          }))
+        }
+      }
     } finally {
+      submissionInFlight.current = false
       setBusy(false)
     }
   }
@@ -86,82 +144,106 @@ function PaymentProofPanel({ credentials, reservation, submissions, refresh }) {
     <section className="ui-surface p-5 max-[560px]:p-4">
       <h2 className="font-display text-2xl text-ink">Payment proof</h2>
       <p className="mt-1 text-sm text-ink/60">
-        Upload a receipt after paying externally. Resort staff verifies it manually.
+        Pay the entire outstanding balance online and upload your receipt for staff review. You can
+        also settle at the front desk before check-in.
       </p>
       {!disabled ? (
         <form className="mt-5 grid gap-4" onSubmit={submit}>
-          <label className="ui-label">
-            Amount paid
-            <input
-              className="ui-field mt-1"
-              inputMode="decimal"
-              value={form.amount}
-              onChange={(event) => {
-                idempotencyKey.current = null
-                setForm({ ...form, amount: event.target.value })
-              }}
-            />
-            <ErrorText errors={errors} path="amount" />
-          </label>
-          <label className="ui-label">
-            Payment method
-            <select
-              className="ui-field mt-1"
-              value={form.method}
-              onChange={(event) => {
-                idempotencyKey.current = null
-                setForm({ ...form, method: event.target.value })
-              }}
-            >
-              <option value="E_WALLET">E-wallet</option>
-              <option value="BANK_TRANSFER">Bank transfer</option>
-            </select>
-            <ErrorText errors={errors} path="method" />
-          </label>
-          <label className="ui-label">
-            Transaction reference <span className="font-normal text-ink/45">(optional)</span>
-            <input
-              className="ui-field mt-1"
-              maxLength="150"
-              value={form.externalReference}
-              onChange={(event) => {
-                idempotencyKey.current = null
-                setForm({ ...form, externalReference: event.target.value })
-              }}
-            />
-            <ErrorText errors={errors} path="externalReference" />
-          </label>
-          <label className="ui-label">
-            Receipt image
-            <input
-              className="ui-field mt-1 file:mr-3"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => {
-                idempotencyKey.current = null
-                setForm({ ...form, file: event.target.files?.[0] ?? null })
-              }}
-            />
-            <ErrorText errors={errors} path="file" />
-          </label>
-          <p className="text-xs leading-[1.5] text-ink/55">
-            Collected only to verify this reservation payment. Maximum 5 MB.
-          </p>
-          {errors.form ? <p className="ui-field-error">{errors.form}</p> : null}
-          {message ? (
-            <p className="rounded-lg bg-cyan/10 p-3 text-sm text-ink" role="status">
-              {message}
+          <fieldset className="min-w-0 grid gap-4 border-0 p-0" disabled={busy}>
+            <div>
+              <p className="ui-label">Remaining balance to pay</p>
+              <p className="mt-1 text-xl font-semibold text-ink" aria-live="polite">
+                {formatMoney(balance.amount)}
+              </p>
+              <p className="mt-1 text-sm text-ink/65">Online proof must cover this exact amount.</p>
+              <ErrorText errors={errors} path="amount" />
+            </div>
+            <label className="ui-label">
+              Payment method
+              <select
+                className="ui-field mt-1"
+                value={form.method}
+                onChange={(event) => {
+                  setForm({ ...form, method: event.target.value })
+                }}
+              >
+                <option value="E_WALLET">E-wallet</option>
+                <option value="BANK_TRANSFER">Bank transfer</option>
+              </select>
+              <ErrorText errors={errors} path="method" />
+            </label>
+            <label className="ui-label">
+              Transaction reference (required)
+              <input
+                className="ui-field mt-1"
+                maxLength="150"
+                required
+                aria-invalid={Boolean(errors.externalReference)}
+                value={form.externalReference}
+                onChange={(event) => {
+                  setForm({ ...form, externalReference: event.target.value })
+                }}
+              />
+              <ErrorText errors={errors} path="externalReference" />
+            </label>
+            <label className="ui-label">
+              Receipt image
+              <input
+                className="ui-field mt-1 file:mr-3"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                required
+                aria-invalid={Boolean(errors.file) || staleProof}
+                onChange={(event) => {
+                  setForm({
+                    ...form,
+                    file: event.target.files?.[0] ?? null,
+                    fileBalance: balance.amount,
+                  })
+                }}
+              />
+              <ErrorText errors={errors} path="file" />
+              {staleProof ? (
+                <p className="ui-field-error" role="alert">
+                  The balance changed. Select a receipt for the current balance.
+                </p>
+              ) : null}
+            </label>
+            <p className="text-xs leading-[1.5] text-ink/55">
+              Collected only to verify this reservation payment. Maximum 5 MB.
             </p>
-          ) : null}
-          <button className="ui-button ui-button-primary" disabled={busy}>
-            {busy ? 'Uploading…' : 'Submit for review'}
-          </button>
+            <button className="ui-button ui-button-primary" disabled={busy || staleProof}>
+              {busy ? 'Uploading…' : 'Submit for review'}
+            </button>
+          </fieldset>
         </form>
       ) : (
         <p className="mt-4 rounded-lg bg-ink/5 p-3 text-sm text-ink/65">
-          Payment uploads are closed for this booking status.
+          {needsRefresh
+            ? 'Refresh this booking before submitting another proof.'
+            : awaitingRefresh
+              ? 'Proof submitted. Refresh to load its review status before uploading again.'
+              : balance.message}
         </p>
       )}
+      {errors.form ? (
+        <p className="ui-field-error mt-3" role="alert">
+          {errors.form}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="mt-3 rounded-lg bg-cyan/10 p-3 text-sm text-ink" role="status">
+          {message}
+        </p>
+      ) : null}
+      <button
+        className="ui-button ui-button-secondary mt-4"
+        type="button"
+        disabled={busy}
+        onClick={refreshStatus}
+      >
+        {busy ? 'Updating…' : 'Refresh payment status'}
+      </button>
       <div className="mt-6 border-t border-ink/10 pt-5">
         <h3 className="font-semibold text-ink">Submission status</h3>
         {submissions.length ? (
@@ -170,13 +252,16 @@ function PaymentProofPanel({ credentials, reservation, submissions, refresh }) {
               <li className="rounded-xl border border-ink/10 p-3 text-sm" key={item.id}>
                 <div className="flex justify-between gap-3">
                   <strong className="text-ink">{item.status}</strong>
-                  <span>{item.amount}</span>
+                  <span>{formatMoney(item.amount)}</span>
                 </div>
                 <p className="mt-1 text-ink/55">
                   Submitted {formatManilaDateTime(item.submittedAt)}
                 </p>
                 {item.status === 'REJECTED' && item.rejectionReason ? (
                   <p className="ui-field-error mt-2">{item.rejectionReason}</p>
+                ) : null}
+                {item.status === 'SUPERSEDED' ? (
+                  <p className="mt-2 text-ink/65">This proof was replaced by a newer submission.</p>
                 ) : null}
                 {item.proof?.url ? (
                   <a
@@ -546,6 +631,7 @@ export default function ManageBookingPage() {
               ) : null}
               <div className="grid grid-cols-2 items-start gap-6 max-[820px]:grid-cols-1">
                 <PaymentProofPanel
+                  key={reservation.bookingReference}
                   credentials={activeCredentials}
                   reservation={reservation}
                   submissions={submissions}

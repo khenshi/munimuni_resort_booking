@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 
 // Vite loads the actual browser modules, including import.meta.env in the shared client.
+const cacheDir = mkdtempSync(join(tmpdir(), 'munimuni-extras-test-'))
 const server = await createServer({
-  server: { middlewareMode: true },
+  cacheDir,
+  server: { middlewareMode: true, ws: false, watch: null },
   appType: 'custom',
   optimizeDeps: { noDiscovery: true, include: [] },
 })
@@ -21,7 +26,10 @@ const { canonicalSelectedExtras, currentQuote, getSubmissionAttempt } = await se
 )
 const { areSelectedExtraQuantitiesValid, getExtraQuantityError, reconcileSelectedExtras } =
   await server.ssrLoadModule('/src/components/booking/utils/booking-extras-utils.js')
-after(() => server.close())
+after(async () => {
+  await server.close()
+  rmSync(cacheDir, { recursive: true, force: true })
+})
 
 test('Extras and Payment receive the authoritative quote through the booking flow', async () => {
   const { default: BookingPageFlow } = await server.ssrLoadModule(

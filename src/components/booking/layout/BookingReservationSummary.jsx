@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatMoney } from '../../../features/offers/utils/public-package'
+import { getInitialPayment } from '../../../features/booking/payment'
 
 function formatDate(value) {
   if (!value) return 'Not selected'
@@ -33,6 +34,7 @@ export default function BookingReservationSummary({
   step = 1,
 }) {
   const [isOpen, setIsOpen] = useState(false)
+  const payment = getInitialPayment(quote, formData.paymentOption)
   const editSelectionTo = buildEditSelectionTo(detailsTo, formData)
 
   const isOvernight =
@@ -252,13 +254,20 @@ export default function BookingReservationSummary({
                 ) : null}
                 <div className="flex items-baseline justify-between gap-4 border-t border-cyan/15 pt-3">
                   <div>
-                    <dt className="font-semibold text-ink">Total amount due</dt>
-                    <span className="text-[11px] text-ink/50">
-                      Full payment required upon booking
-                    </span>
+                    <dt className="font-semibold text-ink">Booking total</dt>
                   </div>
                   <dd className="m-0 font-display text-[24px] font-semibold text-cyan">
-                    {formatMoney(quote.payment?.requiredAmount ?? quote.pricing.totalAmount)}
+                    {formatMoney(quote.pricing.totalAmount)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 text-ink/75">
+                  <dt>
+                    {payment.option === 'DOWNPAYMENT'
+                      ? 'Downpayment due now'
+                      : 'Full payment due now'}
+                  </dt>
+                  <dd className="m-0 font-semibold text-ink">
+                    {payment.amount ? formatMoney(payment.amount) : 'Updating…'}
                   </dd>
                 </div>
               </dl>

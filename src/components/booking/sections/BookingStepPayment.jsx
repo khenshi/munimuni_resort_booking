@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { formatMoney } from '../../../features/offers/utils/public-package'
+import { getInitialPayment } from '../../../features/booking/payment'
 
 export default function BookingStepPayment({
   formData,
@@ -8,7 +9,7 @@ export default function BookingStepPayment({
   quote,
   isCheckingAvailability,
 }) {
-  const requiredAmount = quote?.payment?.requiredAmount ?? quote?.pricing?.totalAmount
+  const payment = getInitialPayment(quote, formData.paymentOption)
   const labelClass = 'text-[13px] font-semibold text-ink/75'
   const inputClass = 'ui-field rounded-[12px]'
 
@@ -17,22 +18,57 @@ export default function BookingStepPayment({
       <header className="col-span-full mb-1">
         <h2 className="font-display text-[26px] text-ink">Payment details</h2>
         <p className="mt-1 text-sm leading-[1.6] text-ink/60">
-          Final step: pay the full quoted amount externally, then attach one receipt for manual
-          review.
+          Choose your initial payment, pay externally, then attach one receipt for staff review.
         </p>
       </header>
 
-      {/* Full payment required notice */}
+      <fieldset className="col-span-full min-w-0 border-0 p-0">
+        <legend className={`${labelClass} mb-2`}>Payment option</legend>
+        <div className="grid gap-2 min-[560px]:grid-cols-2">
+          {payment.options.map((option) => (
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
+                payment.option === option.value ? 'border-cyan/40 bg-cyan/[.06]' : 'border-ink/15'
+              }`}
+              key={option.value}
+            >
+              <input
+                className="mt-1 size-4 shrink-0 accent-ocean"
+                type="radio"
+                name="paymentOption"
+                value={option.value}
+                checked={payment.option === option.value}
+                disabled={isCheckingAvailability || !quote?.availability.available}
+                onChange={() => onChange('paymentOption', option.value)}
+              />
+              <span className="text-sm text-ink">
+                <span className="block font-semibold">{option.label}</span>
+                <span className="mt-1 block">{formatMoney(option.amount)}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {paymentErrors?.paymentOption ? (
+          <p className="ui-field-error mt-2" role="alert">
+            {paymentErrors.paymentOption}
+          </p>
+        ) : null}
+      </fieldset>
+
       <div className="col-span-full rounded-[16px] border border-cyan/25 bg-[linear-gradient(135deg,rgba(0,169,216,.08),rgba(21,63,66,.04))] p-4.5">
         <div className="flex items-baseline justify-between gap-4">
-          <span className="text-xs font-semibold text-ink/75">Total amount to settle</span>
-          <span className="text-[11px] text-ink/50">Full payment required</span>
+          <span className="text-xs font-semibold text-ink/75">Amount to pay now</span>
+          <span className="text-[11px] text-ink/65">
+            {payment.option === 'DOWNPAYMENT' ? 'Downpayment' : 'Full payment'}
+          </span>
         </div>
-        <p className="mt-1 font-display text-[32px] font-semibold text-cyan">
-          {requiredAmount ? formatMoney(requiredAmount) : 'Updating…'}
+        <p className="mt-1 font-display text-[32px] font-semibold text-ocean">
+          {payment.amount ? formatMoney(payment.amount) : 'Updating…'}
         </p>
         <p className="mt-1 text-xs text-ink/60">
-          Payment is verified by resort staff before reservation confirmation.
+          {payment.option === 'DOWNPAYMENT'
+            ? 'Staff verifies your downpayment before confirmation. Settle the remaining balance online or at the front desk before check-in.'
+            : 'Payment is verified by resort staff before reservation confirmation.'}
         </p>
         {paymentErrors?.amount ? (
           <p className="ui-field-error mt-2" role="alert">
@@ -84,7 +120,7 @@ export default function BookingStepPayment({
       {/* Transaction reference */}
       <div className="col-span-full flex flex-col gap-1.5">
         <label className={labelClass} htmlFor="externalReference">
-          Transaction reference <span className="font-normal text-ink/45">(optional)</span>
+          Transaction reference <span className="font-normal text-ink/65">(required)</span>
         </label>
         <input
           id="externalReference"
@@ -93,6 +129,8 @@ export default function BookingStepPayment({
           value={formData.externalReference}
           onChange={(event) => onChange('externalReference', event.target.value)}
           placeholder="e.g. GCash Ref No. / Bank Ref"
+          required
+          aria-invalid={Boolean(paymentErrors?.externalReference)}
         />
         {paymentErrors?.externalReference ? (
           <p className="ui-field-error">{paymentErrors.externalReference}</p>

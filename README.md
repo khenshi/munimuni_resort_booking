@@ -30,7 +30,7 @@ The application implements a complete manual-payment guest workflow:
 1. **Package Exploration**: Browse active day tour and overnight packages fetched dynamically from the backend.
 2. **Live Availability**: Query server availability by check-in/out dates and guest count.
 3. **Guest and Payment Details**: Collect primary guest details, an external payment method, and one private proof image without requiring customer login.
-4. **Payment-first checkout**: Submit booking details, the exact quoted full payment, and proof together for staff review.
+4. **Payment-first checkout**: Choose full payment or the server-configured downpayment, then submit booking details and proof together for staff review. Confirmed bookings can submit the exact remaining balance online.
 5. **Manage Booking Portal**:
    - Lookup existing bookings using `Booking Reference` + `Primary Guest Email`.
    - Register or update the complete occupant list (`ADULT` or `MINOR`).

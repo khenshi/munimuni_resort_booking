@@ -22,6 +22,12 @@ import {
   getSubmissionAttempt,
 } from '../utils/booking-request-utils'
 import { reconcileSelectedExtras } from '../utils/booking-extras-utils'
+import {
+  buildBookingPaymentPayload,
+  getInitialPayment,
+  getPaymentProofError,
+  getPaymentReferenceError,
+} from '../../../features/booking/payment'
 
 export default function useBookingPageLogic() {
   const location = useLocation()
@@ -100,13 +106,11 @@ export default function useBookingPageLogic() {
     isOvernight && (!formData.checkOutDate || formData.checkOutDate <= formData.checkInDate)
       ? 'Check-out must be after check-in.'
       : ''
-  const paymentProofError = formData.paymentProof
-    ? !['image/jpeg', 'image/png', 'image/webp'].includes(formData.paymentProof.type)
-      ? 'Use a JPEG, PNG, or WebP image.'
-      : formData.paymentProof.size > 5 * 1024 * 1024
-        ? 'The image must be 5 MB or smaller.'
-        : ''
-    : ''
+  const paymentProofError = formData.paymentProof ? getPaymentProofError(formData.paymentProof) : ''
+  const paymentReferenceError = getPaymentReferenceError(
+    formData.paymentMethod,
+    formData.externalReference,
+  )
 
   const currentSelections = useMemo(
     () =>
@@ -269,6 +273,7 @@ export default function useBookingPageLogic() {
       'email',
       'address',
       'selectedExtras',
+      'paymentOption',
     ].includes(key)
     setFieldErrors((current) => {
       if (!current[key]) return current
@@ -333,6 +338,7 @@ export default function useBookingPageLogic() {
       return Boolean(
         quote?.availability.available &&
         quote?.pricing?.totalAmount &&
+        getInitialPayment(quote, formData.paymentOption).amount &&
         !isCheckingAvailability &&
         extrasCatalogType === packageType &&
         !isLoadingExtras &&
@@ -341,7 +347,8 @@ export default function useBookingPageLogic() {
         formData.termsAccepted &&
         formData.paymentMethod &&
         file &&
-        !paymentProofError,
+        !paymentProofError &&
+        !paymentReferenceError,
       )
     }
     return false
@@ -352,6 +359,7 @@ export default function useBookingPageLogic() {
     formData,
     hasGuestInfoErrors,
     paymentProofError,
+    paymentReferenceError,
     extrasCatalogType,
     packageType,
     isLoadingExtras,
@@ -366,20 +374,7 @@ export default function useBookingPageLogic() {
     setSubmitError('')
     setFieldErrors({})
     setIsSubmitting(true)
-    const requiredAmount = quote.payment?.requiredAmount ?? quote.pricing.totalAmount
-    const payload = {
-      ...quoteInput,
-      firstName: formData.firstName.trim(),
-      lastName: formData.lastName.trim(),
-      email: formData.email.trim(),
-      phone: formData.phone.trim(),
-      specialRequests: formData.specialRequest.trim() || null,
-      quotedTotalAmount: quote.pricing.totalAmount,
-      amount: requiredAmount,
-      method: formData.paymentMethod,
-      externalReference: formData.externalReference.trim() || null,
-      file: formData.paymentProof,
-    }
+    const payload = buildBookingPaymentPayload(quoteInput, formData, quote)
     submissionKey.current = getSubmissionAttempt(submissionKey.current, payload)
     try {
       const paymentRequest = await submitBookingPaymentRequest({
@@ -403,6 +398,7 @@ export default function useBookingPageLogic() {
         guests: apiFields.guestCount,
         specialRequest: apiFields.specialRequests,
         amount: apiFields.amount ?? apiFields.quotedTotalAmount,
+        paymentOption: apiFields.paymentOption,
         method: apiFields.method,
         externalReference: apiFields.externalReference,
         file: apiFields.file,
@@ -429,6 +425,7 @@ export default function useBookingPageLogic() {
       } else if (
         apiFields.amount ||
         apiFields.quotedTotalAmount ||
+        apiFields.paymentOption ||
         apiFields.method ||
         apiFields.externalReference ||
         apiFields.file
@@ -469,8 +466,10 @@ export default function useBookingPageLogic() {
     guestInfoErrors,
     paymentErrors: {
       amount: fieldErrors.amount,
+      paymentOption: fieldErrors.paymentOption,
       method: fieldErrors.method,
-      externalReference: fieldErrors.externalReference,
+      externalReference:
+        fieldErrors.externalReference || (formData.externalReference ? paymentReferenceError : ''),
       file: fieldErrors.file || paymentProofError,
     },
     guestCapacityHint: getGuestCapacityHint(selectedOffer, formData.checkInDate, maxAllowedGuests),

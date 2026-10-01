@@ -23,6 +23,7 @@ export function createInitialBookingFormData({
     email: '',
     address: '',
     paymentMethod: 'E_WALLET',
+    paymentOption: 'FULL',
     externalReference: '',
     paymentProof: null,
     termsAccepted: false,
