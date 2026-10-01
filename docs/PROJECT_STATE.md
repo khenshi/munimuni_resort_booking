@@ -20,23 +20,21 @@ The customer booking SPA implements combined checkout with full payment or a bac
 
 ## Current Milestone
 
-Payment integration Part 1 is committed and pushed in the backend as `eb82853`: multipart Swagger documents extras/payment options and accepts all 16 text fields. Part 2 (`bb2c6c1`) implements frontend payment-option selection, required online references, exact remaining-balance uploads, status refresh, conflict recovery, and stable retry keys. Part 3 implements saved extra snapshots/subtotals, effective Manila schedules, separate total/initial-payment amounts, and reservation payment-state details. Both frontend parts are approved for commit; they have not been pushed. The next milestone is deployment/contract verification. Existing quote extras remain backend-authoritative.
+Payment integration Part 1 is committed and pushed in the backend as `eb82853`: multipart Swagger documents extras/payment options and accepts all 16 text fields. Frontend Parts 2 (`bb2c6c1`) and 3 (`4695523`) are committed: authoritative payment-option selection, exact balance proofs, conflict/retry recovery, saved extras, effective Manila schedules, and payment-state details. Release housekeeping includes the updated guide and local-environment untracking. Live payment-flow testing is explicitly deferred by the user. Existing quote extras remain backend-authoritative.
 
 ## Known Issues / Blockers
 
-- Backend multipart contract defects are fixed locally and pushed. Deployment of `eb82853` and live checkout/balance-settlement verification remain to be confirmed; frontend tests do not prove deployed database/payment behavior.
+- The deployed Swagger read-only check confirms multipart `selectedExtras` and `FULL`/`DOWNPAYMENT` options are documented. This does not verify runtime multipart limits, database behavior, or live checkout/balance settlement. A subsequent package API request timed out after 45 seconds; no synthetic bookings or proofs were created in this verification attempt.
 - `npm run check` passes. All 19 focused extras/payment tests pass via `node --test tests/booking-payments.test.mjs tests/booking-extras.test.mjs`, including saved snapshots, effective schedules, request statuses, and legacy fallbacks. Test suites use separate temporary Vite caches to avoid conflicts with each other or a running dev server.
 - Five additional React interaction smoke checks passed for downpayment checkout, stable timeout retries, changed-balance receipt review, failed-refresh blocking, and duplicate-submission protection. Desktop/mobile synthetic payment fixtures were visually checked. No project dependencies were added; deployed approval/settlement flows remain unverified.
-- `.env` is tracked in Git and appears in repository history. It must be removed from the index before the next push; `.gitignore` now prevents future additions.
+- Part 3's synthetic reservation summary was visually checked at 660 px and 390 px with effective Manila schedules, saved extras, and separate payment amounts. Request-summary browser verification remains incomplete because its temporary preview stalled loading; all request statuses are covered by the focused render tests.
+- `.env` is no longer tracked; the local file is preserved and ignored. Its four file-history revisions were reviewed: only public API-base-URL configuration was present, with no embedded credentials or query values in those URLs. History was not rewritten.
 - No automated end-to-end booking suite yet; verification uses `npm run check`, the focused discovery test, and manual/API smoke tests.
-- Contract audit found deployed multipart Swagger missing `selectedExtras` and `paymentOption`, although quote and response schemas support both. Recheck deployed Swagger after the backend rollout.
 - Synthetic approval, rejection, and reconciliation records remain in development audit/payment history. The approved reservation was cancelled, and the other requests were rejected; all test inventory holds were released. Cancellation did not create an automatic refund for the synthetic verified payment.
 - Legacy simulated payment components remain in `src/components/payment/`, but `/payment` redirects to `/manage-booking` and they are not part of the active flow.
 
 ## Next
 
-1. Confirm backend deployment with a read-only Swagger check.
-2. Obtain approval for a named development environment before live full/downpayment checkout, approval, balance proof review/replacement, and settlement tests that create payment/audit records.
-3. Stop tracking `.env` and review its history before pushing.
-4. Add full browser/API coverage for approval transitions, occupant replacement, and payment history.
-5. Remove legacy payment/static offer code only after confirming no remaining imports or product need.
+1. Resume live full/downpayment checkout, approval, balance-proof replacement, and settlement verification only when the user requests it and staff-side cleanup is available.
+2. Optional follow-up: add durable full browser/API coverage for approval transitions, occupant replacement, and payment history.
+3. Optional follow-up: remove legacy payment/static offer code only after confirming no remaining imports or product need.
