@@ -189,7 +189,6 @@
   }
 }
 
-
 /* The dedicated acknowledgment appears only in browser print / Save as PDF. */
 .payment-request-receipt {
   display: none;
@@ -436,5 +435,334 @@
   }
   .booking-receipt > section > ul > li p {
     margin: 3px 0;
+  }
+}
+
+/* Keep the booking column anchored while the left photo/details reflow. */
+.package-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 24px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: 16px;
+  background: white;
+  transition:
+    border-color 250ms ease-out,
+    box-shadow 250ms ease-out;
+}
+.package-card-left {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  min-width: 0;
+  transition: grid-template-columns 250ms ease-out;
+}
+.package-card-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-sand-soft);
+  transition: box-shadow 250ms ease-out;
+}
+.package-card-photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.package-card-photo:focus-visible {
+  outline: 3px solid var(--color-ocean);
+  outline-offset: 3px;
+}
+.package-card-details {
+  min-width: 0;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+.package-card-actions {
+  min-width: 0;
+  padding: 8px 12px 8px 0;
+}
+.package-card-price {
+  margin-bottom: 16px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.package-card-buttons {
+  display: grid;
+  gap: 8px;
+}
+.package-card .ui-button {
+  min-height: 44px;
+  transition-duration: 200ms;
+}
+@media (min-width: 1101px) and (hover: hover) and (pointer: fine) {
+  .package-card-left:has(.package-card-photo:hover),
+  .package-card-left:has(.package-card-photo:focus-visible),
+  .package-card-left:has(.package-card-photo button:focus-visible) {
+    grid-template-columns: 360px minmax(0, 1fr);
+  }
+}
+@media (min-width: 900px) and (max-width: 1100px) {
+  .package-card {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    gap: 16px;
+  }
+  .package-card-left {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1100px) and (hover: hover) and (pointer: fine) {
+  .package-card-left:has(.package-card-photo:hover),
+  .package-card-left:has(.package-card-photo:focus-visible),
+  .package-card-left:has(.package-card-photo button:focus-visible) {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+@media (hover: hover) {
+  .package-card:has(.package-card-photo:hover) {
+    border-color: var(--color-cyan);
+    box-shadow: 0 8px 24px rgb(22 32 51 / 8%);
+  }
+}
+@media (max-width: 899px) {
+  .package-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .package-card-left {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .package-card-photo {
+    border-radius: 0;
+    aspect-ratio: 16 / 10;
+  }
+  .package-card-details {
+    padding: 20px 20px 16px;
+  }
+  .package-card-actions {
+    padding: 0 20px 20px;
+  }
+  .package-card-price {
+    text-align: left;
+    margin-bottom: 14px;
+  }
+  .package-card-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.package-gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgb(22 32 51 / 10%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 82%);
+  backdrop-filter: blur(6px);
+  color: var(--color-ink);
+  box-shadow: 0 2px 8px rgb(22 32 51 / 12%);
+  cursor: pointer;
+  transition:
+    opacity 180ms ease-out,
+    background-color 180ms ease-out,
+    transform 180ms ease-out;
+}
+.package-gallery-arrow:hover {
+  background: rgb(255 255 255 / 96%);
+}
+.package-gallery-arrow:focus-visible {
+  outline: 2px solid var(--color-ocean);
+  outline-offset: 2px;
+  background: white;
+}
+.package-gallery-arrow.is-previous {
+  left: 10px;
+}
+.package-gallery-arrow.is-next {
+  right: 10px;
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .package-gallery-arrow {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .package-card-photo:hover .package-gallery-arrow,
+  .package-card-photo:focus-within .package-gallery-arrow {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .package-gallery-arrow:hover {
+    transform: translateY(-50%) scale(1.04);
+  }
+}
+@media (max-width: 899px), (pointer: coarse) {
+  .package-gallery-arrow {
+    width: 44px;
+    height: 44px;
+  }
+}
+.package-gallery-counter {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  border: 1px solid rgb(22 32 51 / 8%);
+  background: rgb(255 255 255 / 78%);
+  backdrop-filter: blur(4px);
+  color: var(--color-ink);
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.package-gallery-unavailable {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgb(22 32 51 / 90%);
+  color: white;
+  text-align: center;
+  font-size: 11px;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes package-gallery-arrive {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .package-gallery-photo {
+    animation: package-gallery-arrive 200ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .package-card,
+  .package-card-left,
+  .package-card-photo,
+  .package-gallery-arrow,
+  .package-card .ui-button {
+    transition: none;
+  }
+}
+/* Restart on category changes; cap stagger so larger lists stay responsive. */
+@keyframes package-category-fade {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes package-category-arrive {
+    from {
+      opacity: 0.45;
+      translate: 0 8px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  .package-results > .package-card,
+  .package-results-empty {
+    animation: package-category-arrive 200ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .package-results > .package-card:nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .package-results > .package-card:nth-child(n + 3) {
+    animation-delay: 60ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .package-results > .package-card,
+  .package-results-empty {
+    animation: package-category-fade 120ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .package-card,
+  .package-card-photo,
+  .package-card-photo > img,
+  .package-card .ui-button {
+    transition: none;
+  }
+}
+.package-search-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 899px) and (min-width: 640px) {
+  .package-search-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .package-search-guests {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 639px) {
+  .package-search-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .package-card .animate-pulse {
+    animation: none;
+  }
+}
+.package-search :is(button, input, select) {
+  transition-duration: 200ms;
+}
+.package-search input::placeholder {
+  color: var(--color-ink-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .package-search :is(button, input, select, span) {
+    transition: none;
+  }
+}
+
+/* One shared highlight preserves continuity between category selections. */
+.package-category-track {
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+}
+.package-category-highlight {
+  display: block;
+  width: calc((100% - 8px) / 3);
+  height: 100%;
+  border-radius: 10px;
+  background: var(--color-ocean);
+  box-shadow: 0 5px 14px rgb(20 112 175 / 20%);
+  transform: translateX(calc(var(--category-index) * (100% + 4px)));
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .package-category-highlight {
+    transition: none;
   }
 }
