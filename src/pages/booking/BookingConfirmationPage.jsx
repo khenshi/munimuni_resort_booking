@@ -9,6 +9,7 @@ import {
 import { publicErrorMessage } from '../../api/client'
 import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
 import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
+import PaymentRequestReceipt from '../../features/booking/PaymentRequestReceipt'
 
 export default function BookingConfirmationPage() {
   const location = useLocation()
@@ -35,7 +36,7 @@ export default function BookingConfirmationPage() {
   }
 
   return (
-    <div className="inner-page-shell">
+    <div className="inner-page-shell payment-request-document-page">
       <InnerPageHeader contentClassName="justify-between">
         <button
           className="ui-button ui-button-secondary min-h-9"
@@ -94,6 +95,7 @@ export default function BookingConfirmationPage() {
         </div>
       </main>
       <LandingFooter />
+      <PaymentRequestReceipt request={paymentRequest} />
     </div>
   )
 }

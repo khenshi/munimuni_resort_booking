@@ -446,3 +446,56 @@ test('booking lookup form requires only a reference', async () => {
   assert.doesNotMatch(markup, /type="email"/)
   assert.match(markup, /required=""/)
 })
+
+test('print acknowledgment includes the complete public request details without leaking proof URLs', async () => {
+  const { paymentRequestFixture } = await import('./fixtures/payment-request.mjs')
+  const { default: Receipt } = await server.ssrLoadModule(
+    '/src/features/booking/PaymentRequestReceipt.jsx',
+  )
+  const html = renderToStaticMarkup(createElement(Receipt, { request: paymentRequestFixture }))
+  for (const text of [
+    'Sample Guest',
+    'guest@example.com',
+    '+639171234567',
+    'quiet room',
+    'Overnight Getaway',
+    'Breakfast for two',
+    'Garden Room',
+    'Picnic basket',
+    'Package subtotal',
+    'Entrance subtotal',
+    'Guests charged entrance',
+    'Extras subtotal',
+    'Quoted total at submission',
+    'Required initial payment',
+    'Submitted payment amount',
+    '50% downpayment',
+    'Proof record',
+    'Current proof link expires',
+    'PAYREQ-A1B2C3D4E5F60708',
+    'not a confirmed booking',
+    'not an official tax receipt',
+  ])
+    assert.ok(html.includes(text), text)
+  assert.doesNotMatch(html, /token=PRIVATE|href="https:\/\/example.com/)
+  for (const status of ['APPROVED', 'REJECTED', 'REQUIRES_RECONCILIATION']) {
+    const result = renderToStaticMarkup(
+      createElement(Receipt, {
+        request: {
+          ...paymentRequestFixture,
+          status,
+          bookingReference: status === 'APPROVED' ? 'MUNI-ABCD1234EF567890' : null,
+          reviewedAt: '2026-10-03T03:00:00.000Z',
+          rejectionReason: status === 'REJECTED' ? 'Unreadable proof' : null,
+          conflict: status === 'REQUIRES_RECONCILIATION' ? 'AMOUNT_MISMATCH' : null,
+        },
+      }),
+    )
+    if (status === 'APPROVED') assert.match(result, /MUNI-ABCD1234EF567890/)
+    if (status === 'REJECTED') assert.match(result, /Unreadable proof/)
+    if (status === 'REQUIRES_RECONCILIATION') assert.match(result, /Submitted amount differs/)
+  }
+  assert.doesNotThrow(() =>
+    renderToStaticMarkup(createElement(Receipt, { request: { status: 'PENDING_REVIEW' } })),
+  )
+})

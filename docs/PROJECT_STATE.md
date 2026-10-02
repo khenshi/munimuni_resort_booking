@@ -8,6 +8,8 @@ The customer booking SPA implements combined checkout with full payment or a bac
 
 ## Completed
 
+- Payment-request acknowledgment print layout: A4-friendly resort branding, references/review, contact, saved package and stay, inclusions/accommodation requirements, extras, full price breakdown, initial payment and proof-link expiry. Browser print/Save as PDF hides site navigation/footer/buttons and preserves truthful review wording. The public API does not expose the staff-only transaction reference.
+
 - Responsive landing, package catalogue/details, live availability, and debounced reservation quotes.
 - Guest reservation creation without login and booking-reference confirmation.
 - Reference-only booking lookup, occupant replacement, payment-proof upload/review tracking.
