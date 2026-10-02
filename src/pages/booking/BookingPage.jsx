@@ -1,3 +1,4 @@
+import { LandingFooter } from '../../components/landing'
 import { BookingPageFlow, BookingPageHeader, useBookingPageLogic } from '../../components/booking'
 export default function BookingPage() {
   const booking = useBookingPageLogic()
@@ -6,6 +7,7 @@ export default function BookingPage() {
     <div className="inner-page-shell">
       <BookingPageHeader detailsTo={booking.detailsTo} />
       <BookingPageFlow {...booking} />
+      <LandingFooter />
     </div>
   )
 }

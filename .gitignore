@@ -63,8 +63,12 @@ me.md
 # =========================
 
 # Impeccable generated files
+# Impeccable
 .agent/skills/impeccable/
 .gemini/skills/impeccable/
+.claude/skills/impeccable/
+
+# Impeccable-generated agents
 .claude/agents/impeccable-*.md
 
 # Local Claude settings

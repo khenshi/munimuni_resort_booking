@@ -1,3 +1,4 @@
+import { LandingFooter } from '../../components/landing'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
@@ -636,6 +637,7 @@ export default function ManageBookingPage() {
           ) : null}
         </div>
       </main>
+      <LandingFooter />
     </div>
   )
 }

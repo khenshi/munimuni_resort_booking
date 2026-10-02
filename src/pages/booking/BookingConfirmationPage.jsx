@@ -1,3 +1,4 @@
+import { LandingFooter } from '../../components/landing'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -92,6 +93,7 @@ export default function BookingConfirmationPage() {
           </div>
         </div>
       </main>
+      <LandingFooter />
     </div>
   )
 }
