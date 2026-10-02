@@ -8,6 +8,8 @@ The customer booking SPA implements combined checkout with full payment or a bac
 
 ## Completed
 
+- Guest self-service lookup results include Print or save: payment requests reuse their acknowledgment; reservations print a booking record with live lookup summary, contact, registered occupants, and proof history. Printing is disabled while loading or after a refresh error.
+
 - Payment-request acknowledgment print layout: A4-friendly resort branding, references/review, contact, saved package and stay, inclusions/accommodation requirements, extras, full price breakdown, initial payment and proof-link expiry. Browser print/Save as PDF hides site navigation/footer/buttons and preserves truthful review wording. The public API does not expose the staff-only transaction reference.
 
 - Responsive landing, package catalogue/details, live availability, and debounced reservation quotes.

@@ -413,3 +413,28 @@
     letter-spacing: 0.5px;
   }
 }
+
+@media print {
+  .receipt-booking-summary .ui-surface {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .receipt-booking-summary dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 24px;
+  }
+  .receipt-booking-summary h2 {
+    font-size: 16pt;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .booking-receipt > section > ul > li {
+    margin-bottom: 8px;
+  }
+  .booking-receipt > section > ul > li p {
+    margin: 3px 0;
+  }
+}

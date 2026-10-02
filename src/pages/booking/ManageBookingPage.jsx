@@ -11,6 +11,8 @@ import { lookupReservation } from '../../api/reservations'
 import { lookupOccupants, replaceOccupants } from '../../api/occupants'
 import { lookupPaymentSubmissions, submitPaymentProof } from '../../api/payment-submissions'
 import ReservationSummary from '../../features/booking/ReservationSummary'
+import PaymentRequestReceipt from '../../features/booking/PaymentRequestReceipt'
+import BookingReceipt from '../../features/booking/BookingReceipt'
 import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
 import { formatManilaDateTime } from '../../features/booking/format'
 import { formatMoney } from '../../features/offers/utils/public-package'
@@ -525,7 +527,9 @@ export default function ManageBookingPage() {
   }, [reservation, refresh])
 
   return (
-    <div className="inner-page-shell">
+    <div
+      className={`inner-page-shell${paymentRequest || (reservation && registration) ? ' payment-request-document-page' : ''}`}
+    >
       <InnerPageHeader contentClassName="justify-between">
         <Link to="/packages" className="ui-button ui-button-secondary min-h-9">
           Packages
@@ -635,9 +639,29 @@ export default function ManageBookingPage() {
               </div>
             </div>
           ) : null}
+          {paymentRequest || (reservation && registration) ? (
+            <div className="mt-5 flex justify-start">
+              <button
+                type="button"
+                className="ui-button ui-button-secondary"
+                disabled={loading || Boolean(error)}
+                onClick={() => window.print()}
+              >
+                Print or save
+              </button>
+            </div>
+          ) : null}
         </div>
       </main>
       <LandingFooter />
+      {paymentRequest ? <PaymentRequestReceipt request={paymentRequest} /> : null}
+      {reservation && registration ? (
+        <BookingReceipt
+          reservation={reservation}
+          registration={registration}
+          submissions={submissions}
+        />
+      ) : null}
     </div>
   )
 }

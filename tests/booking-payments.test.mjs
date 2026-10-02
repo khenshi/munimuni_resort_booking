@@ -499,3 +499,67 @@ test('print acknowledgment includes the complete public request details without 
     renderToStaticMarkup(createElement(Receipt, { request: { status: 'PENDING_REVIEW' } })),
   )
 })
+
+test('booking print record includes current finances, guest registration, and proof review history', async () => {
+  const { paymentRequestFixture } = await import('./fixtures/payment-request.mjs')
+  const { default: BookingReceipt } = await server.ssrLoadModule(
+    '/src/features/booking/BookingReceipt.jsx',
+  )
+  const booking = {
+    ...paymentRequestFixture.booking,
+    bookingReference: 'MUNI-A1B2C3D4E5F60708',
+    status: 'CONFIRMED',
+    createdAt: paymentRequestFixture.submittedAt,
+    deposit: { requiredAmount: '1600.00', paymentOption: 'DOWNPAYMENT', percentage: 50 },
+    paymentSummary: {
+      state: 'PARTIALLY_PAID',
+      netPaidAmount: '1600.00',
+      paidAmount: '1600.00',
+      refundedAmount: '0.00',
+      balanceDue: '1600.00',
+    },
+  }
+  const registration = {
+    expectedCount: 2,
+    registeredCount: 1,
+    complete: false,
+    occupants: [
+      {
+        id: 'guest',
+        firstName: 'Sample',
+        lastName: 'Occupant',
+        category: 'ADULT',
+        email: 'occupant@example.com',
+      },
+    ],
+  }
+  const submissions = [
+    {
+      id: 'proof',
+      amount: '1600.00',
+      status: 'REJECTED',
+      method: 'E_WALLET',
+      submittedAt: paymentRequestFixture.submittedAt,
+      rejectionReason: 'Unreadable proof',
+      externalReference: 'SAMPLE-TRANSACTION',
+      proof: paymentRequestFixture.proof,
+    },
+  ]
+  const html = renderToStaticMarkup(
+    createElement(BookingReceipt, { reservation: booking, registration, submissions }),
+  )
+  for (const text of [
+    'MUNI-A1B2C3D4E5F60708',
+    'Partially paid',
+    'Balance due',
+    'Sample Occupant',
+    'occupant@example.com',
+    '1 of 2 registered',
+    'Incomplete',
+    'SAMPLE-TRANSACTION',
+    'Unreadable proof',
+    'not an official tax receipt',
+  ])
+    assert.ok(html.includes(text), text)
+  assert.doesNotMatch(html, /token=PRIVATE/)
+})
