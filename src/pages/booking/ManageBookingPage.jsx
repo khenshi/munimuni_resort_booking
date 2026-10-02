@@ -448,7 +448,7 @@ function OccupantsPanel({ credentials, reservation, registration, refresh }) {
 
 export default function ManageBookingPage() {
   const location = useLocation()
-  const initial = location.state?.credentials ?? { bookingReference: '', email: '' }
+  const initial = location.state?.credentials ?? { bookingReference: '' }
   const [credentials, setCredentials] = useState(initial)
   const [activeCredentials, setActiveCredentials] = useState(null)
   const [reservation, setReservation] = useState(null)
@@ -470,7 +470,7 @@ export default function ManageBookingPage() {
       setReservation(nextReservation)
       setRegistration(nextRegistration)
       setSubmissions(proofResult.submissions)
-      setActiveCredentials(nextCredentials)
+      setActiveCredentials({ ...nextCredentials, email: nextReservation.contact.email })
     },
     [activeCredentials],
   )
@@ -482,13 +482,11 @@ export default function ManageBookingPage() {
     setLoading(true)
     const normalized = {
       bookingReference: credentials.bookingReference.trim().toUpperCase(),
-      email: credentials.email.trim().toLowerCase(),
     }
     try {
       try {
         const nextPaymentRequest = await lookupBookingPaymentRequest({
           reference: normalized.bookingReference,
-          email: normalized.email,
         })
         setPaymentRequest(nextPaymentRequest)
         setReservation(null)
@@ -511,7 +509,7 @@ export default function ManageBookingPage() {
   }
 
   useEffect(() => {
-    if (initial.bookingReference && initial.email) lookup()
+    if (initial.bookingReference) lookup()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -539,16 +537,17 @@ export default function ManageBookingPage() {
             Find your booking or payment request
           </h1>
           <p className="mb-6 text-ink/60">
-            Use the reference and the same email entered during checkout.
+            Use your booking or payment-request reference to view its status.
           </p>
           <form
-            className="ui-surface grid grid-cols-[1fr_1fr_auto] items-end gap-4 p-5 max-[760px]:grid-cols-1"
+            className="ui-surface grid grid-cols-[1fr_auto] items-end gap-4 p-5 max-[760px]:grid-cols-1"
             onSubmit={lookup}
           >
             <label className="ui-label">
               Booking or payment-request reference
               <input
                 className="ui-field mt-1 uppercase"
+                required
                 autoComplete="off"
                 value={credentials.bookingReference}
                 onChange={(event) =>
@@ -556,17 +555,6 @@ export default function ManageBookingPage() {
                 }
               />
               <ErrorText errors={fieldErrors} path="bookingReference" />
-            </label>
-            <label className="ui-label">
-              Email
-              <input
-                className="ui-field mt-1"
-                type="email"
-                autoComplete="email"
-                value={credentials.email}
-                onChange={(event) => setCredentials({ ...credentials, email: event.target.value })}
-              />
-              <ErrorText errors={fieldErrors} path="email" />
             </label>
             <button className="ui-button ui-button-primary" disabled={loading}>
               {loading ? 'Looking up…' : 'View status'}
@@ -588,7 +576,6 @@ export default function ManageBookingPage() {
                   onClick={async () => {
                     const approvedCredentials = {
                       bookingReference: getApprovedBookingReference(paymentRequest),
-                      email: credentials.email.trim().toLowerCase(),
                     }
                     setCredentials(approvedCredentials)
                     setLoading(true)

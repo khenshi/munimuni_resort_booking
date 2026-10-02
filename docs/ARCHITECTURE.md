@@ -19,8 +19,8 @@ Single-page React application hosted as static assets. The browser calls the res
 public package API -> catalogue/details
 package + dates + guests + extras -> availability/quote API -> estimated total/full payment/downpayment
 contact + selection + payment proof -> booking payment request -> request reference/review state
-request reference + email -> request lookup -> approved booking reference when available
-booking reference + email -> reservation, occupants, and compatible legacy proof submissions
+request reference -> request lookup -> approved booking reference when available
+booking reference -> reservation, occupants, and compatible legacy proof submissions
 occupant/balance-proof mutation -> refresh reservation lookup data
 ```
 
@@ -32,7 +32,7 @@ Form data stays in React memory until submission. The backend owns active packag
 
 ## Identity and Authorization
 
-There are no customer accounts or JWTs. Public restoration and mutations require booking reference plus contact email. Staff authentication/routes are outside this repository and must never be called by this application.
+There are no customer accounts or JWTs. Public restoration requires only the reference. Mutations continue to submit the booking contact email returned by reservation lookup. Staff authentication/routes are outside this repository and must never be called by this application.
 
 ## Constraints
 

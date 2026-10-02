@@ -43,7 +43,7 @@ const FAQ_GROUPS = [
       {
         question: 'Where can I check my payment status?',
         answer:
-          'Use your payment-request reference and email on the guest self-service page. It will show whether the request is under review, needs reconciliation, was approved, or was rejected.',
+          'Use your payment-request reference on the guest self-service page. It will show whether the request is under review, needs reconciliation, was approved, or was rejected.',
       },
     ],
   },

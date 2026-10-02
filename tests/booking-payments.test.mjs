@@ -434,3 +434,15 @@ test('reservation summary renders actual payment state and initial requirement w
     assert.doesNotMatch(nextHtml, /Settle the remaining balance online/)
   }
 })
+
+test('booking lookup form requires only a reference', async () => {
+  const { default: ManageBookingPage } = await server.ssrLoadModule(
+    '/src/pages/booking/ManageBookingPage.jsx',
+  )
+  const markup = renderToStaticMarkup(
+    createElement(MemoryRouter, null, createElement(ManageBookingPage)),
+  )
+  assert.match(markup, /Booking or payment-request reference/)
+  assert.doesNotMatch(markup, /type="email"/)
+  assert.match(markup, /required=""/)
+})

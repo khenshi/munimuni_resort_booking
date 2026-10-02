@@ -10,6 +10,6 @@ export function quoteReservation(payload) {
 export function lookupReservation(credentials) {
   return apiRequest('/public/reservations/lookup', {
     method: 'POST',
-    body: JSON.stringify(credentials),
+    body: JSON.stringify({ bookingReference: credentials.bookingReference }),
   })
 }

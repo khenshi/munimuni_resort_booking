@@ -18,7 +18,7 @@ export function submitBookingPaymentRequest({ file, selectedExtras = [], ...fiel
 export function lookupBookingPaymentRequest(credentials) {
   return apiRequest('/public/booking-payment-requests/lookup', {
     method: 'POST',
-    body: JSON.stringify(credentials),
+    body: JSON.stringify({ reference: credentials.reference }),
   })
 }
 

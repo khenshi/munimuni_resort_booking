@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-10-01
+Last updated: 2026-10-03
 
 ## Status
 
@@ -10,7 +10,7 @@ The customer booking SPA implements combined checkout with full payment or a bac
 
 - Responsive landing, package catalogue/details, live availability, and debounced reservation quotes.
 - Guest reservation creation without login and booking-reference confirmation.
-- Reference + email booking lookup, occupant replacement, payment-proof upload/review tracking.
+- Reference-only booking lookup, occupant replacement, payment-proof upload/review tracking.
 - Backend-authoritative pricing, deposits, deadlines, expiration/status handling, and field error mapping.
 - Accessible inner-page redesign and cross-device repository documentation/configuration.
 - Payment-first checkout, combined multipart submission, request receipt/status presentation, and request-reference lookup.
@@ -25,7 +25,7 @@ Payment integration Part 1 is committed and pushed in the backend as `eb82853`: 
 ## Known Issues / Blockers
 
 - The deployed Swagger read-only check confirms multipart `selectedExtras` and `FULL`/`DOWNPAYMENT` options are documented. This does not verify runtime multipart limits, database behavior, or live checkout/balance settlement. A subsequent package API request timed out after 45 seconds; no synthetic bookings or proofs were created in this verification attempt.
-- `npm run check` passes. All 19 focused extras/payment tests pass via `node --test tests/booking-payments.test.mjs tests/booking-extras.test.mjs`, including saved snapshots, effective schedules, request statuses, and legacy fallbacks. Test suites use separate temporary Vite caches to avoid conflicts with each other or a running dev server.
+- Reference-only lookup: application lint, typecheck, production build, and 20 focused tests pass. The repository-wide check currently fails on formatting and lint issues in local Impeccable skill files and existing formatting elsewhere. Previous verification: all 19 focused extras/payment tests pass via `node --test tests/booking-payments.test.mjs tests/booking-extras.test.mjs`, including saved snapshots, effective schedules, request statuses, and legacy fallbacks. Test suites use separate temporary Vite caches to avoid conflicts with each other or a running dev server.
 - Five additional React interaction smoke checks passed for downpayment checkout, stable timeout retries, changed-balance receipt review, failed-refresh blocking, and duplicate-submission protection. Desktop/mobile synthetic payment fixtures were visually checked. No project dependencies were added; deployed approval/settlement flows remain unverified.
 - Part 3's synthetic reservation summary was visually checked at 660 px and 390 px with effective Manila schedules, saved extras, and separate payment amounts. Request-summary browser verification remains incomplete because its temporary preview stalled loading; all request statuses are covered by the focused render tests.
 - `.env` is no longer tracked; the local file is preserved and ignored. Its four file-history revisions were reviewed: only public API-base-URL configuration was present, with no embedded credentials or query values in those URLs. History was not rewritten.

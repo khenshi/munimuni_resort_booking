@@ -57,3 +57,22 @@ Thumbs.db
 *.sw?
 
 me.md
+
+# =========================
+# Impeccable (Local Only)
+# =========================
+
+# Impeccable configuration and generated files
+.impeccable/
+
+# Installed Impeccable skills
+.agents/skills/impeccable/
+.claude/skills/impeccable/
+.cursor/skills/impeccable/
+.github/skills/impeccable/
+
+# Impeccable hooks
+.github/hooks/impeccable.json
+.codex/hooks.json
+.cursor/hooks.json
+.grok/hooks/impeccable.json
