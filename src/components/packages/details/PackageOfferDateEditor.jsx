@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { checkPackageAvailability } from '../../../api/packages'
 import { publicErrorMessage } from '../../../api/client'
 import { addDaysToISODate, getTodayISODate } from '../../../features/offers/utils/availability'
+import OvernightAvailabilityCalendar from './OvernightAvailabilityCalendar'
 
 export default function PackageOfferDateEditor({
   offerType,
@@ -167,19 +168,32 @@ export default function PackageOfferDateEditor({
             <label htmlFor="offer-details-checkin" className="ui-label">
               Check-in / visit date
             </label>
-            <input
-              id="offer-details-checkin"
-              type="date"
-              min={minCheckInDate}
-              className="ui-field text-[13px]"
-              value={checkInDate}
-              onChange={(event) => {
-                const value = event.target.value
-                setCheckInDate(value)
-                setAvailability(null)
-                if (packageType === 'OVERNIGHT') setCheckOutDate(addDaysToISODate(value, 1))
-              }}
-            />
+            {packageType === 'OVERNIGHT' ? (
+              <OvernightAvailabilityCalendar
+                packageSlug={packageSlug}
+                checkInDate={checkInDate}
+                checkOutDate={checkOutDate}
+                guestCount={guestCount}
+                onChange={(value) => {
+                  setCheckInDate(value)
+                  setAvailability(null)
+                  setCheckOutDate(addDaysToISODate(value, 1))
+                }}
+              />
+            ) : (
+              <input
+                id="offer-details-checkin"
+                type="date"
+                min={minCheckInDate}
+                className="ui-field text-[13px]"
+                value={checkInDate}
+                onChange={(event) => {
+                  const value = event.target.value
+                  setCheckInDate(value)
+                  setAvailability(null)
+                }}
+              />
+            )}
           </div>
 
           <div className="flex min-w-0 flex-col gap-1.5">

@@ -1,4 +1,5 @@
 import { addDaysToISODate } from '../../packages/packages-list-page'
+import OvernightAvailabilityCalendar from '../../packages/details/OvernightAvailabilityCalendar'
 
 export default function BookingStepStayDetails({
   formData,
@@ -44,21 +45,31 @@ export default function BookingStepStayDetails({
         <label className={labelClass} htmlFor="checkInDate">
           Check-in / Visit Date
         </label>
-        <input
-          id="checkInDate"
-          type="date"
-          className={inputClass}
-          min={minCheckInDate}
-          value={formData.checkInDate}
-          onChange={(e) => onChange('checkInDate', e.target.value)}
-          aria-invalid={Boolean(checkInValidationMessage || guestInfoErrors?.checkInDate)}
-          aria-describedby={
-            checkInValidationMessage || guestInfoErrors?.checkInDate
-              ? 'checkInDate-error'
-              : undefined
-          }
-          required
-        />
+        {selectedOffer?.type === 'OVERNIGHT' ? (
+          <OvernightAvailabilityCalendar
+            packageSlug={selectedOffer.slug}
+            checkInDate={formData.checkInDate}
+            checkOutDate={formData.checkOutDate}
+            guestCount={formData.guests}
+            onChange={(value) => onChange('checkInDate', value)}
+          />
+        ) : (
+          <input
+            id="checkInDate"
+            type="date"
+            className={inputClass}
+            min={minCheckInDate}
+            value={formData.checkInDate}
+            onChange={(e) => onChange('checkInDate', e.target.value)}
+            aria-invalid={Boolean(checkInValidationMessage || guestInfoErrors?.checkInDate)}
+            aria-describedby={
+              checkInValidationMessage || guestInfoErrors?.checkInDate
+                ? 'checkInDate-error'
+                : undefined
+            }
+            required
+          />
+        )}
         {checkInValidationMessage || guestInfoErrors?.checkInDate ? (
           <p className={errorClass} id="checkInDate-error" role="alert">
             {checkInValidationMessage || guestInfoErrors?.checkInDate}
