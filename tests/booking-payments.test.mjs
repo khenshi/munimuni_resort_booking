@@ -434,3 +434,132 @@ test('reservation summary renders actual payment state and initial requirement w
     assert.doesNotMatch(nextHtml, /Settle the remaining balance online/)
   }
 })
+
+test('booking lookup form requires only a reference', async () => {
+  const { default: ManageBookingPage } = await server.ssrLoadModule(
+    '/src/pages/booking/ManageBookingPage.jsx',
+  )
+  const markup = renderToStaticMarkup(
+    createElement(MemoryRouter, null, createElement(ManageBookingPage)),
+  )
+  assert.match(markup, /Booking or payment-request reference/)
+  assert.doesNotMatch(markup, /type="email"/)
+  assert.match(markup, /required=""/)
+})
+
+test('print acknowledgment includes the complete public request details without leaking proof URLs', async () => {
+  const { paymentRequestFixture } = await import('./fixtures/payment-request.mjs')
+  const { default: Receipt } = await server.ssrLoadModule(
+    '/src/features/booking/PaymentRequestReceipt.jsx',
+  )
+  const html = renderToStaticMarkup(createElement(Receipt, { request: paymentRequestFixture }))
+  for (const text of [
+    'Sample Guest',
+    'guest@example.com',
+    '+639171234567',
+    'quiet room',
+    'Overnight Getaway',
+    'Breakfast for two',
+    'Garden Room',
+    'Picnic basket',
+    'Package subtotal',
+    'Entrance subtotal',
+    'Guests charged entrance',
+    'Extras subtotal',
+    'Quoted total at submission',
+    'Required initial payment',
+    'Submitted payment amount',
+    '50% downpayment',
+    'Proof record',
+    'Current proof link expires',
+    'PAYREQ-A1B2C3D4E5F60708',
+    'not a confirmed booking',
+    'not an official tax receipt',
+  ])
+    assert.ok(html.includes(text), text)
+  assert.doesNotMatch(html, /token=PRIVATE|href="https:\/\/example.com/)
+  for (const status of ['APPROVED', 'REJECTED', 'REQUIRES_RECONCILIATION']) {
+    const result = renderToStaticMarkup(
+      createElement(Receipt, {
+        request: {
+          ...paymentRequestFixture,
+          status,
+          bookingReference: status === 'APPROVED' ? 'MUNI-ABCD1234EF567890' : null,
+          reviewedAt: '2026-10-03T03:00:00.000Z',
+          rejectionReason: status === 'REJECTED' ? 'Unreadable proof' : null,
+          conflict: status === 'REQUIRES_RECONCILIATION' ? 'AMOUNT_MISMATCH' : null,
+        },
+      }),
+    )
+    if (status === 'APPROVED') assert.match(result, /MUNI-ABCD1234EF567890/)
+    if (status === 'REJECTED') assert.match(result, /Unreadable proof/)
+    if (status === 'REQUIRES_RECONCILIATION') assert.match(result, /Submitted amount differs/)
+  }
+  assert.doesNotThrow(() =>
+    renderToStaticMarkup(createElement(Receipt, { request: { status: 'PENDING_REVIEW' } })),
+  )
+})
+
+test('booking print record includes current finances, guest registration, and proof review history', async () => {
+  const { paymentRequestFixture } = await import('./fixtures/payment-request.mjs')
+  const { default: BookingReceipt } = await server.ssrLoadModule(
+    '/src/features/booking/BookingReceipt.jsx',
+  )
+  const booking = {
+    ...paymentRequestFixture.booking,
+    bookingReference: 'MUNI-A1B2C3D4E5F60708',
+    status: 'CONFIRMED',
+    createdAt: paymentRequestFixture.submittedAt,
+    deposit: { requiredAmount: '1600.00', paymentOption: 'DOWNPAYMENT', percentage: 50 },
+    paymentSummary: {
+      state: 'PARTIALLY_PAID',
+      netPaidAmount: '1600.00',
+      paidAmount: '1600.00',
+      refundedAmount: '0.00',
+      balanceDue: '1600.00',
+    },
+  }
+  const registration = {
+    expectedCount: 2,
+    registeredCount: 1,
+    complete: false,
+    occupants: [
+      {
+        id: 'guest',
+        firstName: 'Sample',
+        lastName: 'Occupant',
+        category: 'ADULT',
+        email: 'occupant@example.com',
+      },
+    ],
+  }
+  const submissions = [
+    {
+      id: 'proof',
+      amount: '1600.00',
+      status: 'REJECTED',
+      method: 'E_WALLET',
+      submittedAt: paymentRequestFixture.submittedAt,
+      rejectionReason: 'Unreadable proof',
+      externalReference: 'SAMPLE-TRANSACTION',
+      proof: paymentRequestFixture.proof,
+    },
+  ]
+  const html = renderToStaticMarkup(
+    createElement(BookingReceipt, { reservation: booking, registration, submissions }),
+  )
+  for (const text of [
+    'MUNI-A1B2C3D4E5F60708',
+    'Partially paid',
+    'Balance due',
+    'Sample Occupant',
+    'occupant@example.com',
+    '1 of 2 registered',
+    'Incomplete',
+    'SAMPLE-TRANSACTION',
+    'Unreadable proof',
+    'not an official tax receipt',
+  ])
+    assert.ok(html.includes(text), text)
+  assert.doesNotMatch(html, /token=PRIVATE/)
+})

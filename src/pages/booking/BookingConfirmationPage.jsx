@@ -1,3 +1,4 @@
+import { LandingFooter } from '../../components/landing'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -8,16 +9,16 @@ import {
 import { publicErrorMessage } from '../../api/client'
 import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
 import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
+import PaymentRequestReceipt from '../../features/booking/PaymentRequestReceipt'
 
 export default function BookingConfirmationPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const initialRequest = location.state?.paymentRequest
-  const lookupEmail = location.state?.lookupEmail
   const [paymentRequest, setPaymentRequest] = useState(initialRequest)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  if (!paymentRequest || !lookupEmail) return <Navigate to="/manage-booking" replace />
+  if (!paymentRequest) return <Navigate to="/manage-booking" replace />
 
   const reference = getPaymentRequestReference(paymentRequest)
   const bookingReference = getApprovedBookingReference(paymentRequest)
@@ -26,7 +27,7 @@ export default function BookingConfirmationPage() {
     setBusy(true)
     setError('')
     try {
-      setPaymentRequest(await lookupBookingPaymentRequest({ reference, email: lookupEmail }))
+      setPaymentRequest(await lookupBookingPaymentRequest({ reference }))
     } catch (requestError) {
       setError(publicErrorMessage(requestError, 'The latest request status could not be loaded.'))
     } finally {
@@ -35,7 +36,7 @@ export default function BookingConfirmationPage() {
   }
 
   return (
-    <div className="inner-page-shell">
+    <div className="inner-page-shell payment-request-document-page">
       <InnerPageHeader contentClassName="justify-between">
         <button
           className="ui-button ui-button-secondary min-h-9"
@@ -51,8 +52,8 @@ export default function BookingConfirmationPage() {
             Save your payment-request reference
           </h1>
           <p className="mb-6 max-w-[680px] leading-[1.7] text-ink/65">
-            Take a screenshot now. You need this reference and your email to check staff review
-            status. The request is not a confirmed booking until it is approved.
+            Take a screenshot now. You need this reference to check staff review status. The request
+            is not a confirmed booking until it is approved.
           </p>
           <PaymentRequestSummary request={paymentRequest} />
           {error ? (
@@ -67,7 +68,7 @@ export default function BookingConfirmationPage() {
                 className="ui-button ui-button-primary"
                 onClick={() =>
                   navigate('/manage-booking', {
-                    state: { credentials: { bookingReference, email: lookupEmail } },
+                    state: { credentials: { bookingReference } },
                   })
                 }
               >
@@ -93,6 +94,8 @@ export default function BookingConfirmationPage() {
           </div>
         </div>
       </main>
+      <LandingFooter />
+      <PaymentRequestReceipt request={paymentRequest} />
     </div>
   )
 }

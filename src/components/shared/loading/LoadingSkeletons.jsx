@@ -20,19 +20,23 @@ export function OffersLoadingSkeleton() {
           <SkeletonBlock className="h-11" />
         </div>
       </div>
-      <div className="overflow-hidden rounded-[20px] border border-ink/10 bg-white shadow-[0_12px_32px_rgba(22,32,51,.06)]">
+      <div className="grid gap-4">
         {[1, 2, 3].map((item) => (
-          <div
-            className="flex items-center gap-4 border-b border-ink/10 p-4 last:border-b-0 md:p-5"
-            key={item}
-          >
-            <SkeletonBlock className="size-20 shrink-0 rounded-[10px]" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <SkeletonBlock className="h-5 w-3/5" />
-              <SkeletonBlock className="h-3.5 w-full max-w-[520px]" />
-              <SkeletonBlock className="h-3.5 w-2/5" />
+          <div className="package-card" key={item}>
+            <div className="package-card-left">
+              <SkeletonBlock className="package-card-photo" />
+              <div className="package-card-details space-y-3">
+                <SkeletonBlock className="h-5 w-28" />
+                <SkeletonBlock className="h-7 w-3/4" />
+                <SkeletonBlock className="h-4 w-full" />
+                <SkeletonBlock className="h-4 w-2/3" />
+              </div>
             </div>
-            <SkeletonBlock className="hidden h-9 w-28 shrink-0 min-[900px]:block" />
+            <div className="package-card-actions space-y-3">
+              <SkeletonBlock className="h-7 w-3/4" />
+              <SkeletonBlock className="h-11 w-full" />
+              <SkeletonBlock className="h-11 w-full" />
+            </div>
           </div>
         ))}
       </div>
