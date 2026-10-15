@@ -30,7 +30,7 @@ export default function OffersFiltersBar({
 
   const fieldGroupClass = 'flex min-w-0 flex-col gap-1.5'
   const fieldClass =
-    'box-border min-h-[46px] w-full rounded-[10px] border border-ink/20 bg-white px-3.5 py-2.5 font-body text-sm text-ink transition-[border-color,box-shadow,background-color] placeholder:text-ink/40 focus-visible:border-cyan focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/15 disabled:cursor-not-allowed disabled:bg-ink/5 read-only:bg-ink/[.03] read-only:text-ink/75'
+    'box-border min-h-[46px] w-full rounded-[10px] border border-ink/20 bg-white px-3.5 py-2.5 font-body text-sm text-ink transition-[border-color,box-shadow,background-color] duration-200 motion-reduce:transition-none placeholder:text-ink/40 focus-visible:border-cyan focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/15 disabled:cursor-not-allowed disabled:bg-ink/5 read-only:bg-ink/[.03] read-only:text-ink/75'
 
   const noticeMessage = (() => {
     if (requiresStayDates && isPastOrTodaySelected) {
@@ -83,7 +83,7 @@ export default function OffersFiltersBar({
 
   return (
     <section
-      className="mb-6 overflow-hidden rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_12px_32px_rgba(22,32,51,.05)] md:p-6"
+      className="package-search mb-5 overflow-hidden rounded-2xl border border-ink/10 bg-white p-4 md:p-5"
       aria-labelledby="availability-filters-heading"
     >
       <div>
@@ -101,7 +101,7 @@ export default function OffersFiltersBar({
       </div>
 
       {requiresStayDates ? (
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 min-[900px]:grid-cols-3">
+        <div className="package-search-fields mt-4 grid gap-3">
           <div className={fieldGroupClass}>
             <label htmlFor="offers-checkin" className="ui-label text-xs font-semibold text-ink/80">
               Check-in / visit date
@@ -125,13 +125,13 @@ export default function OffersFiltersBar({
               type="date"
               className={fieldClass}
               value={checkOutDate}
-              min={addDaysToISODate(checkInDate, 1)}
+              min={checkInDate ? addDaysToISODate(checkInDate, 1) : undefined}
               disabled={(activeTab !== 'overnight' && activeTab !== 'all') || !checkInDate}
               onChange={(event) => onCheckOutDateChange?.(event.target.value)}
             />
           </div>
 
-          <div className={`${fieldGroupClass} sm:col-span-2 md:col-span-1`}>
+          <div className={`${fieldGroupClass} package-search-guests`}>
             <label htmlFor="offers-guests" className="ui-label text-xs font-semibold text-ink/80">
               Guests
             </label>
@@ -151,7 +151,7 @@ export default function OffersFiltersBar({
       {/* Controls / Filter Chips & Sort Row */}
       <div
         className={`flex flex-wrap items-center justify-between gap-3 ${
-          requiresStayDates ? 'mt-5 border-t border-ink/5 pt-4' : 'mt-4'
+          requiresStayDates ? 'mt-4 border-t border-ink/10 pt-3' : 'mt-4'
         }`}
       >
         {hasActiveFilters ? (
@@ -159,13 +159,13 @@ export default function OffersFiltersBar({
             <span className="text-xs font-semibold text-ink/55">Selected</span>
             {activeFilterChips.map((chip) => (
               <span
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#a8dec9] bg-[#e8f6f3] px-3 py-1 font-body text-xs font-medium text-[#115e4f]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-ocean/20 bg-ocean/[.06] px-3 py-1 font-body text-xs font-medium text-ocean"
                 key={chip.key}
               >
                 <span>{chip.label}</span>
                 <button
                   type="button"
-                  className="inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full text-[#115e4f]/60 transition hover:bg-black/10 hover:text-[#115e4f]"
+                  className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-ocean/60 transition hover:bg-black/10 hover:text-ocean"
                   aria-label={`Remove filter: ${chip.label}`}
                   onClick={() => onRemoveFilter?.(chip.key)}
                 >
@@ -188,7 +188,7 @@ export default function OffersFiltersBar({
 
             <button
               type="button"
-              className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-body text-xs font-semibold shadow-xs transition-all hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70 ${
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-body text-xs font-semibold shadow-xs transition-all hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70 ${
                 showReminders
                   ? 'border-cyan bg-cyan text-white shadow-[0_4px_12px_rgba(0,169,216,.25)]'
                   : 'border-cyan/35 bg-cyan/[.09] text-[#0e6f94] hover:border-cyan hover:bg-cyan/[.16] hover:text-[#0b536e]'
@@ -233,7 +233,7 @@ export default function OffersFiltersBar({
           </label>
           <select
             id="offers-sort"
-            className="min-h-9 cursor-pointer rounded-[10px] border border-ink/20 bg-white px-3 py-1.5 font-body text-xs font-medium text-ink transition focus-visible:border-cyan/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/15"
+            className="min-h-11 cursor-pointer rounded-[10px] border border-ink/20 bg-white px-3 py-1.5 font-body text-xs font-medium text-ink transition focus-visible:border-cyan/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/15"
             value={sortBy}
             onChange={(event) => onSortChange(event.target.value)}
           >
@@ -262,7 +262,7 @@ export default function OffersFiltersBar({
 
             <button
               type="button"
-              className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-body text-xs font-semibold shadow-xs transition-all hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70 ${
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-body text-xs font-semibold shadow-xs transition-all hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70 ${
                 showReminders
                   ? 'border-cyan bg-cyan text-white shadow-[0_4px_12px_rgba(0,169,216,.25)]'
                   : 'border-cyan/35 bg-cyan/[.09] text-[#0e6f94] hover:border-cyan hover:bg-cyan/[.16] hover:text-[#0b536e]'

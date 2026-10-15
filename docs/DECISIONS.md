@@ -10,7 +10,7 @@ Availability, quote pricing, permitted full/downpayment options, required initia
 
 ## Passwordless Booking Access
 
-Customers restore bookings with reference + email instead of accounts. Lookup uses POST so email is absent from URLs. Consequence: the reference must be shown prominently, and the pair must not be persisted or logged indefinitely.
+Customers restore bookings and payment requests with only their reference. Lookup uses POST and remains throttled. Anyone holding the reference can view the public booking details, occupants, and payment-proof history; keep references private and out of persistent storage, logs, and analytics. Mutation endpoints retain contact-email validation.
 
 ## Manual Payment Verification
 

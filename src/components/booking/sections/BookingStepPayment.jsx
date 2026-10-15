@@ -8,19 +8,65 @@ export default function BookingStepPayment({
   onChange,
   quote,
   isCheckingAvailability,
+  selectedOffer,
 }) {
   const payment = getInitialPayment(quote, formData.paymentOption)
   const labelClass = 'text-[13px] font-semibold text-ink/75'
   const inputClass = 'ui-field rounded-[12px]'
+  const paymentInstructions =
+    typeof quote?.payment?.instructions === 'string' ? quote.payment.instructions : ''
+  const paymentDestination =
+    typeof quote?.payment?.destination === 'string' ? quote.payment.destination : ''
 
   return (
     <div className="grid grid-cols-2 items-start gap-x-5 gap-y-4.5 max-[720px]:grid-cols-1">
       <header className="col-span-full mb-1">
-        <h2 className="font-display text-[26px] text-ink">Payment details</h2>
+        <p className="ui-eyebrow">Final step</p>
+        <h2 className="mt-1 font-display text-[26px] text-ink">Review and pay: Payment details</h2>
         <p className="mt-1 text-sm leading-[1.6] text-ink/60">
-          Choose your initial payment, pay externally, then attach one receipt for staff review.
+          Check the details below, pay the exact amount externally, then attach one receipt for
+          staff review. Your reservation is not confirmed until the resort approves the payment.
         </p>
       </header>
+
+      <section
+        className="col-span-full rounded-[16px] border border-ink/10 bg-sand-soft/45 p-4"
+        aria-labelledby="booking-review-heading"
+      >
+        <h3 id="booking-review-heading" className="text-sm font-semibold text-ink">
+          Review your booking
+        </h3>
+        <dl className="mt-3 grid gap-2 text-sm">
+          <div className="flex justify-between gap-4">
+            <dt className="text-ink/55">Package</dt>
+            <dd className="m-0 text-right font-medium text-ink">{selectedOffer?.title}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-ink/55">Dates</dt>
+            <dd className="m-0 text-right font-medium text-ink">
+              {formData.checkInDate}
+              {formData.checkOutDate ? ` to ${formData.checkOutDate}` : ''}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-ink/55">Guests</dt>
+            <dd className="m-0 text-right font-medium text-ink">{formData.guests}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-ink/55">Primary contact</dt>
+            <dd className="m-0 max-w-[65%] text-right font-medium break-words text-ink">
+              {[formData.firstName, formData.lastName].filter(Boolean).join(' ')}
+              {formData.email ? ` · ${formData.email}` : ''}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4 border-t border-ink/10 pt-2">
+            <dt className="font-semibold text-ink">Booking total</dt>
+            <dd className="m-0 font-semibold text-ink">
+              {formatMoney(quote?.pricing?.totalAmount)}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       <fieldset className="col-span-full min-w-0 border-0 p-0">
         <legend className={`${labelClass} mb-2`}>Payment option</legend>
@@ -76,6 +122,25 @@ export default function BookingStepPayment({
           </p>
         ) : null}
       </div>
+
+      <section className="col-span-full rounded-[16px] border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        <h3 className="font-semibold">Before you pay</h3>
+        {paymentDestination || paymentInstructions ? (
+          <div className="mt-2 grid gap-1 leading-[1.6]">
+            {paymentDestination ? <p>{paymentDestination}</p> : null}
+            {paymentInstructions ? <p>{paymentInstructions}</p> : null}
+          </div>
+        ) : (
+          <p className="mt-2 leading-[1.6]">
+            Use only the resort’s official payment details provided by the resort. Confirm the
+            recipient and amount before sending money. Never send card numbers or passwords.
+          </p>
+        )}
+        <p className="mt-2 leading-[1.6]">
+          Keep your transaction reference and receipt. Staff will review the proof before this
+          booking becomes confirmed.
+        </p>
+      </section>
 
       {/* Payment method selector */}
       <div className="col-span-full flex flex-col gap-2">
@@ -186,7 +251,8 @@ export default function BookingStepPayment({
             onChange={(event) => onChange('termsAccepted', event.target.checked)}
           />
           <span className="text-[13px] leading-[1.6] text-ink/70">
-            I have reviewed my reservation and agree to the{' '}
+            I confirm that my dates, guest count, contact details, and payment amount are correct,
+            and I agree to the{' '}
             <Link
               className="font-semibold text-cyan underline decoration-cyan/35 underline-offset-2"
               to="/policies"

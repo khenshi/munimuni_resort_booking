@@ -3,7 +3,7 @@ import { apiRequest } from './client'
 export function lookupOccupants(credentials) {
   return apiRequest('/public/reservations/occupants/lookup', {
     method: 'POST',
-    body: JSON.stringify(credentials),
+    body: JSON.stringify({ bookingReference: credentials.bookingReference }),
   })
 }
 
