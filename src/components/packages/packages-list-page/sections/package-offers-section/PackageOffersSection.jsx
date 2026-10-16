@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PackagesCatalogueIntro from '../PackagesCatalogueIntro'
 import { checkPackageAvailability } from '../../../../../api/packages'
 import { useOffers } from '../../../../../features/offers/hooks/useOffers'
 import {
@@ -23,7 +24,7 @@ import {
   sortItems,
 } from '../../../../../features/offers/utils/offer-list'
 
-export default function PackagesOffersSection({ activeTab }) {
+export default function PackagesOffersSection({ activeTab, onTabChange }) {
   const { dayTours, overnight, isLoading, error, retry } = useOffers()
   const [availabilityResult, setAvailabilityResult] = useState({ key: '', data: {} })
 
@@ -265,17 +266,21 @@ export default function PackagesOffersSection({ activeTab }) {
         />
       ) : null}
 
+      <PackagesCatalogueIntro activeTab={activeTab} onTabChange={onTabChange} />
+
       {!isLoading && !error ? (
-        <OffersCardsByTab
-          activeTab={activeTab}
-          sortedAllOffers={sortedAllOffers}
-          sortedOvernightOffers={sortedOvernightOffers}
-          sortedDayTourOffers={sortedDayTourOffers}
-          buildDetailsTo={buildDetailsToForFilters}
-          buildBookingTo={buildBookingToForFilters}
-          bookingPrefillState={bookingPrefillState}
-          onBookNowClick={handleBookNowClick}
-        />
+        <div className="package-catalogue-results">
+          <OffersCardsByTab
+            activeTab={activeTab}
+            sortedAllOffers={sortedAllOffers}
+            sortedOvernightOffers={sortedOvernightOffers}
+            sortedDayTourOffers={sortedDayTourOffers}
+            buildDetailsTo={buildDetailsToForFilters}
+            buildBookingTo={buildBookingToForFilters}
+            bookingPrefillState={bookingPrefillState}
+            onBookNowClick={handleBookNowClick}
+          />
+        </div>
       ) : null}
 
       <BookingGuardPopup
