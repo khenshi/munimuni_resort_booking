@@ -221,7 +221,7 @@ export default function LandingFooter() {
               <li>
                 <a
                   href="mailto:munimunibeachresort@gmail.com"
-                  className="inline-flex items-center gap-2.5 text-white/85 no-underline transition-colors hover:text-sand-soft hover:underline"
+                  className="inline-flex max-w-full items-center gap-2.5 text-white/85 no-underline transition-colors hover:text-sand-soft hover:underline"
                 >
                   <svg
                     className="size-4 shrink-0 text-white"
