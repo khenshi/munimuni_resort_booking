@@ -5,8 +5,6 @@ import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
 const FAQ_GROUPS = [
   {
     label: 'Bookings',
-    title: 'Booking questions',
-    copy: 'Common questions about reserving a stay, editing dates, and checking availability.',
     items: [
       {
         question: 'How do I confirm a booking?',
@@ -27,8 +25,6 @@ const FAQ_GROUPS = [
   },
   {
     label: 'Payments',
-    title: 'Payment questions',
-    copy: 'Guidance on accepted payment methods, confirmations, and payment timing.',
     items: [
       {
         question: 'What payment methods are accepted?',
@@ -49,8 +45,6 @@ const FAQ_GROUPS = [
   },
   {
     label: 'Cancellations',
-    title: 'Cancellation questions',
-    copy: 'What happens if plans change before your stay.',
     items: [
       {
         question: 'How do I cancel a booking?',
@@ -71,8 +65,6 @@ const FAQ_GROUPS = [
   },
   {
     label: 'Refunds',
-    title: 'Refund questions',
-    copy: 'Refund timing, eligibility, and how refunds are processed.',
     items: [
       {
         question: 'When is a refund available?',
@@ -94,32 +86,40 @@ const FAQ_GROUPS = [
 ]
 
 function AccordionCard({ group }) {
-  const [openIndex, setOpenIndex] = useState(0)
+  const [openIndex, setOpenIndex] = useState(-1)
 
   return (
     <section
-      className="rounded-[18px] border border-slate-200 bg-white px-[1.15rem] py-[1.1rem]"
-      aria-label={group.title}
+      id={group.label.toLowerCase()}
+      className="min-w-0 self-start overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white shadow-[0_12px_36px_rgba(22,32,51,.06)]"
+      aria-labelledby={`${group.label.toLowerCase()}-title`}
     >
-      <h3 className="mb-[.65rem] text-[1.05rem] text-slate-900">{group.title}</h3>
-      <p className="mt-[.45rem] leading-[1.6] text-slate-600">{group.copy}</p>
-      <div className="grid">
+      <h2
+        id={`${group.label.toLowerCase()}-title`}
+        className="m-0 px-6 pt-6 pb-4 font-display text-[23px] font-medium tracking-[-.025em] text-ink sm:px-7 sm:pt-7 sm:text-[25px]"
+      >
+        {group.label}
+      </h2>
+      <div className="px-6 pb-2 sm:px-7 sm:pb-3">
         {group.items.map((item, index) => {
           const isOpen = openIndex === index
           const panelId = `${group.label.toLowerCase()}-faq-${index}`
 
           return (
-            <div className="border-t border-slate-200 first:border-t-0" key={item.question}>
+            <div className="border-t border-ink/[0.07]" key={item.question}>
               <button
                 type="button"
-                className="flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-white px-[1.15rem] py-4 text-left text-slate-900 hover:bg-slate-50"
+                id={`${panelId}-trigger`}
+                className="group flex min-h-16 w-full cursor-pointer items-center justify-between gap-4 rounded-sm border-0 bg-transparent py-4 text-left text-ink transition-colors duration-150 hover:text-ocean focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => setOpenIndex(isOpen ? -1 : index)}
               >
-                <span className="text-base font-bold leading-[1.45]">{item.question}</span>
+                <span className="font-body text-[13px] font-medium leading-6 sm:text-sm">
+                  {item.question}
+                </span>
                 <span
-                  className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[1.1rem] font-bold ${isOpen ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-900'}`}
+                  className={`inline-flex size-6 shrink-0 items-center justify-center text-xl font-normal ${isOpen ? 'text-ocean' : 'text-cyan'}`}
                   aria-hidden="true"
                 >
                   {isOpen ? '−' : '+'}
@@ -128,7 +128,9 @@ function AccordionCard({ group }) {
               {isOpen ? (
                 <div
                   id={panelId}
-                  className="bg-white px-[1.15rem] pb-4 leading-[1.7] text-slate-600"
+                  role="region"
+                  aria-labelledby={`${panelId}-trigger`}
+                  className="pr-8 pb-5 font-body text-[13px] leading-[1.75] text-ink/70"
                 >
                   <p>{item.answer}</p>
                 </div>
@@ -148,59 +150,33 @@ export default function FAQPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 no-underline transition hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 no-underline transition-colors duration-150 hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
           >
             <span aria-hidden="true">←</span> Resort home
           </Link>
           <Link
             to="/packages"
-            className="inline-flex min-h-9 items-center justify-center rounded-full bg-cyan px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-white no-underline transition hover:bg-cyan/90"
+            className="inline-flex min-h-9 items-center justify-center rounded-full bg-cyan px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-white no-underline transition-colors duration-150 hover:bg-cyan/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ocean"
           >
             Book here
           </Link>
         </div>
       </InnerPageHeader>
 
-      <main className="inner-page-container pt-28 pb-12 max-[860px]:pt-[96px]">
-        <section className="grid gap-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_64px_rgba(15,23,42,.08)]">
-          <header className="grid gap-4 border-b border-slate-200 bg-[radial-gradient(circle_at_top_right,rgba(14,165,233,.08),transparent_36%),#f8fafc] p-8 max-[760px]:p-[1.35rem]">
-            <div>
-              <p className="text-[.82rem] tracking-[.12em] text-slate-700 uppercase">
-                Guest Support
-              </p>
-              <h1 className="m-0 text-[clamp(2rem,3vw,2.8rem)] leading-[1.08] text-slate-900">
-                Frequently Asked Questions
-              </h1>
-              <p className="max-w-[760px] leading-[1.75] text-slate-600">
-                Find quick answers to the most common questions about bookings, payments,
-                cancellations, and refunds in a clean, easy-to-scan format.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-[.7rem]" aria-label="FAQ topics">
-              {FAQ_GROUPS.map((group) => (
-                <span
-                  key={group.label}
-                  className="inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-[.45rem] text-[.9rem] font-semibold text-slate-900"
-                >
-                  {group.label}
-                </span>
-              ))}
-            </div>
+      <main className="inner-page-container pt-28 pb-16 sm:pb-20 max-[860px]:pt-24">
+        <div className="mx-auto max-w-[1040px]">
+          <header className="mx-auto mb-10 text-center sm:mb-12">
+            <h1 className="m-0 font-display text-[clamp(32px,3.8vw,46px)] leading-[1.18] font-medium tracking-[-.025em] text-ink">
+              Frequently asked <span className="text-cyan">questions</span>
+            </h1>
           </header>
 
-          <div className="grid gap-4 px-8 pb-8 max-[760px]:px-4 max-[760px]:pb-4">
-            <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
-              {FAQ_GROUPS.slice(0, 2).map((group) => (
-                <AccordionCard key={group.label} group={group} />
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
-              {FAQ_GROUPS.slice(2).map((group) => (
-                <AccordionCard key={group.label} group={group} />
-              ))}
-            </div>
+          <div className="grid items-start gap-5 md:grid-cols-2 sm:gap-6">
+            {FAQ_GROUPS.map((group) => (
+              <AccordionCard key={group.label} group={group} />
+            ))}
           </div>
-        </section>
+        </div>
       </main>
     </div>
   )
