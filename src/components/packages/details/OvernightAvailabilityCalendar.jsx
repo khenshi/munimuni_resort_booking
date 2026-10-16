@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
-import { checkPackageAvailability } from '../../../api/packages'
-import { addDaysToISODate, getTodayISODate } from '../../../features/offers/utils/availability'
+import { useEffect, useRef, useState } from 'react'
+import {
+  addDaysToISODate,
+  getTodayISODate,
+  isValidISODate,
+} from '../../../features/offers/utils/availability'
 
 const weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -12,203 +15,159 @@ function toISODate(date) {
   ].join('-')
 }
 
-function monthLabel(date) {
-  return new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric' }).format(date)
+function parseDate(value) {
+  return isValidISODate(value) ? new Date(`${value}T12:00:00`) : new Date()
 }
 
-function buildMonthDays(viewDate) {
+function displayDate(value) {
+  return isValidISODate(value)
+    ? new Intl.DateTimeFormat('en-PH', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'Asia/Manila',
+      }).format(new Date(`${value}T12:00:00+08:00`))
+    : 'Select date'
+}
+
+export default function OvernightAvailabilityCalendar({ checkInDate, checkOutDate, onChange }) {
+  const todayISODate = getTodayISODate()
+  const [viewDate, setViewDate] = useState(() => parseDate(checkInDate || todayISODate))
+  const [target, setTarget] = useState(checkInDate && !checkOutDate ? 'checkout' : 'checkin')
+  const calendarRef = useRef(null)
+  const focusDateRef = useRef(null)
   const year = viewDate.getFullYear()
   const month = viewDate.getMonth()
   const firstDay = new Date(year, month, 1)
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const leadingDays = firstDay.getDay()
-  const totalCells = Math.ceil((leadingDays + daysInMonth) / 7) * 7
-
-  return Array.from({ length: totalCells }, (_, index) => {
-    const day = index - leadingDays + 1
-    const date = new Date(year, month, day)
-    return {
-      date,
-      isoDate: toISODate(date),
-      isCurrentMonth: date.getMonth() === month,
-    }
+  const totalCells = Math.ceil((firstDay.getDay() + new Date(year, month + 1, 0).getDate()) / 7) * 7
+  const monthDays = Array.from({ length: totalCells }, (_, index) => {
+    const date = new Date(year, month, index - firstDay.getDay() + 1)
+    return { date, isoDate: toISODate(date), isCurrentMonth: date.getMonth() === month }
   })
-}
-
-export default function OvernightAvailabilityCalendar({
-  packageSlug,
-  checkInDate,
-  checkOutDate,
-  guestCount,
-  onChange,
-}) {
-  const todayISODate = getTodayISODate()
-  const initialDate = checkInDate ? new Date(`${checkInDate}T00:00:00`) : new Date()
-  const [viewDate, setViewDate] = useState(
-    Number.isNaN(initialDate.getTime()) ? new Date() : initialDate,
+  const monthTitle = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric' }).format(
+    viewDate,
   )
-  const [availabilityCache, setAvailabilityCache] = useState({})
-  const [loadError, setLoadError] = useState('')
-
-  const monthDays = useMemo(() => buildMonthDays(viewDate), [viewDate])
-  const monthDates = useMemo(
-    () => monthDays.filter((item) => item.isCurrentMonth && item.isoDate >= todayISODate),
-    [monthDays, todayISODate],
-  )
-  const stayNights = useMemo(() => {
-    if (!checkInDate || !checkOutDate) return 1
-    const nights = Math.round(
-      (new Date(`${checkOutDate}T00:00:00`) - new Date(`${checkInDate}T00:00:00`)) / 86400000,
-    )
-    return Number.isInteger(nights) && nights > 0 ? nights : 1
-  }, [checkInDate, checkOutDate])
-  const missingDates = useMemo(
-    () =>
-      monthDates.filter(
-        ({ isoDate }) =>
-          availabilityCache[
-            `${packageSlug}|${Number(guestCount) || 1}|${stayNights}|${isoDate}`
-          ] === undefined,
-      ),
-    [availabilityCache, guestCount, monthDates, packageSlug, stayNights],
-  )
-  const isLoading = missingDates.length > 0
+  const isFirstMonth = `${year}-${String(month + 1).padStart(2, '0')}` <= todayISODate.slice(0, 7)
 
   useEffect(() => {
-    if (!packageSlug || !monthDates.length) return undefined
-    if (!missingDates.length) return undefined
-
-    let active = true
-    Promise.allSettled(
-      missingDates.map(async ({ isoDate }) => {
-        const result = await checkPackageAvailability(packageSlug, {
-          startDate: isoDate,
-          endDate: addDaysToISODate(isoDate, stayNights),
-          guestCount: Number(guestCount) || 1,
-        })
-        return [`${packageSlug}|${Number(guestCount) || 1}|${stayNights}|${isoDate}`, result]
-      }),
-    ).then((results) => {
-      if (!active) return
-      const successful = results
-        .filter((result) => result.status === 'fulfilled')
-        .map((result) => result.value)
-      const failedCount = results.length - successful.length
-      if (failedCount === results.length) setLoadError('Calendar availability could not be loaded.')
-      else if (failedCount)
-        setLoadError('Some dates could not be checked. Try again before booking.')
-      const failedDates = results
-        .map((result, index) =>
-          result.status === 'rejected'
-            ? `${packageSlug}|${Number(guestCount) || 1}|${stayNights}|${missingDates[index].isoDate}`
-            : null,
-        )
-        .filter(Boolean)
-        .map((isoDate) => [isoDate, null])
-      setAvailabilityCache((current) => ({
-        ...current,
-        ...Object.fromEntries([...successful, ...failedDates]),
-      }))
-    })
-
-    return () => {
-      active = false
+    if (focusDateRef.current) {
+      calendarRef.current?.querySelector(`[data-date="${focusDateRef.current}"]`)?.focus()
+      focusDateRef.current = null
     }
-  }, [guestCount, missingDates, monthDates.length, packageSlug, stayNights])
+  }, [year, month])
 
-  const changeMonth = (offset) => {
-    setLoadError('')
-    setViewDate((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1))
+  const selectDate = (value) => {
+    if (target === 'checkin' || !checkInDate || value <= checkInDate) {
+      onChange({ checkInDate: value, checkOutDate: '' })
+      setTarget('checkout')
+    } else {
+      onChange({ checkInDate, checkOutDate: value })
+      setTarget('checkin')
+    }
   }
 
-  const isPreviousMonthDisabled =
-    viewDate.getFullYear() === Number(todayISODate.slice(0, 4)) &&
-    viewDate.getMonth() === Number(todayISODate.slice(5, 7)) - 1
+  const handleDayKeyDown = (event, value) => {
+    const offset = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key]
+    if (!offset) return
+    event.preventDefault()
+    const next = addDaysToISODate(value, offset)
+    if (next < todayISODate) return
+    const button = calendarRef.current?.querySelector(`[data-date="${next}"]:not([disabled])`)
+    if (button) button.focus()
+    else {
+      focusDateRef.current = next
+      setViewDate(parseDate(next))
+    }
+  }
 
   return (
     <div
-      className="rounded-[14px] border border-ink/10 bg-white p-3"
-      aria-label="Choose overnight check-in date"
+      ref={calendarRef}
+      className="min-w-0"
+      role="group"
+      aria-label="Choose check-in and check-out dates"
     >
+      <div className="mb-3 grid grid-cols-2 overflow-hidden rounded-xl border border-ink/10 bg-sand-soft/40">
+        {[
+          ['checkin', 'Check-in', checkInDate],
+          ['checkout', 'Check-out', checkOutDate],
+        ].map(([key, label, value]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => {
+              setTarget(key)
+              if (value) setViewDate(parseDate(value))
+            }}
+            disabled={key === 'checkout' && !checkInDate}
+            aria-pressed={target === key}
+            className={`min-h-16 min-w-0 cursor-pointer border-0 border-b-2 px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan disabled:cursor-not-allowed disabled:opacity-50 ${target === key ? 'border-b-ocean bg-white' : 'border-b-transparent bg-transparent'}`}
+          >
+            <span className="block text-[11px] text-ink/60">{label}</span>
+            <span className="mt-1 block text-xs leading-5 font-semibold text-ink">
+              {displayDate(value)}
+            </span>
+          </button>
+        ))}
+      </div>
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-ink/15 text-lg text-ink transition hover:border-cyan hover:text-cyan disabled:cursor-not-allowed disabled:opacity-35"
-          onClick={() => changeMonth(-1)}
-          disabled={isPreviousMonthDisabled}
+          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-lg text-ink transition-colors duration-150 hover:bg-sand-soft hover:text-ocean disabled:cursor-not-allowed disabled:opacity-35"
+          onClick={() => setViewDate(new Date(year, month - 1, 1))}
+          disabled={isFirstMonth}
           aria-label="Previous month"
         >
           ‹
         </button>
-        <p className="font-semibold text-ink" aria-live="polite">
-          {monthLabel(viewDate)}
+        <p className="text-sm font-semibold text-ink" aria-live="polite">
+          {monthTitle}
         </p>
         <button
           type="button"
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-ink/15 text-lg text-ink transition hover:border-cyan hover:text-cyan"
-          onClick={() => changeMonth(1)}
+          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-lg text-ink transition-colors duration-150 hover:bg-sand-soft hover:text-ocean"
+          onClick={() => setViewDate(new Date(year, month + 1, 1))}
           aria-label="Next month"
         >
           ›
         </button>
       </div>
-
       <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-ink/50">
         {weekdayLabels.map((label) => (
           <span key={label}>{label}</span>
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-1" role="grid" aria-label={monthLabel(viewDate)}>
+      <div className="mt-1 grid grid-cols-7 gap-1" role="group" aria-label={monthTitle}>
         {monthDays.map(({ date, isoDate, isCurrentMonth }) => {
-          const isPast = isoDate < todayISODate
-          const result =
-            availabilityCache[`${packageSlug}|${Number(guestCount) || 1}|${stayNights}|${isoDate}`]
-          const isUnavailable = result?.available === false
-          const isSelected = isoDate === checkInDate
-          const isDisabled = !isCurrentMonth || isPast || isUnavailable || isLoading
+          const isStart = isoDate === checkInDate
+          const isEnd = isoDate === checkOutDate
+          const inRange =
+            checkInDate && checkOutDate && isoDate > checkInDate && isoDate < checkOutDate
+          const disabled = !isCurrentMonth || isoDate < todayISODate
           return (
             <button
-              type="button"
               key={isoDate}
-              className={`relative min-h-10 rounded-lg border text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cyan ${
-                !isCurrentMonth
-                  ? 'cursor-default border-transparent text-ink/15'
-                  : isUnavailable
-                    ? 'cursor-not-allowed border-transparent bg-ink/10 text-ink/35 line-through'
-                    : isSelected
-                      ? 'border-cyan bg-cyan text-white'
-                      : 'border-transparent text-ink hover:border-cyan/40 hover:bg-cyan/[.07]'
-              }`}
-              onClick={() => {
-                if (!isDisabled) {
-                  onChange(isoDate)
-                  setViewDate(new Date(date.getFullYear(), date.getMonth(), 1))
-                }
-              }}
-              disabled={isDisabled}
-              aria-disabled={isDisabled}
-              aria-selected={isSelected}
-              aria-label={`${isoDate}${isUnavailable ? ', unavailable' : ''}`}
+              type="button"
+              data-date={isoDate}
+              disabled={disabled}
+              aria-pressed={isStart || isEnd}
+              aria-label={`${isoDate}${isStart ? ', check-in' : isEnd ? ', check-out' : ''}`}
+              onClick={() => selectDate(isoDate)}
+              onKeyDown={(event) => handleDayKeyDown(event, isoDate)}
+              className={`min-h-10 rounded-lg border text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cyan disabled:cursor-not-allowed disabled:opacity-25 ${isStart || isEnd ? 'border-cyan bg-cyan text-white' : inRange && isCurrentMonth ? 'border-transparent bg-cyan/10 text-ocean' : 'border-transparent text-ink hover:border-cyan/40 hover:bg-cyan/[.07]'}`}
             >
               {date.getDate()}
             </button>
           )
         })}
       </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-ink/55">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-cyan" aria-hidden="true" /> Selected
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-ink/20" aria-hidden="true" /> Unavailable
-        </span>
-        {isLoading ? <span role="status">Checking dates…</span> : null}
-      </div>
-      {loadError ? (
-        <p className="ui-field-error mt-2" role="alert">
-          {loadError}
-        </p>
-      ) : null}
+      <p className="sr-only" role="status" aria-live="polite">
+        {target === 'checkout'
+          ? 'Choose your check-out date.'
+          : checkInDate && checkOutDate
+            ? 'Dates selected. Choose a new check-in to change them.'
+            : 'Choose check-in, then check-out.'}
+      </p>
     </div>
   )
 }
