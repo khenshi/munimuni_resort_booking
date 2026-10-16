@@ -107,10 +107,7 @@ export default function useBookingPageLogic() {
       ? 'Check-out must be after check-in.'
       : ''
   const paymentProofError = formData.paymentProof ? getPaymentProofError(formData.paymentProof) : ''
-  const paymentReferenceError = getPaymentReferenceError(
-    formData.paymentMethod,
-    formData.externalReference,
-  )
+  const paymentReferenceError = getPaymentReferenceError(formData.externalReference)
 
   const currentSelections = useMemo(
     () =>
@@ -345,7 +342,6 @@ export default function useBookingPageLogic() {
         !extrasError &&
         areExtraQuantitiesValid &&
         formData.termsAccepted &&
-        formData.paymentMethod &&
         file &&
         !paymentProofError &&
         !paymentReferenceError,
@@ -399,7 +395,6 @@ export default function useBookingPageLogic() {
         specialRequest: apiFields.specialRequests,
         amount: apiFields.amount ?? apiFields.quotedTotalAmount,
         paymentOption: apiFields.paymentOption,
-        method: apiFields.method,
         externalReference: apiFields.externalReference,
         file: apiFields.file,
         selectedExtras: Object.entries(apiFields)
@@ -426,7 +421,6 @@ export default function useBookingPageLogic() {
         apiFields.amount ||
         apiFields.quotedTotalAmount ||
         apiFields.paymentOption ||
-        apiFields.method ||
         apiFields.externalReference ||
         apiFields.file
       ) {
@@ -467,9 +461,7 @@ export default function useBookingPageLogic() {
     paymentErrors: {
       amount: fieldErrors.amount,
       paymentOption: fieldErrors.paymentOption,
-      method: fieldErrors.method,
-      externalReference:
-        fieldErrors.externalReference || (formData.externalReference ? paymentReferenceError : ''),
+      externalReference: fieldErrors.externalReference || paymentReferenceError,
       file: fieldErrors.file || paymentProofError,
     },
     guestCapacityHint: getGuestCapacityHint(selectedOffer, formData.checkInDate, maxAllowedGuests),

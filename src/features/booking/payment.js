@@ -29,10 +29,8 @@ export function getInitialPayment(quote, requestedOption = 'FULL') {
   return { options, option: selected?.value ?? 'FULL', amount: selected?.amount ?? null }
 }
 
-export function getPaymentReferenceError(method, reference) {
-  return method !== 'CASH' && !reference?.trim()
-    ? 'Enter the transaction reference for your online payment.'
-    : ''
+export function getPaymentReferenceError(reference) {
+  return !reference?.trim() ? 'Enter the transaction reference for your online payment.' : ''
 }
 
 export function getPaymentProofError(file) {
@@ -55,8 +53,7 @@ export function buildBookingPaymentPayload(quoteInput, formData, quote) {
     quotedTotalAmount: quote.pricing.totalAmount,
     paymentOption: payment.option,
     amount: payment.amount,
-    method: formData.paymentMethod,
-    externalReference: formData.externalReference.trim() || null,
+    externalReference: formData.externalReference.trim(),
     file: formData.paymentProof,
   }
 }

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { formatMoney } from '../../../features/offers/utils/public-package'
 import { getInitialPayment } from '../../../features/booking/payment'
+import PaymentAccountInstructions from '../PaymentAccountInstructions'
 
 export default function BookingStepPayment({
   formData,
@@ -13,10 +14,6 @@ export default function BookingStepPayment({
   const payment = getInitialPayment(quote, formData.paymentOption)
   const labelClass = 'text-[13px] font-semibold text-ink/75'
   const inputClass = 'ui-field rounded-[12px]'
-  const paymentInstructions =
-    typeof quote?.payment?.instructions === 'string' ? quote.payment.instructions : ''
-  const paymentDestination =
-    typeof quote?.payment?.destination === 'string' ? quote.payment.destination : ''
 
   return (
     <div className="grid grid-cols-2 items-start gap-x-5 gap-y-4.5 max-[720px]:grid-cols-1">
@@ -123,64 +120,7 @@ export default function BookingStepPayment({
         ) : null}
       </div>
 
-      <section className="col-span-full rounded-[16px] border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-        <h3 className="font-semibold">Before you pay</h3>
-        {paymentDestination || paymentInstructions ? (
-          <div className="mt-2 grid gap-1 leading-[1.6]">
-            {paymentDestination ? <p>{paymentDestination}</p> : null}
-            {paymentInstructions ? <p>{paymentInstructions}</p> : null}
-          </div>
-        ) : (
-          <p className="mt-2 leading-[1.6]">
-            Use only the resort’s official payment details provided by the resort. Confirm the
-            recipient and amount before sending money. Never send card numbers or passwords.
-          </p>
-        )}
-        <p className="mt-2 leading-[1.6]">
-          Keep your transaction reference and receipt. Staff will review the proof before this
-          booking becomes confirmed.
-        </p>
-      </section>
-
-      {/* Payment method selector */}
-      <div className="col-span-full flex flex-col gap-2">
-        <span className={labelClass}>Payment method</span>
-        <div
-          className="inline-flex max-w-fit rounded-full border border-ink/10 bg-ink/[0.04] p-1"
-          role="tablist"
-          aria-label="Payment method"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={formData.paymentMethod === 'E_WALLET'}
-            onClick={() => onChange('paymentMethod', 'E_WALLET')}
-            className={`cursor-pointer rounded-full px-5 py-2 font-body text-xs font-semibold transition-all duration-200 ${
-              formData.paymentMethod === 'E_WALLET'
-                ? 'bg-white text-ink shadow-[0_2px_8px_rgba(0,0,0,0.1)]'
-                : 'text-ink/65 hover:text-ink'
-            }`}
-          >
-            E-wallet (GCash / Maya)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={formData.paymentMethod === 'BANK_TRANSFER'}
-            onClick={() => onChange('paymentMethod', 'BANK_TRANSFER')}
-            className={`cursor-pointer rounded-full px-5 py-2 font-body text-xs font-semibold transition-all duration-200 ${
-              formData.paymentMethod === 'BANK_TRANSFER'
-                ? 'bg-white text-ink shadow-[0_2px_8px_rgba(0,0,0,0.1)]'
-                : 'text-ink/65 hover:text-ink'
-            }`}
-          >
-            Bank transfer
-          </button>
-        </div>
-        {paymentErrors?.method ? (
-          <p className="ui-field-error mt-1">{paymentErrors.method}</p>
-        ) : null}
-      </div>
+      <PaymentAccountInstructions />
 
       {/* Transaction reference */}
       <div className="col-span-full flex flex-col gap-1.5">
