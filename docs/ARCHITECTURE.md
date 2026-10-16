@@ -30,6 +30,8 @@ Form data stays in React memory until submission. The backend owns active packag
 
 `SavedBookingDetails.jsx` shares snapshot-extra and effective-schedule presentation between request receipts and reservation lookup. Saved names, quantities, unit prices, subtotals, and schedule timestamps come directly from each booking response, never from the current extras catalog or browser arithmetic. Timestamps render in Asia/Manila; older records fall back to saved dates/clocks and tolerate absent extras. Request amounts are historical submissions, not a source for the current reservation balance.
 
+Overnight details use a single range picker. Calendar navigation and partial selections make no API requests; the editor debounces availability for the complete selected range and guest count. Responses are tied to that selection, and errors require explicit retry. The calendar does not infer per-day availability from a failed request or mark unqueried dates as available.
+
 ## Identity and Authorization
 
 There are no customer accounts or JWTs. Public restoration requires only the reference. Mutations continue to submit the booking contact email returned by reservation lookup. Staff authentication/routes are outside this repository and must never be called by this application.

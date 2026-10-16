@@ -8,6 +8,10 @@ The customer SPA calls only `/api/v1/public/*`. Staff authentication and operati
 
 Availability, quote pricing, permitted full/downpayment options, required initial payment, inventory holds, and status come from the backend. Quotes improve pre-submit UX but do not hold inventory; combined booking/payment submission revalidates. The browser uses returned decimal amounts without calculating a percentage. Consequence: the UI must handle changed availability/pricing and `409` responses.
 
+## Availability Request Scope
+
+Check the selected overnight range instead of issuing one availability request per calendar date. The public API exposes range checks; the previous month fan-out triggered HTTP 429 responses. Dates remain selectable during API errors, while booking requires a successful response matching the current dates and guest count.
+
 ## Passwordless Booking Access
 
 Customers restore bookings and payment requests with only their reference. Lookup uses POST and remains throttled. Anyone holding the reference can view the public booking details, occupants, and payment-proof history; keep references private and out of persistent storage, logs, and analytics. Mutation endpoints retain contact-email validation.
