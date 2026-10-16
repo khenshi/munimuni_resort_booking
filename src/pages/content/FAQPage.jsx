@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { LandingFooter } from '../../components/landing'
 import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
 
 const FAQ_GROUPS = [
@@ -145,7 +146,7 @@ function AccordionCard({ group }) {
 
 export default function FAQPage() {
   return (
-    <div className="inner-page-shell">
+    <div className="inner-page-shell" id="top">
       <InnerPageHeader brandLabel="Return to MuniMuni home" contentClassName="justify-between">
         <div className="flex items-center gap-2">
           <Link
@@ -178,6 +179,7 @@ export default function FAQPage() {
           </div>
         </div>
       </main>
+      <LandingFooter />
     </div>
   )
 }

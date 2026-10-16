@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { LandingFooter } from '../../components/landing'
 import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
 
 const POLICY_GROUPS = [
@@ -42,7 +43,7 @@ const POLICY_GROUPS = [
 
 export default function PoliciesAgreementsPage() {
   return (
-    <div className="inner-page-shell">
+    <div className="inner-page-shell" id="top">
       <InnerPageHeader brandLabel="Return to MuniMuni home" contentClassName="justify-between">
         <div className="flex items-center gap-2">
           <Link
@@ -100,6 +101,7 @@ export default function PoliciesAgreementsPage() {
           </div>
         </div>
       </main>
+      <LandingFooter />
     </div>
   )
 }
