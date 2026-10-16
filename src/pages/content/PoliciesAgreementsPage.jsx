@@ -7,18 +7,18 @@ const POLICY_GROUPS = [
     label: 'Booking policies',
     title: 'Booking policies',
     items: [
-      'Bookings are subject to availability and the selected package terms.',
-      'Guest details, dates, and room selections should be reviewed before final confirmation.',
-      'Special requests are noted when possible but are not guaranteed unless confirmed by the resort.',
+      'Availability checks and quotes do not reserve a stay. An eligible payment request holds inventory while staff reviews it.',
+      'Submit proof of the full payment or required downpayment shown at checkout. Your booking is confirmed only after staff approval; any remaining balance must be settled before check-in.',
+      'Review your dates, guests, and contact details before submitting. Special requests are subject to resort confirmation.',
     ],
   },
   {
     label: 'Cancellation and refund policy',
-    title: 'Cancellation & refund policy',
+    title: 'Changes, cancellations & refunds',
     items: [
-      'Cancellation eligibility depends on the package type and timing of the request.',
-      'Refunds are processed only for qualifying reservations and follow the original payment channel where possible.',
-      'Late cancellations, no-shows, and non-refundable packages may not receive a refund.',
+      'Contact the resort before check-in to request a change or cancellation. Eligibility, availability, applicable fees, and any refund require review and staff approval.',
+      'A request alone does not change or cancel a confirmed booking. Ask the resort to confirm the fees and financial outcome before proceeding.',
+      'An agreed refund is separate from a completed payout. Rejection or cancellation does not automatically issue a refund; contact the resort for settlement updates.',
     ],
   },
   {
@@ -26,8 +26,8 @@ const POLICY_GROUPS = [
     title: 'Terms and conditions',
     items: [
       'Guests agree to comply with resort rules, check-in requirements, and property policies during their stay.',
-      'The resort may update package details, service availability, or operating hours when needed for safety or service quality.',
-      'Misuse of booking or payment features may lead to cancellation or restricted access to guest services.',
+      'Prices and availability are rechecked when you submit. The details saved with your booking form the record of your stay.',
+      'Payment receipts require staff verification. Uploading a receipt or sending a request does not by itself confirm a payment or booking.',
     ],
   },
   {
@@ -36,7 +36,7 @@ const POLICY_GROUPS = [
     items: [
       'Guest information is used to manage bookings, billing, communication, and support requests.',
       'Personal data is handled with care and shared only for operational needs, payment processing, or legal compliance.',
-      'Guests can expect booking and payment details to remain protected within the resort system.',
+      'Keep your booking and payment-request references private. Anyone with a reference can view its guest-service record; payment-proof links expire.',
     ],
   },
 ]

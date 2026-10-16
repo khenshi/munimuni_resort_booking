@@ -10,17 +10,17 @@ const FAQ_GROUPS = [
       {
         question: 'How do I confirm a booking?',
         answer:
-          'Submit your reservation details and full-payment proof together. The resort holds inventory while an eligible request is reviewed, and the booking is confirmed only after staff approval. You will then receive a booking reference.',
+          'Submit your booking details and proof of the full payment or required downpayment together. The resort holds inventory while an eligible request is reviewed, and the booking is confirmed only after staff approval. You will then receive a booking reference.',
       },
       {
         question: 'Can I change my booking date?',
         answer:
-          'Date changes depend on availability and the booking window. If your stay is still editable, update it from your booking record before the cutoff period.',
+          'Contact the resort before check-in to request a date change. Changes depend on availability, any applicable fees, and staff approval.',
       },
       {
         question: 'What information do I need before booking?',
         answer:
-          'Prepare the guest name, check-in and check-out dates, guest count, and your preferred room or package so you can finish the reservation quickly.',
+          'Prepare your dates, guest count, contact details, and preferred package. You will also need your payment reference and receipt image.',
       },
     ],
   },
@@ -30,12 +30,12 @@ const FAQ_GROUPS = [
       {
         question: 'What payment methods are accepted?',
         answer:
-          'The resort supports common payment options used throughout the system, including cash settlement, e-wallet transfers, and bank transfer where applicable.',
+          'Use the bank or e-wallet accounts displayed at checkout. Upload your transaction reference and receipt for staff review. Remaining balances can also be settled at the front desk before check-in.',
       },
       {
         question: 'When is payment due?',
         answer:
-          'New online bookings require the full quoted amount when the booking and payment proof are submitted for review. Historical bookings continue to follow their saved payment terms.',
+          'Pay the full amount or required downpayment shown at checkout and submit your proof for review. Any remaining balance must be settled before check-in.',
       },
       {
         question: 'Where can I check my payment status?',
@@ -50,17 +50,17 @@ const FAQ_GROUPS = [
       {
         question: 'How do I cancel a booking?',
         answer:
-          'Cancellation is handled through the current booking record or by following the resort support process in your reservation instructions.',
+          'Contact the resort before check-in with your booking reference. Staff will review eligibility, fees, and any refund before approving a cancellation.',
       },
       {
         question: 'Will I be charged for cancelling?',
         answer:
-          'Some bookings allow free cancellation before a cutoff time, while others may charge a fee depending on the package or promotional terms.',
+          'A cancellation fee may apply. Ask the resort to confirm the applicable fee and any remaining refund before proceeding.',
       },
       {
-        question: 'Can I cancel the same day?',
+        question: 'Does a cancellation request cancel my booking?',
         answer:
-          'Same-day cancellations may be restricted. Review the booking terms, since late cancellations often fall under non-refundable rules.',
+          'No. Your booking changes only after staff approves the cancellation. Sending a request alone does not cancel it or issue a refund.',
       },
     ],
   },
@@ -70,17 +70,17 @@ const FAQ_GROUPS = [
       {
         question: 'When is a refund available?',
         answer:
-          'Refunds depend on the package terms, cancellation timing, and the payment method used. Approved refunds follow the resort’s refund policy.',
+          'The resort reviews verified payments, applicable fees, and the approved change or cancellation to determine any refund. A rejected payment request does not automatically issue a refund.',
       },
       {
         question: 'How long does a refund take?',
         answer:
-          'Processing time depends on the original payment channel. Cash, card, and online transfer refunds can have different release schedules.',
+          'Contact the resort for the status of an agreed refund. A refund approval is separate from the actual payout; this site does not guarantee a processing time.',
       },
       {
-        question: 'How are refunds confirmed?',
+        question: 'Does approval mean my refund has been paid?',
         answer:
-          'Refunded transactions are handled through the resort support process and confirmed through the original payment channel.',
+          'No. An agreed refund remains outstanding until the resort records the payout. Ask the resort to confirm the amount paid and any amount still due.',
       },
     ],
   },
