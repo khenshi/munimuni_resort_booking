@@ -62,7 +62,7 @@ export function SavedBookingExtras({ booking }) {
   if (!Array.isArray(booking.extras)) return null
   return (
     <div className="mt-5 border-t border-ink/10 pt-5">
-      <h3 className="text-sm font-semibold text-ink">Saved extras</h3>
+      <h3 className="text-[15px] font-semibold text-ink">Saved extras</h3>
       {booking.extras.length ? (
         <ul className="mt-3 grid gap-3">
           {booking.extras.map((extra) => (
@@ -79,7 +79,7 @@ export function SavedBookingExtras({ booking }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-sm text-ink/65">No extras selected.</p>
+        <p className="mt-3 text-[13px] text-ink/65">No extras selected.</p>
       )}
       {booking.pricing?.extrasSubtotal !== undefined && booking.pricing.extrasSubtotal !== null ? (
         <dl className="mt-4 flex justify-between gap-4 border-t border-ink/10 pt-3 text-sm">

@@ -143,9 +143,9 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
   }
 
   return (
-    <section className="ui-surface p-5 max-[560px]:p-4">
-      <h2 className="font-display text-2xl text-ink">Payment proof</h2>
-      <p className="mt-1 text-sm text-ink/60">
+    <section className="min-w-0 rounded-[20px] border border-ink/10 bg-white p-5 sm:p-6">
+      <h2 className="font-body text-xl font-medium text-ink">Payment proof</h2>
+      <p className="mt-2 text-[13px] leading-relaxed text-ink/60">
         Pay the entire outstanding balance online and upload your receipt for staff review. You can
         also settle at the front desk before check-in.
       </p>
@@ -321,11 +321,11 @@ function OccupantsPanel({ credentials, reservation, registration, refresh }) {
   }
 
   return (
-    <section className="ui-surface p-5 max-[560px]:p-4">
+    <section className="min-w-0 rounded-[20px] border border-ink/10 bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl text-ink">Guest information</h2>
-          <p className="mt-1 text-sm text-ink/60">
+          <h2 className="font-body text-xl font-medium text-ink">Guest information</h2>
+          <p className="mt-2 text-[13px] leading-relaxed text-ink/60">
             {registration.registeredCount} of {registration.expectedCount} guests registered
           </p>
         </div>
@@ -514,30 +514,33 @@ export default function ManageBookingPage() {
 
   return (
     <div
-      className={`inner-page-shell${paymentRequest || (reservation && registration) ? ' payment-request-document-page' : ''}`}
+      className={`inner-page-shell flex flex-col bg-[#fafbfc]${paymentRequest || (reservation && registration) ? ' payment-request-document-page' : ''}`}
+      id="top"
     >
       <InnerPageHeader contentClassName="justify-between">
         <Link to="/packages" className="ui-button ui-button-secondary min-h-9">
           Packages
         </Link>
       </InnerPageHeader>
-      <main className="inner-page-container pt-28 pb-12">
-        <div className="mx-auto max-w-[900px]">
-          <p className="ui-eyebrow">Guest self-service</p>
-          <h1 className="mt-2 mb-3 text-[clamp(34px,5vw,48px)] text-ink">
-            Find your booking or payment request
-          </h1>
-          <p className="mb-6 text-ink/60">
-            Use your booking or payment-request reference to view its status.
-          </p>
+      <main className="inner-page-container flex-1 pt-28 pb-16 max-[860px]:pt-24">
+        <div className="mx-auto max-w-[1040px]">
+          <header className="mb-5">
+            <h1 className="m-0 font-body text-[clamp(26px,3.5vw,36px)] leading-tight font-medium tracking-tight text-ink">
+              Manage your booking
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-ink/65">
+              Check your booking or payment request using your reference.
+            </p>
+          </header>
           <form
-            className="ui-surface grid grid-cols-[1fr_auto] items-end gap-4 p-5 max-[760px]:grid-cols-1"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 rounded-[20px] border border-ink/10 bg-white p-5 sm:p-6 max-[640px]:grid-cols-1"
             onSubmit={lookup}
           >
             <label className="ui-label">
               Booking or payment-request reference
               <input
-                className="ui-field mt-1 uppercase"
+                className="ui-field mt-2 uppercase"
+                placeholder="Enter your reference"
                 required
                 autoComplete="off"
                 value={credentials.bookingReference}
@@ -557,7 +560,7 @@ export default function ManageBookingPage() {
             </p>
           ) : null}
           {paymentRequest ? (
-            <div className="mt-6 grid gap-4">
+            <div className="mt-5 grid gap-5">
               <PaymentRequestSummary request={paymentRequest} />
               {paymentRequest.status === 'APPROVED' &&
               getApprovedBookingReference(paymentRequest) ? (
@@ -597,7 +600,7 @@ export default function ManageBookingPage() {
             </div>
           ) : null}
           {reservation && registration ? (
-            <div className="mt-6 grid gap-6">
+            <div className="mt-5 grid gap-5">
               <ReservationSummary reservation={reservation} />
               {reservation.status === 'PENDING' &&
               reservation.deposit?.paymentDeadline &&
@@ -607,7 +610,7 @@ export default function ManageBookingPage() {
                   may still be under review.
                 </p>
               ) : null}
-              <div className="grid grid-cols-2 items-start gap-6 max-[820px]:grid-cols-1">
+              <div className="grid grid-cols-2 items-start gap-5 max-[1000px]:grid-cols-1">
                 <PaymentProofPanel
                   key={reservation.bookingReference}
                   credentials={activeCredentials}
