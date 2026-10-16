@@ -14,6 +14,7 @@ import ReservationSummary from '../../features/booking/ReservationSummary'
 import PaymentRequestReceipt from '../../features/booking/PaymentRequestReceipt'
 import BookingReceipt from '../../features/booking/BookingReceipt'
 import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
+import PaymentAccountInstructions from '../../components/booking/PaymentAccountInstructions'
 import { formatManilaDateTime } from '../../features/booking/format'
 import { formatMoney } from '../../features/offers/utils/public-package'
 import {
@@ -43,7 +44,6 @@ function ErrorText({ errors, path }) {
 
 export function PaymentProofPanel({ credentials, reservation, submissions, refresh }) {
   const [form, setForm] = useState({
-    method: 'E_WALLET',
     externalReference: '',
     file: null,
     fileBalance: null,
@@ -81,7 +81,7 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
     setErrors({})
     setMessage('')
     const fileError = getPaymentProofError(form.file)
-    const referenceError = getPaymentReferenceError(form.method, form.externalReference)
+    const referenceError = getPaymentReferenceError(form.externalReference)
     if (fileError || referenceError || staleProof)
       return setErrors({
         file:
@@ -95,7 +95,6 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
     const payload = {
       ...credentials,
       amount: balance.amount,
-      method: form.method,
       externalReference: form.externalReference.trim(),
       file: form.file,
     }
@@ -152,6 +151,7 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
       </p>
       {!disabled ? (
         <form className="mt-5 grid gap-4" onSubmit={submit}>
+          <PaymentAccountInstructions />
           <fieldset className="min-w-0 grid gap-4 border-0 p-0" disabled={busy}>
             <div>
               <p className="ui-label">Remaining balance to pay</p>
@@ -161,20 +161,6 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
               <p className="mt-1 text-sm text-ink/65">Online proof must cover this exact amount.</p>
               <ErrorText errors={errors} path="amount" />
             </div>
-            <label className="ui-label">
-              Payment method
-              <select
-                className="ui-field mt-1"
-                value={form.method}
-                onChange={(event) => {
-                  setForm({ ...form, method: event.target.value })
-                }}
-              >
-                <option value="E_WALLET">E-wallet</option>
-                <option value="BANK_TRANSFER">Bank transfer</option>
-              </select>
-              <ErrorText errors={errors} path="method" />
-            </label>
             <label className="ui-label">
               Transaction reference (required)
               <input
