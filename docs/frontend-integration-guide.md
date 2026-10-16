@@ -89,13 +89,13 @@ schema requires a reference and does not create new cash claims.
 
 ### Resort Settings account management
 
-| Route | Permission | Purpose |
-| --- | --- | --- |
-| `GET /api/v1/settings/payment-accounts` | `settings:read` | All accounts, including inactive history |
-| `POST /api/v1/settings/payment-accounts` | `settings:update` | Create an account |
-| `PATCH /api/v1/settings/payment-accounts/:id` | `settings:update` | Edit details, display order or active status |
-| `POST /api/v1/settings/payment-accounts/:id/qr` | `settings:update` | Upload or replace the optional public QR |
-| `DELETE /api/v1/settings/payment-accounts/:id/qr` | `settings:update` | Remove the QR while retaining the account |
+| Route                                             | Permission        | Purpose                                      |
+| ------------------------------------------------- | ----------------- | -------------------------------------------- |
+| `GET /api/v1/settings/payment-accounts`           | `settings:read`   | All accounts, including inactive history     |
+| `POST /api/v1/settings/payment-accounts`          | `settings:update` | Create an account                            |
+| `PATCH /api/v1/settings/payment-accounts/:id`     | `settings:update` | Edit details, display order or active status |
+| `POST /api/v1/settings/payment-accounts/:id/qr`   | `settings:update` | Upload or replace the optional public QR     |
+| `DELETE /api/v1/settings/payment-accounts/:id/qr` | `settings:update` | Remove the QR while retaining the account    |
 
 Create accepts `institution`, `method` (`BANK_TRANSFER` or `E_WALLET`),
 `accountName`, `accountNumber`, optional nullable `instructions`, optional
@@ -705,7 +705,6 @@ Occupant replacement and payment-proof upload retain their email fields; the
 SPA supplies the contact email from the reservation lookup response. Checkout
 still collects contact email. Do not persist the reference or recovered email
 in browser storage, URLs, analytics, or logs.
-
 
 ## Public catalog freshness
 
