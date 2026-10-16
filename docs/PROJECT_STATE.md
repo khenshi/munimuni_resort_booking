@@ -1,12 +1,14 @@
 # Project State
 
-Last updated: 2026-10-03
+Last updated: 2026-10-16
 
 ## Status
 
 The customer booking SPA implements combined checkout with full payment or a backend-configured downpayment and one private proof image for staff review. Confirmed customers can submit the exact outstanding balance online or settle at the front desk before check-in. Historical reservations retain their lookup and proof-management path.
 
 ## Completed
+
+- Reference-inspired packages catalogue: panoramic resort hero with a black overlay, overlapping date/guest/sort controls styled like the landing hero booking card, compact categories, and responsive cards with larger photos, central details, and an anchored price/booking column on desktop; mobile uses a photo-first stack with a compact price/booking row. The optional selection/sidebar flow was removed at user request. Direct booking, details, filter chips/reset, reminders, availability notices/guards, galleries with hover expansion and keyboard navigation, loading/error/empty states, and the shared footer remain. Catalog rates are displayed unchanged; checkout remains authoritative. Four focused catalogue/gallery tests, lint, typecheck, and build pass; desktop/mobile browser checks confirm the overlay, hero-style fields, sorting, reset, and direct booking guard. A shared footer email-width fix prevents tablet overflow. The full repository check still stops on existing formatting in `docs/frontend-integration-guide.md`.
 
 - Expandable package photo galleries: the left grid reallocates image width from 260px to 360px on wide desktops (240px to 280px on narrower desktops) over 250ms, while the right price/actions column stays anchored. Photo hover and keyboard focus expand; pointer departure collapses. Galleries use the cover first, package images, and directly required accommodation-type images from the existing public response, deduplicated by URL with preserved/fallback alt text. Physical units have no separate image relation in the current schema. Arrows, keyboard navigation, counters, 200ms photo fades, failed-image recovery, static full-width mobile layouts, and reduced motion are supported. Browser fixtures verified expansion and unchanged action geometry, photo navigation without collapse, and pointer departure; gallery isolation has focused regression coverage. No API, database, or booking-flow changes.
 
