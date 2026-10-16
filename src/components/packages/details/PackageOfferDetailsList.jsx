@@ -34,35 +34,27 @@ export default function PackageOfferDetailsList({ details = [] }) {
 
   return (
     <section
-      className="mt-12 border-t border-ink/10 pt-9"
+      className="min-w-0 rounded-[20px] border border-ink/10 bg-white p-6 shadow-[0_6px_24px_rgba(22,32,51,.04)] sm:p-7"
       aria-labelledby="package-inclusions-heading"
     >
       <header className="max-w-[680px]">
-        <p className="ui-eyebrow">What’s included</p>
-        <h3
-          className="mt-1.5 font-display text-[clamp(26px,3vw,32px)] font-semibold leading-tight text-ink"
+        <h2
+          className="m-0 font-display text-2xl font-medium leading-tight text-ink"
           id="package-inclusions-heading"
         >
           Inclusions
-        </h3>
-        <p className="mt-2 text-sm leading-[1.65] text-ink/60">
-          Everything listed below is provided as part of this package.
-        </p>
+        </h2>
       </header>
 
-      <ul className="mt-6 grid list-none grid-cols-2 gap-x-6 gap-y-0 p-0 max-[700px]:grid-cols-1">
+      <ul className="mt-5 grid list-none grid-cols-2 gap-x-6 gap-y-0 p-0 max-[700px]:grid-cols-1">
         {inclusions.map((item, index) => (
           <li
-            className="flex min-h-[96px] items-start gap-3.5 border-b border-ink/10 py-4.5"
+            className="flex min-h-16 items-start gap-3 border-t border-ink/10 py-4"
             key={`${item.label}-${item.value}-${index}`}
           >
             <CheckIcon />
             <div className="min-w-0 pt-0.5">
-              {item.label ? (
-                <p className="text-[11px] font-semibold tracking-[.08em] text-ink/50 uppercase">
-                  {item.label}
-                </p>
-              ) : null}
+              {item.label ? <p className="text-xs font-medium text-ink/55">{item.label}</p> : null}
               <p
                 className={`font-body leading-[1.6] text-ink/78 ${
                   item.label ? 'mt-1 text-[13px]' : 'text-sm font-medium'

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
+import { LandingFooter } from '../../components/landing'
 import { getPackage } from '../../api/packages'
 import { publicErrorMessage } from '../../api/client'
 import { packagePriceLabel, toOffer } from '../../features/offers/utils/public-package'
@@ -60,32 +61,34 @@ export default function PackageOfferDetailsPage() {
   }, [offerId])
 
   return (
-    <div className="inner-page-shell">
-      <main className="inner-page-container min-h-screen pt-[108px] pb-9 max-[860px]:pt-[104px] max-[860px]:pb-6">
-        <section className="mt-5 flex flex-col" aria-labelledby="offer-detail-heading">
+    <div className="inner-page-shell" id="top">
+      <main className="inner-page-container min-h-screen pt-[108px] pb-12 max-[860px]:pt-[92px] sm:pb-16">
+        <section className="flex flex-col" aria-labelledby="offer-detail-heading">
           {isLoading ? <PackageDetailsLoadingSkeleton /> : null}
           {error ? (
-            <p className="ui-field-error" role="alert">
-              {error}
-            </p>
+            <div className="rounded-[20px] border border-ink/10 bg-white p-6" role="alert">
+              <h1 id="offer-detail-heading" className="m-0 font-display text-2xl text-ink">
+                Unable to load this package
+              </h1>
+              <p className="mt-3 text-sm leading-7 text-ink/65">{error}</p>
+            </div>
           ) : null}
           {!isLoading && !error ? (
             <>
               <PackageOfferDetailsCard detail={detail} headingId="offer-detail-heading" />
 
               {detail ? (
-                <div className="mt-8 grid grid-cols-[minmax(0,1.6fr)_minmax(310px,.65fr)] items-start gap-8 max-[980px]:grid-cols-1 max-[980px]:gap-6">
+                <div className="mt-6 grid grid-cols-[minmax(0,1fr)_360px] grid-rows-[min-content_1fr] items-start gap-x-8 gap-y-6 max-[980px]:grid-cols-1 max-[980px]:grid-rows-none sm:mt-8">
                   <div className="min-w-0">
                     <PackageOfferGallerySection
                       key={`${offerType}-${offerId}`}
                       headingId="offer-gallery-heading"
                       galleryImages={detail.galleryImages}
                     />
-                    <PackageOfferDetailsList details={detail.details} />
                   </div>
 
                   <aside
-                    className="sticky top-[96px] max-[980px]:static max-[980px]:order-first"
+                    className="sticky top-[88px] col-start-2 row-span-2 row-start-1 min-w-0 max-[980px]:static max-[980px]:col-start-auto max-[980px]:row-span-1 max-[980px]:row-start-auto"
                     aria-label="Book this offer"
                   >
                     <PackageOfferDateEditor
@@ -104,12 +107,14 @@ export default function PackageOfferDetailsPage() {
                       initialGuests={prefillGuests}
                     />
                   </aside>
+                  <PackageOfferDetailsList details={detail.details} />
                 </div>
               ) : null}
             </>
           ) : null}
         </section>
       </main>
+      <LandingFooter />
     </div>
   )
 }
