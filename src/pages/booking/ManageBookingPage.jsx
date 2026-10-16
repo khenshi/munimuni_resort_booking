@@ -1,3 +1,5 @@
+import useTodayISODate from '../../features/offers/hooks/useTodayISODate'
+import { getTodayISODate, isValidISODate } from '../../features/offers/utils/availability'
 import { LandingFooter } from '../../components/landing'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -15,6 +17,7 @@ import PaymentRequestReceipt from '../../features/booking/PaymentRequestReceipt'
 import BookingReceipt from '../../features/booking/BookingReceipt'
 import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
 import PaymentAccountInstructions from '../../components/booking/PaymentAccountInstructions'
+import { getBookingReferenceKind } from '../../features/booking/reference'
 import { formatManilaDateTime } from '../../features/booking/format'
 import { formatMoney } from '../../features/offers/utils/public-package'
 import {
@@ -24,7 +27,6 @@ import {
 } from '../../features/booking/payment'
 import { getSubmissionAttempt } from '../../components/booking/utils/booking-request-utils'
 
-const terminalStatuses = new Set(['REJECTED', 'CANCELLED', 'EXPIRED'])
 const newGuest = () => ({
   firstName: '',
   lastName: '',
@@ -57,7 +59,8 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
   const [needsRefresh, setNeedsRefresh] = useState(false)
   const balance = getBalancePaymentState(reservation, submissions)
   const awaitingRefresh = submittedId && !submissions.some((item) => item.id === submittedId)
-  const disabled = balance.disabled || Boolean(awaitingRefresh) || needsRefresh
+  const disabled =
+    balance.disabled || !credentials?.email || Boolean(awaitingRefresh) || needsRefresh
   const staleProof = Boolean(form.file && form.fileBalance !== balance.amount)
 
   const refreshStatus = async () => {
@@ -212,7 +215,9 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
             ? 'Refresh this booking before submitting another proof.'
             : awaitingRefresh
               ? 'Proof submitted. Refresh to load its review status before uploading again.'
-              : balance.message}
+              : !credentials?.email
+                ? 'Contact the resort to settle this booking; online proof requires a contact email.'
+                : balance.message}
         </p>
       )}
       {errors.form ? (
@@ -273,7 +278,9 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
   )
 }
 
-function OccupantsPanel({ credentials, reservation, registration, refresh }) {
+export function OccupantsPanel({ credentials, reservation, registration, refresh }) {
+  const todayISODate = useTodayISODate()
+  const saveInFlight = useRef(false)
   const initialGuests = registration.occupants.map((guest) => ({
     firstName: guest.firstName,
     lastName: guest.lastName,
@@ -286,15 +293,37 @@ function OccupantsPanel({ credentials, reservation, registration, refresh }) {
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const disabled = terminalStatuses.has(reservation.status)
-  const update = (index, key, value) =>
+  const disabled = reservation.status !== 'CONFIRMED' || !credentials?.email
+  const update = (index, key, value) => {
     setGuests((current) =>
       current.map((guest, guestIndex) =>
         guestIndex === index ? { ...guest, [key]: value } : guest,
       ),
     )
+    setErrors((current) => {
+      const next = { ...current }
+      delete next[`occupants.${index}.${key}`]
+      return next
+    })
+  }
 
   const save = async () => {
+    if (disabled || saveInFlight.current) return
+    const dateErrors = Object.fromEntries(
+      guests.flatMap((guest, index) =>
+        guest.dateOfBirth &&
+        (!isValidISODate(guest.dateOfBirth) || guest.dateOfBirth > getTodayISODate())
+          ? [
+              [
+                `occupants.${index}.dateOfBirth`,
+                'Date of birth cannot be invalid or in the future.',
+              ],
+            ]
+          : [],
+      ),
+    )
+    if (Object.keys(dateErrors).length) return setErrors(dateErrors)
+    saveInFlight.current = true
     setErrors({})
     setMessage('')
     setBusy(true)
@@ -316,6 +345,7 @@ function OccupantsPanel({ credentials, reservation, registration, refresh }) {
         form: publicErrorMessage(error, 'Guest information could not be saved.'),
       })
     } finally {
+      saveInFlight.current = false
       setBusy(false)
     }
   }
@@ -339,6 +369,11 @@ function OccupantsPanel({ credentials, reservation, registration, refresh }) {
           </button>
         ) : null}
       </div>
+      {disabled ? (
+        <p className="mt-4 text-[13px] leading-relaxed text-ink/65">
+          Guest details are read-only for this booking. Contact the resort for corrections.
+        </p>
+      ) : null}
       <div className="mt-5 grid gap-4">
         {guests.map((guest, index) => (
           <fieldset className="rounded-xl border border-ink/10 p-4" key={index} disabled={disabled}>
@@ -371,9 +406,12 @@ function OccupantsPanel({ credentials, reservation, registration, refresh }) {
                 <input
                   className="ui-field mt-1"
                   type="date"
+                  max={todayISODate}
+                  aria-invalid={Boolean(errors[`occupants.${index}.dateOfBirth`])}
                   value={guest.dateOfBirth}
                   onChange={(event) => update(index, 'dateOfBirth', event.target.value)}
                 />
+                <ErrorText errors={errors} path={`occupants.${index}.dateOfBirth`} />
               </label>
               <label className="ui-label">
                 Email <span className="font-normal text-ink/45">(optional)</span>
@@ -443,20 +481,29 @@ export default function ManageBookingPage() {
   const [reservation, setReservation] = useState(null)
   const [paymentRequest, setPaymentRequest] = useState(null)
   const [registration, setRegistration] = useState(null)
+  const [registrationRevision, setRegistrationRevision] = useState(0)
+  const registrationSnapshot = useRef(null)
   const [submissions, setSubmissions] = useState([])
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [loading, setLoading] = useState(false)
+  const lookupSequence = useRef(0)
+  const activeReference = useRef(null)
 
   const refresh = useCallback(
-    async (nextCredentials = activeCredentials) => {
-      if (!nextCredentials) return
+    async (nextCredentials = activeCredentials, sequence = lookupSequence.current) => {
+      if (!nextCredentials || nextCredentials.bookingReference !== activeReference.current) return
       const [nextReservation, nextRegistration, proofResult] = await Promise.all([
         lookupReservation(nextCredentials),
         lookupOccupants(nextCredentials),
         lookupPaymentSubmissions(nextCredentials),
       ])
+      if (sequence !== lookupSequence.current) return
       setReservation(nextReservation)
+      if (JSON.stringify(registrationSnapshot.current) !== JSON.stringify(nextRegistration)) {
+        registrationSnapshot.current = nextRegistration
+        setRegistrationRevision((revision) => revision + 1)
+      }
       setRegistration(nextRegistration)
       setSubmissions(proofResult.submissions)
       setActiveCredentials({ ...nextCredentials, email: nextReservation.contact.email })
@@ -469,48 +516,60 @@ export default function ManageBookingPage() {
     setError('')
     setFieldErrors({})
     setLoading(true)
+    const sequence = ++lookupSequence.current
     const normalized = {
       bookingReference: credentials.bookingReference.trim().toUpperCase(),
     }
+    activeReference.current = normalized.bookingReference
+    registrationSnapshot.current = null
+    const referenceKind = getBookingReferenceKind(normalized.bookingReference)
+    if (!referenceKind) {
+      setFieldErrors({ bookingReference: 'Enter a valid MUNI- or PAYREQ- reference.' })
+      setReservation(null)
+      setPaymentRequest(null)
+      setRegistration(null)
+      setSubmissions([])
+      setActiveCredentials(null)
+      setLoading(false)
+      return
+    }
     try {
-      try {
+      if (referenceKind === 'request') {
         const nextPaymentRequest = await lookupBookingPaymentRequest({
           reference: normalized.bookingReference,
         })
+        if (sequence !== lookupSequence.current) return
         setPaymentRequest(nextPaymentRequest)
         setReservation(null)
         setRegistration(null)
         setSubmissions([])
         setActiveCredentials(null)
-      } catch (requestError) {
-        if (![400, 404].includes(requestError?.status)) throw requestError
-        await refresh(normalized)
+      } else {
+        await refresh(normalized, sequence)
+        if (sequence !== lookupSequence.current) return
         setPaymentRequest(null)
       }
     } catch (requestError) {
+      if (sequence !== lookupSequence.current) return
       setReservation(null)
       setPaymentRequest(null)
-      setFieldErrors(requestError?.fieldErrors ?? {})
+      setRegistration(null)
+      setSubmissions([])
+      setActiveCredentials(null)
+      setFieldErrors({
+        ...requestError?.fieldErrors,
+        bookingReference:
+          requestError?.fieldErrors?.bookingReference ?? requestError?.fieldErrors?.reference,
+      })
       setError(publicErrorMessage(requestError, 'The booking could not be loaded.'))
     } finally {
-      setLoading(false)
+      if (sequence === lookupSequence.current) setLoading(false)
     }
   }
 
   useEffect(() => {
     if (initial.bookingReference) lookup()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!reservation || reservation.status !== 'PENDING' || !reservation.deposit?.paymentDeadline)
-      return
-    const remaining = new Date(reservation.deposit.paymentDeadline).getTime() - Date.now()
-    const timeout = window.setTimeout(
-      () => refresh().catch(() => {}),
-      Math.max(1000, Math.min(remaining + 1000, 60000)),
-    )
-    return () => window.clearTimeout(timeout)
-  }, [reservation, refresh])
 
   return (
     <div
@@ -541,6 +600,7 @@ export default function ManageBookingPage() {
               <input
                 className="ui-field mt-2 uppercase"
                 placeholder="Enter your reference"
+                aria-invalid={Boolean(fieldErrors.bookingReference)}
                 required
                 autoComplete="off"
                 value={credentials.bookingReference}
@@ -559,7 +619,7 @@ export default function ManageBookingPage() {
               {error}
             </p>
           ) : null}
-          {paymentRequest ? (
+          {!loading && paymentRequest ? (
             <div className="mt-5 grid gap-5">
               <PaymentRequestSummary request={paymentRequest} />
               {paymentRequest.status === 'APPROVED' &&
@@ -567,17 +627,21 @@ export default function ManageBookingPage() {
                 <button
                   className="ui-button ui-button-primary justify-self-start"
                   type="button"
+                  disabled={loading}
                   onClick={async () => {
                     const approvedCredentials = {
                       bookingReference: getApprovedBookingReference(paymentRequest),
                     }
+                    const sequence = ++lookupSequence.current
+                    activeReference.current = approvedCredentials.bookingReference
                     setCredentials(approvedCredentials)
                     setLoading(true)
                     setError('')
                     try {
-                      await refresh(approvedCredentials)
-                      setPaymentRequest(null)
+                      await refresh(approvedCredentials, sequence)
+                      if (sequence === lookupSequence.current) setPaymentRequest(null)
                     } catch (requestError) {
+                      if (sequence !== lookupSequence.current) return
                       setError(
                         publicErrorMessage(
                           requestError,
@@ -585,7 +649,7 @@ export default function ManageBookingPage() {
                         ),
                       )
                     } finally {
-                      setLoading(false)
+                      if (sequence === lookupSequence.current) setLoading(false)
                     }
                   }}
                 >
@@ -599,17 +663,9 @@ export default function ManageBookingPage() {
               ) : null}
             </div>
           ) : null}
-          {reservation && registration ? (
+          {!loading && reservation && registration ? (
             <div className="mt-5 grid gap-5">
               <ReservationSummary reservation={reservation} />
-              {reservation.status === 'PENDING' &&
-              reservation.deposit?.paymentDeadline &&
-              Date.now() > new Date(reservation.deposit.paymentDeadline).getTime() ? (
-                <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-                  The payment deadline has passed. Status refreshes automatically; a pending proof
-                  may still be under review.
-                </p>
-              ) : null}
               <div className="grid grid-cols-2 items-start gap-5 max-[1000px]:grid-cols-1">
                 <PaymentProofPanel
                   key={reservation.bookingReference}
@@ -619,7 +675,7 @@ export default function ManageBookingPage() {
                   refresh={refresh}
                 />
                 <OccupantsPanel
-                  key={`${reservation.bookingReference}-${registration.registeredCount}`}
+                  key={`${reservation.bookingReference}-${registrationRevision}`}
                   credentials={activeCredentials}
                   reservation={reservation}
                   registration={registration}

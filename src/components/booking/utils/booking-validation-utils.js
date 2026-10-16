@@ -1,3 +1,4 @@
+import { isValidISODate } from '../../../features/offers/utils/availability'
 import { findOffer } from '../../../features/offers/utils/offer-catalog'
 import { isItemAvailableForDate } from '../../packages/packages-list-page'
 
@@ -27,6 +28,7 @@ export function getMaxAllowedGuests(selectedOffer, selectedAvailabilityItem, che
 
 export function getCheckInValidationMessage(checkInDate, todayISODate) {
   if (!checkInDate) return ''
+  if (!isValidISODate(checkInDate)) return 'Choose a valid check-in date.'
   return checkInDate < todayISODate ? 'Check-in date cannot be in the past.' : ''
 }
 

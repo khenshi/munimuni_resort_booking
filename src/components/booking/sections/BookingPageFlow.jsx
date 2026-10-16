@@ -45,6 +45,8 @@ export default function BookingPageFlow({
   isLoadingExtras,
   extrasError,
   retryBookingExtras,
+  retryQuote,
+  quoteError,
   onExtraQuantityValidityChange,
   extrasFieldError,
 }) {
@@ -188,6 +190,17 @@ export default function BookingPageFlow({
                   <p className="ui-field-error mt-4" role="alert">
                     {availabilityMessage}
                   </p>
+                ) : null}
+
+                {quoteError ? (
+                  <button
+                    type="button"
+                    className="ui-button ui-button-secondary mt-4"
+                    onClick={retryQuote}
+                    disabled={isCheckingAvailability || isSubmitting}
+                  >
+                    Retry availability & price
+                  </button>
                 ) : null}
 
                 {submitError ? (

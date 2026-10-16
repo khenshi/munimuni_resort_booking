@@ -8,7 +8,6 @@ export const paymentRequestFixture = {
   requiredInitialAmount: '1600.00',
   paymentOption: 'DOWNPAYMENT',
   downpaymentPercentage: 50,
-  method: 'E_WALLET',
   submittedAt: '2026-10-03T02:00:00.000Z',
   reviewedAt: null,
   bookingReference: null,

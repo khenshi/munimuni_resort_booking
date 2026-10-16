@@ -167,7 +167,7 @@ export default function BookingStepPayment({
             accept="image/jpeg,image/png,image/webp"
             aria-invalid={Boolean(paymentErrors?.file)}
             onChange={(event) => onChange('paymentProof', event.target.files?.[0] ?? null)}
-            required
+            required={!formData.paymentProof}
           />
           {paymentErrors?.file ? (
             <p className="ui-field-error" role="alert">

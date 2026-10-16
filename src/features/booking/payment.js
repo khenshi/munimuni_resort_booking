@@ -59,23 +59,13 @@ export function buildBookingPaymentPayload(quoteInput, formData, quote) {
 }
 
 /** A satisfied initial deposit can still leave a payable reservation balance. */
-export function getBalancePaymentState(reservation, submissions = [], now = Date.now()) {
+export function getBalancePaymentState(reservation, submissions = []) {
   const amount = reservation.paymentSummary?.balanceDue
-  if (!['PENDING', 'CONFIRMED'].includes(reservation.status))
+  if (reservation.status !== 'CONFIRMED')
     return {
       amount,
       disabled: true,
       message: 'Payment uploads are closed for this booking status.',
-    }
-  if (
-    reservation.status === 'PENDING' &&
-    (!reservation.deposit?.paymentDeadline ||
-      new Date(reservation.deposit.paymentDeadline).getTime() <= now)
-  )
-    return {
-      amount,
-      disabled: true,
-      message: 'The payment deadline has passed. Refresh this booking for its latest status.',
     }
   if (amount === '0.00')
     return { amount, disabled: true, message: 'This booking has no outstanding balance.' }

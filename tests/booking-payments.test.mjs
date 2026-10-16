@@ -38,7 +38,9 @@ const { default: BookingStepPayment } = await server.ssrLoadModule(
 const { default: BookingReservationSummary } = await server.ssrLoadModule(
   '/src/components/booking/layout/BookingReservationSummary.jsx',
 )
-const { PaymentProofPanel } = await server.ssrLoadModule('/src/pages/booking/ManageBookingPage.jsx')
+const { PaymentProofPanel, OccupantsPanel } = await server.ssrLoadModule(
+  '/src/pages/booking/ManageBookingPage.jsx',
+)
 const { default: PaymentRequestSummary } = await server.ssrLoadModule(
   '/src/features/booking/PaymentRequestSummary.jsx',
 )
@@ -155,17 +157,13 @@ test('verified downpayments allow exact balance settlement and rejected proofs c
     assert.equal(getBalancePaymentState({ ...reservation, status }).disabled, true)
   assert.equal(getBalancePaymentState({ ...reservation, paymentSummary: {} }).disabled, true)
   assert.equal(getBalancePaymentState({ ...reservation, status: 'PENDING' }).disabled, true)
-  const pending = {
-    ...reservation,
-    status: 'PENDING',
-    deposit: { paymentDeadline: '2026-12-01T00:00:00Z' },
-  }
+  // A legacy deadline must never reopen uploads for a removed reservation status.
   assert.equal(
-    getBalancePaymentState(pending, [], Date.parse('2026-11-30T00:00:00Z')).disabled,
-    false,
-  )
-  assert.equal(
-    getBalancePaymentState(pending, [], Date.parse('2026-12-01T00:00:00Z')).disabled,
+    getBalancePaymentState({
+      ...reservation,
+      status: 'PENDING',
+      deposit: { paymentDeadline: '2099-12-01T00:00:00Z' },
+    }).disabled,
     true,
   )
 })
@@ -607,4 +605,125 @@ test('booking print record includes current finances, guest registration, and pr
   ])
     assert.ok(html.includes(text), text)
   assert.doesNotMatch(html, /token=PRIVATE/)
+})
+
+test('public occupants are editable only before check-in with a contact email', () => {
+  for (const status of [
+    'CONFIRMED',
+    'CHECKED_IN',
+    'CHECKED_OUT',
+    'CANCELLED',
+    'PENDING',
+    'REJECTED',
+  ]) {
+    const html = renderToStaticMarkup(
+      createElement(OccupantsPanel, {
+        credentials: { email: 'guest@example.com' },
+        reservation: { status, stay: { guestCount: 2 } },
+        registration: { occupants: [], registeredCount: 0, expectedCount: 2 },
+      }),
+    )
+    if (status === 'CONFIRMED') assert.match(html, /Save complete guest list/)
+    else {
+      assert.doesNotMatch(html, /Save complete guest list|Add guest/)
+      assert.match(html, /read-only/)
+    }
+  }
+})
+
+test('missing contact email never offers payment or occupant mutations', () => {
+  const html = renderToStaticMarkup(
+    createElement(PaymentProofPanel, {
+      reservation,
+      credentials: { email: null },
+      submissions: [],
+      refresh: async () => {},
+    }),
+  )
+  assert.doesNotMatch(html, /Submit for review|type="file"/)
+  assert.match(html, /requires a contact email/)
+})
+
+test('returning to payment retains a receipt without requiring a second native file selection', () => {
+  const render = (paymentProof) =>
+    renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(BookingStepPayment, { formData: { ...form, paymentProof }, quote }),
+      ),
+    )
+  const retained = render(form.paymentProof).match(/<input[^>]*id="paymentProof"[^>]*>/)[0]
+  assert.doesNotMatch(retained, /required/)
+  assert.match(render(null).match(/<input[^>]*id="paymentProof"[^>]*>/)[0], /required/)
+})
+
+test('request inventory holds are displayed from the response without assuming a hold', () => {
+  for (const status of ['PENDING_REVIEW', 'REQUIRES_RECONCILIATION']) {
+    for (const inventoryHeld of [true, false, undefined]) {
+      const html = renderToStaticMarkup(
+        createElement(PaymentRequestSummary, { request: { status, inventoryHeld } }),
+      )
+      assert.match(
+        html,
+        new RegExp(
+          `Inventory held: ${inventoryHeld === true ? 'Yes' : inventoryHeld === false ? 'No' : 'Not available'}`,
+        ),
+      )
+    }
+  }
+})
+
+test('reservation summaries ignore retired deadlines and do not promise a pending confirmation', () => {
+  const html = renderToStaticMarkup(
+    createElement(ReservationSummary, {
+      reservation: {
+        ...reservation,
+        ...savedBooking,
+        deposit: { paymentDeadline: '2099-01-01T00:00:00Z' },
+      },
+    }),
+  )
+  assert.doesNotMatch(html, /Payment deadline|Awaiting verified deposit/)
+})
+
+test('lookup references route to their own public record type', async () => {
+  const { getBookingReferenceKind } = await server.ssrLoadModule(
+    '/src/features/booking/reference.js',
+  )
+  assert.equal(getBookingReferenceKind('PAYREQ-A1B2C3D4E5F60708'), 'request')
+  assert.equal(getBookingReferenceKind('MUNI-A1B2C3D4E5F60708'), 'reservation')
+  for (const value of ['', 'MUNI-', 'PAYREQ-XYZ', 'STAFF-A1B2C3D4E5F60708'])
+    assert.equal(getBookingReferenceKind(value), null)
+})
+
+test('checkout accepts backend-supported international contact data and enforces contract limits', async () => {
+  const {
+    getGuestInfoErrors,
+    sanitizePhoneInput,
+    getGuestValidationMessage,
+    sanitizeGuestCountInput,
+  } = await server.ssrLoadModule('/src/components/booking/utils/booking-form-utils.js')
+  const guest = {
+    firstName: '李',
+    lastName: 'Dela Peña',
+    phone: '+14155552671',
+    email: 'guest@example.com',
+  }
+  assert.ok(Object.values(getGuestInfoErrors(guest)).every((value) => !value))
+  assert.equal(sanitizePhoneInput('+1 (415) 555-2671'), '+14155552671')
+  assert.equal(sanitizePhoneInput('+123456789012345'), '+123456789012345')
+  assert.ok(getGuestInfoErrors({ ...guest, firstName: 'x'.repeat(101) }).firstName)
+  assert.ok(getGuestInfoErrors({ ...guest, phone: '+123' }).phone)
+  assert.equal(sanitizeGuestCountInput('1000', 1000), '1000')
+  assert.ok(getGuestValidationMessage('1.5', 1000))
+})
+
+test('malformed checkout dates are blocked before requesting a quote', async () => {
+  const { getCheckInValidationMessage } = await server.ssrLoadModule(
+    '/src/components/booking/utils/booking-validation-utils.js',
+  )
+  for (const date of ['2026-02-30', 'not-a-date', '2026-1-2'])
+    assert.match(getCheckInValidationMessage(date, '2026-01-01'), /valid/)
+  assert.equal(getCheckInValidationMessage('2026-11-20', '2026-10-16'), '')
 })

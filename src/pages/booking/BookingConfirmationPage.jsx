@@ -25,7 +25,7 @@ export default function BookingConfirmationPage() {
 
   const pageTitle =
     paymentRequest.status === 'APPROVED'
-      ? 'Your booking is confirmed'
+      ? 'Initial payment approved'
       : paymentRequest.status === 'PENDING_REVIEW'
         ? 'Booking request received'
         : 'Your booking request'

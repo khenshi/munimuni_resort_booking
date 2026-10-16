@@ -1,15 +1,12 @@
 import { formatMoney } from '../offers/utils/public-package'
-import { formatManilaDateTime, formatPaymentOption } from './format'
+import { formatPaymentOption } from './format'
 import { SavedBookingExtras, SavedBookingSchedule } from './SavedBookingDetails'
 
 const statusCopy = {
-  PENDING: 'Awaiting verified deposit or accommodation assignment.',
   CONFIRMED: 'Your booking is confirmed.',
   CHECKED_IN: 'Your stay is active and checked in.',
   CHECKED_OUT: 'Your stay has been completed and checked out.',
-  REJECTED: 'The resort rejected this booking. Please contact the resort.',
   CANCELLED: 'This booking was cancelled.',
-  EXPIRED: 'The payment window ended without an eligible pending proof or payment.',
 }
 
 const paymentStates = {
@@ -147,14 +144,6 @@ export default function ReservationSummary({ reservation }) {
               {formatMoney(reservation.paymentSummary.balanceDue)}
             </dd>
           </div>
-          {reservation.deposit?.paymentDeadline ? (
-            <div>
-              <dt className="text-xs text-ink/60">Payment deadline</dt>
-              <dd className="mt-1 font-medium text-ink">
-                {formatManilaDateTime(reservation.deposit.paymentDeadline)}
-              </dd>
-            </div>
-          ) : null}
         </dl>
       </section>
       <SavedBookingExtras booking={reservation} />

@@ -224,7 +224,6 @@ export default function PaymentRequestReceipt({ request }) {
             </Field>
             <Field label="Required initial payment">{money(request.requiredInitialAmount)}</Field>
             <Field label="Submitted payment amount">{money(request.amount)}</Field>
-            <Field label="Payment method">{words(request.method)}</Field>
             <Field label="Proof record">
               {request.proof?.url
                 ? 'Uploaded proof available through guest self-service'

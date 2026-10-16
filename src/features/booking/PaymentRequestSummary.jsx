@@ -11,16 +11,16 @@ const statusPresentation = {
     label: 'Payment under review',
     tone: 'bg-cyan/10 text-cyan',
     message:
-      'The resort received your details and proof. Inventory is held while staff verifies your initial payment. This is not yet a confirmed booking.',
+      'The resort received your details and proof for staff review. Your booking is confirmed only after approval.',
   },
   REQUIRES_RECONCILIATION: {
     label: 'Resort review required',
     tone: 'bg-amber-100 text-amber-900',
     message:
-      'The request could not hold inventory because availability or payment details conflicted. No booking is secured; please contact the resort for guidance.',
+      'Availability or payment details need resort review. No booking is confirmed; contact the resort before sending another payment.',
   },
   APPROVED: {
-    label: 'Booking confirmed',
+    label: 'Initial payment approved',
     tone: 'bg-emerald-100 text-emerald-800',
     message:
       'Staff approved your initial payment. Your confirmed reservation and verified payment were created together.',
@@ -29,7 +29,7 @@ const statusPresentation = {
     label: 'Request not approved',
     tone: 'bg-red-100 text-red-700',
     message:
-      'The request was not approved and its inventory hold was released. Start again with current availability and a new payment request.',
+      'The request was not approved and its inventory hold was released. Contact the resort about your submitted payment before starting another request.',
   },
 }
 
@@ -86,13 +86,24 @@ export default function PaymentRequestSummary({ request }) {
         {request.status === 'REQUIRES_RECONCILIATION' ? (
           <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
             {conflictCopy[request.conflict] || 'The submitted details need resort review.'}{' '}
-            Inventory held: No. A refund or alternate date is not automatic.
+            Inventory held:{' '}
+            {typeof request.inventoryHeld === 'boolean'
+              ? request.inventoryHeld
+                ? 'Yes'
+                : 'No'
+              : 'Not available'}
+            . A refund or alternate date is not automatic.
           </p>
         ) : null}
         {request.status === 'PENDING_REVIEW' ? (
           <p className="text-xs leading-relaxed text-ink/60">
-            Inventory held: {request.inventoryHeld === false ? 'No' : 'Yes'}. Staff review has no
-            automatic expiry.
+            Inventory held:{' '}
+            {typeof request.inventoryHeld === 'boolean'
+              ? request.inventoryHeld
+                ? 'Yes'
+                : 'No'
+              : 'Not available'}
+            . Staff review has no automatic expiry.
           </p>
         ) : null}
         {request.status === 'REJECTED' && rejectionReason ? (
@@ -151,12 +162,6 @@ export default function PaymentRequestSummary({ request }) {
                     : 'Submitted payment'}
               </dt>
               <dd className="mt-1 font-medium text-ink">{formatMoney(amount)}</dd>
-            </div>
-          ) : null}
-          {request.method ? (
-            <div>
-              <dt className="text-xs text-ink/60">Payment method</dt>
-              <dd className="mt-1 font-medium text-ink">{request.method.replaceAll('_', ' ')}</dd>
             </div>
           ) : null}
           {submittedAt ? (

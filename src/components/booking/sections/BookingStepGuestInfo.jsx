@@ -30,6 +30,7 @@ export default function BookingStepGuestInfo({
           type="text"
           className={inputClass}
           autoComplete="given-name"
+          maxLength={100}
           value={formData.firstName}
           onChange={(e) => onChange('firstName', e.target.value)}
           aria-invalid={Boolean(guestInfoErrors?.firstName)}
@@ -53,6 +54,7 @@ export default function BookingStepGuestInfo({
           type="text"
           className={inputClass}
           autoComplete="family-name"
+          maxLength={100}
           value={formData.lastName}
           onChange={(e) => onChange('lastName', e.target.value)}
           aria-invalid={Boolean(guestInfoErrors?.lastName)}
@@ -66,10 +68,10 @@ export default function BookingStepGuestInfo({
         ) : null}
       </div>
 
-      {/* Mobile Number */}
+      {/* Phone number */}
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="phone">
-          Mobile Number
+          Phone number
         </label>
         <input
           id="phone"
@@ -77,10 +79,10 @@ export default function BookingStepGuestInfo({
           className={inputClass}
           inputMode="tel"
           autoComplete="tel"
-          maxLength={13}
+          maxLength={16}
           value={formData.phone}
           onChange={(e) => onChange('phone', e.target.value)}
-          placeholder="09XXXXXXXXX"
+          placeholder="e.g. +639171234567"
           aria-invalid={Boolean(guestInfoErrors?.phone)}
           aria-describedby={guestInfoErrors?.phone ? 'phone-error' : undefined}
           required
@@ -102,6 +104,7 @@ export default function BookingStepGuestInfo({
           type="email"
           className={inputClass}
           autoComplete="email"
+          maxLength={320}
           value={formData.email}
           onChange={(e) => onChange('email', e.target.value)}
           aria-invalid={Boolean(guestInfoErrors?.email)}

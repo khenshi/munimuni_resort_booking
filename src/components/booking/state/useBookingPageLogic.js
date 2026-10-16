@@ -1,3 +1,4 @@
+import useTodayISODate from '../../../features/offers/hooks/useTodayISODate'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { listBookingExtras } from '../../../api/booking-extras'
@@ -6,13 +7,17 @@ import { quoteReservation } from '../../../api/reservations'
 import { submitBookingPaymentRequest } from '../../../api/booking-payment-requests'
 import { publicErrorMessage } from '../../../api/client'
 import { toOffer } from '../../../features/offers/utils/public-package'
-import { addDaysToISODate, getTodayISODate } from '../../../features/offers/utils/availability'
+import {
+  addDaysToISODate,
+  isValidISODate,
+  getTodayISODate,
+  getStayDateError,
+} from '../../../features/offers/utils/availability'
 import {
   createInitialBookingFormData,
   getGuestCapacityHint,
   getGuestInfoErrors,
   getGuestValidationMessage,
-  sanitizeGuestCountInput,
   sanitizePhoneInput,
 } from '../utils/booking-form-utils'
 import { getCheckInValidationMessage } from '../utils/booking-validation-utils'
@@ -93,17 +98,27 @@ export default function useBookingPageLogic() {
     }
   }, [offerId])
 
-  const todayISODate = getTodayISODate()
+  const todayISODate = useTodayISODate()
   const minCheckInDate = todayISODate
   const maxAllowedGuests = selectedOffer?.maxGuests ?? 1000
   const checkInValidationMessage = getCheckInValidationMessage(formData.checkInDate, todayISODate)
   const guestValidationMessage = getGuestValidationMessage(formData.guests, maxAllowedGuests)
-  const guestInfoErrors = { ...getGuestInfoErrors(formData), ...quoteFieldErrors, ...fieldErrors }
-  const hasGuestInfoErrors = Object.values(guestInfoErrors).some(Boolean)
+  const guestInfoErrors = {
+    ...getGuestInfoErrors(formData),
+    ...Object.fromEntries(
+      Object.entries({ ...quoteFieldErrors, ...fieldErrors }).filter(([, message]) =>
+        Boolean(message),
+      ),
+    ),
+  }
+  const hasGuestInfoErrors = ['firstName', 'lastName', 'phone', 'email'].some((key) =>
+    Boolean(guestInfoErrors[key]),
+  )
   const isOvernight = selectedOffer?.type === 'OVERNIGHT'
   const packageType = selectedOffer?.type === 'DAY_TOUR' || isOvernight ? selectedOffer.type : null
   const endDateError =
-    isOvernight && (!formData.checkOutDate || formData.checkOutDate <= formData.checkInDate)
+    isOvernight &&
+    (!isValidISODate(formData.checkOutDate) || formData.checkOutDate <= formData.checkInDate)
       ? 'Check-out must be after check-in.'
       : ''
   const paymentProofError = formData.paymentProof ? getPaymentProofError(formData.paymentProof) : ''
@@ -186,6 +201,7 @@ export default function useBookingPageLogic() {
       !Number.isInteger(guestCount) ||
       guestCount < 1 ||
       checkInValidationMessage ||
+      guestValidationMessage ||
       endDateError
     ) {
       setQuoteRecord(null)
@@ -237,6 +253,7 @@ export default function useBookingPageLogic() {
     formData.checkOutDate,
     formData.guests,
     checkInValidationMessage,
+    guestValidationMessage,
     endDateError,
     isOvernight,
     quoteInput,
@@ -247,7 +264,7 @@ export default function useBookingPageLogic() {
   const onChange = (key, value) => {
     if (submissionInFlight.current) return
     if (key === 'selectedExtras') value = canonicalSelectedExtras(value)
-    if (key === 'guests') value = sanitizeGuestCountInput(value, maxAllowedGuests)
+    if (key === 'guests') value = String(value)
     if (key === 'phone') value = sanitizePhoneInput(value)
     if (formData[key] === value) return
     if (key !== 'termsAccepted' && formData[key] !== value) submissionKey.current = null
@@ -272,10 +289,11 @@ export default function useBookingPageLogic() {
       'selectedExtras',
       'paymentOption',
     ].includes(key)
+    const errorKey = key === 'paymentProof' ? 'file' : key
     setFieldErrors((current) => {
-      if (!current[key]) return current
+      if (!current[errorKey]) return current
       const next = { ...current }
-      delete next[key]
+      delete next[errorKey]
       return next
     })
     setFormData((previous) => {
@@ -307,6 +325,7 @@ export default function useBookingPageLogic() {
   }
 
   const canProceed = useMemo(() => {
+    if (checkInValidationMessage || endDateError || guestValidationMessage) return false
     if (step === 1) {
       return Boolean(quote?.availability.available && !isCheckingAvailability)
     }
@@ -350,6 +369,9 @@ export default function useBookingPageLogic() {
     return false
   }, [
     step,
+    checkInValidationMessage,
+    endDateError,
+    guestValidationMessage,
     quote,
     isCheckingAvailability,
     formData,
@@ -366,6 +388,18 @@ export default function useBookingPageLogic() {
   const submitBooking = async (event) => {
     if (event?.preventDefault) event.preventDefault()
     if (step !== 4 || !canProceed || !selectedOffer || !quote || submissionInFlight.current) return
+    const dateError = getStayDateError({
+      checkInDate: formData.checkInDate,
+      checkOutDate: formData.checkOutDate,
+      isOvernight,
+      today: getTodayISODate(),
+    })
+    if (dateError) {
+      setQuoteRecord(null)
+      setStep(1)
+      setSubmitError(dateError)
+      return
+    }
     submissionInFlight.current = true
     setSubmitError('')
     setFieldErrors({})
@@ -380,7 +414,7 @@ export default function useBookingPageLogic() {
       submissionKey.current = null
       navigate('/booking-confirmation', {
         replace: true,
-        state: { paymentRequest, lookupEmail: payload.email },
+        state: { paymentRequest },
       })
     } catch (error) {
       const apiFields = error?.fieldErrors ?? {}
@@ -412,7 +446,12 @@ export default function useBookingPageLogic() {
       } else if (Object.keys(apiFields).some((key) => key.startsWith('selectedExtras'))) {
         setFormData((previous) => ({ ...previous, termsAccepted: false }))
         setStep(2)
-      } else if (apiFields.startDate || apiFields.endDate || apiFields.guestCount) {
+      } else if (
+        apiFields.startDate ||
+        apiFields.endDate ||
+        apiFields.guestCount ||
+        apiFields.specialRequests
+      ) {
         setStep(1)
       } else if (apiFields.firstName || apiFields.lastName || apiFields.email || apiFields.phone) {
         setFormData((previous) => ({ ...previous, termsAccepted: false }))
@@ -471,6 +510,8 @@ export default function useBookingPageLogic() {
     isLoadingExtras,
     extrasError,
     retryBookingExtras,
+    retryQuote: () => setQuoteRevision((revision) => revision + 1),
+    quoteError,
     onExtraQuantityValidityChange,
     extrasFieldError: quoteFieldErrors.selectedExtras || fieldErrors.selectedExtras,
     activeDateUnavailable: quote?.availability.available === false,

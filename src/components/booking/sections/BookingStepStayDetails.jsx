@@ -1,3 +1,4 @@
+import GuestCounter from '../../shared/inputs/GuestCounter'
 import { isValidISODate } from '../../../features/offers/utils/availability'
 import OvernightAvailabilityCalendar from '../../packages/details/OvernightAvailabilityCalendar'
 
@@ -156,14 +157,11 @@ export default function BookingStepStayDetails({
               <span className="text-xs font-medium text-ink/45">Max {maxGuests}</span>
             ) : null}
           </div>
-          <input
+          <GuestCounter
             id="guests"
-            type="number"
-            className={inputClass}
-            min="1"
             max={maxGuests}
             value={formData.guests}
-            onChange={(e) => onChange('guests', e.target.value)}
+            onChange={(value) => onChange('guests', value)}
             placeholder="Enter guest count"
             aria-invalid={Boolean(guestValidationMessage || guestInfoErrors?.guests)}
             aria-describedby={
@@ -204,6 +202,7 @@ export default function BookingStepStayDetails({
             <textarea
               id="specialRequest"
               rows="3"
+              maxLength={2000}
               className={`${inputClass} resize-y leading-relaxed`}
               value={formData.specialRequest}
               onChange={(e) => onChange('specialRequest', e.target.value)}
