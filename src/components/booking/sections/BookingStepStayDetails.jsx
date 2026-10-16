@@ -1,7 +1,8 @@
-import { addDaysToISODate } from '../../packages/packages-list-page'
+import { isValidISODate } from '../../../features/offers/utils/availability'
 import OvernightAvailabilityCalendar from '../../packages/details/OvernightAvailabilityCalendar'
 
 export default function BookingStepStayDetails({
+  embedded = false,
   formData,
   minCheckInDate,
   checkInValidationMessage,
@@ -18,41 +19,103 @@ export default function BookingStepStayDetails({
   const maxGuests = Number.isFinite(Number(maxAllowedGuests)) ? Number(maxAllowedGuests) : undefined
   const fieldClass = 'flex flex-col gap-1.5'
   const labelClass = 'text-[13px] font-semibold text-ink/75'
-  const inputClass = 'ui-field rounded-[12px]'
+  const inputClass = 'ui-field text-[13px]'
   const errorClass = 'ui-field-error'
+  const hasCompleteStay = Boolean(
+    isValidISODate(formData.checkInDate) &&
+    isValidISODate(formData.checkOutDate) &&
+    formData.checkOutDate > formData.checkInDate,
+  )
+  const displayDate = (value) =>
+    value
+      ? new Intl.DateTimeFormat('en-PH', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          timeZone: 'Asia/Manila',
+        }).format(new Date(`${value}T00:00:00+08:00`))
+      : 'Select date'
 
   return (
-    <div className="grid grid-cols-2 items-start gap-x-5 gap-y-4.5 max-[720px]:grid-cols-1">
-      <header className="col-span-full mb-1 flex items-start justify-between gap-4">
-        <div>
-          <h2 className="font-display text-[26px] text-ink">When are you visiting?</h2>
-          <p className="mt-1 text-sm leading-[1.6] text-ink/60">
-            Confirm your dates and group size before adding guest information.
-          </p>
-        </div>
-        {isCheckingAvailability ? (
-          <span
-            className="shrink-0 rounded-full border border-cyan/20 bg-cyan/[.08] px-3 py-1 text-xs font-semibold text-cyan"
-            role="status"
-          >
-            Checking…
-          </span>
-        ) : null}
-      </header>
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,.8fr)] items-start gap-x-6 gap-y-5 max-[720px]:grid-cols-1">
+      {!embedded ? (
+        <header className="col-span-full mb-1 flex items-start justify-between gap-4">
+          <div>
+            <h2 className="font-display text-[25px] text-ink">Dates & guests</h2>
+          </div>
+          {isCheckingAvailability ? (
+            <span
+              className="shrink-0 rounded-full border border-cyan/20 bg-cyan/[.08] px-3 py-1 text-xs font-semibold text-cyan"
+              role="status"
+            >
+              Checking…
+            </span>
+          ) : null}
+        </header>
+      ) : null}
 
       {/* Check-in Date */}
       <div className={fieldClass}>
-        <label className={labelClass} htmlFor="checkInDate">
-          Check-in / Visit Date
-        </label>
+        {selectedOffer?.type !== 'OVERNIGHT' ? (
+          <label className={labelClass} htmlFor="checkInDate">
+            Visit date
+          </label>
+        ) : null}
         {selectedOffer?.type === 'OVERNIGHT' ? (
-          <OvernightAvailabilityCalendar
-            packageSlug={selectedOffer.slug}
-            checkInDate={formData.checkInDate}
-            checkOutDate={formData.checkOutDate}
-            guestCount={formData.guests}
-            onChange={(value) => onChange('checkInDate', value)}
-          />
+          <details
+            id="booking-stay-dates"
+            className="group/dates"
+            open={
+              !hasCompleteStay ||
+              Boolean(
+                checkInValidationMessage ||
+                endDateError ||
+                guestInfoErrors?.checkInDate ||
+                guestInfoErrors?.checkOutDate,
+              )
+            }
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan [&::-webkit-details-marker]:hidden">
+              <span className="flex-1">
+                <span className="mb-1.5 block text-[13px] font-semibold text-ink/75">
+                  Stay dates
+                </span>
+                <span className="ui-field flex items-center justify-between gap-3 text-[13px]">
+                  <span>
+                    {hasCompleteStay
+                      ? `${displayDate(formData.checkInDate)} – ${displayDate(formData.checkOutDate)}`
+                      : 'Select check-in and check-out'}
+                  </span>
+                  <span className="text-xs font-medium text-ocean">
+                    <span className="group-open/dates:hidden">Edit</span>
+                    <span className="hidden group-open/dates:inline">Done</span>
+                  </span>
+                </span>
+              </span>
+            </summary>
+            <div className="mt-4">
+              <OvernightAvailabilityCalendar
+                checkInDate={formData.checkInDate}
+                checkOutDate={formData.checkOutDate}
+                onChange={({ checkInDate, checkOutDate }) => {
+                  onChange('checkInDate', checkInDate)
+                  onChange('checkOutDate', checkOutDate)
+                  if (
+                    checkOutDate > checkInDate &&
+                    typeof window !== 'undefined' &&
+                    window.requestAnimationFrame
+                  ) {
+                    window.requestAnimationFrame(() =>
+                      document
+                        .getElementById('booking-stay-dates')
+                        ?.querySelector('summary')
+                        ?.focus(),
+                    )
+                  }
+                }}
+              />
+            </div>
+          </details>
         ) : (
           <input
             id="checkInDate"
@@ -70,6 +133,11 @@ export default function BookingStepStayDetails({
             required
           />
         )}
+        {selectedOffer?.type === 'OVERNIGHT' && (endDateError || guestInfoErrors?.checkOutDate) ? (
+          <p className={errorClass} id="checkOutDate-error" role="alert">
+            {endDateError || guestInfoErrors?.checkOutDate}
+          </p>
+        ) : null}
         {checkInValidationMessage || guestInfoErrors?.checkInDate ? (
           <p className={errorClass} id="checkInDate-error" role="alert">
             {checkInValidationMessage || guestInfoErrors?.checkInDate}
@@ -77,91 +145,77 @@ export default function BookingStepStayDetails({
         ) : null}
       </div>
 
-      {/* Check-out Date (if overnight) */}
-      {selectedOffer?.type === 'OVERNIGHT' ? (
+      <div className="grid min-w-0 content-start gap-5">
+        {/* Guests */}
         <div className={fieldClass}>
-          <label className={labelClass} htmlFor="checkOutDate">
-            Check-out Date
-          </label>
+          <div className="flex items-center justify-between">
+            <label className={labelClass} htmlFor="guests">
+              Guests
+            </label>
+            {maxGuests ? (
+              <span className="text-xs font-medium text-ink/45">Max {maxGuests}</span>
+            ) : null}
+          </div>
           <input
-            id="checkOutDate"
-            type="date"
+            id="guests"
+            type="number"
             className={inputClass}
-            value={formData.checkOutDate}
-            min={addDaysToISODate(formData.checkInDate, 1)}
-            onChange={(e) => onChange('checkOutDate', e.target.value)}
-            aria-invalid={Boolean(endDateError || guestInfoErrors?.checkOutDate)}
+            min="1"
+            max={maxGuests}
+            value={formData.guests}
+            onChange={(e) => onChange('guests', e.target.value)}
+            placeholder="Enter guest count"
+            aria-invalid={Boolean(guestValidationMessage || guestInfoErrors?.guests)}
             aria-describedby={
-              endDateError || guestInfoErrors?.checkOutDate ? 'checkOutDate-error' : undefined
+              guestValidationMessage || guestInfoErrors?.guests
+                ? 'guests-error'
+                : guestCapacityHint
+                  ? 'guests-hint'
+                  : undefined
             }
+            required
           />
-          {endDateError || guestInfoErrors?.checkOutDate ? (
-            <p className={errorClass} id="checkOutDate-error" role="alert">
-              {endDateError || guestInfoErrors?.checkOutDate}
+          {guestValidationMessage || guestInfoErrors?.guests ? (
+            <p className={errorClass} id="guests-error" role="alert">
+              {guestValidationMessage || guestInfoErrors?.guests}
+            </p>
+          ) : null}
+          {guestCapacityHint ? (
+            <p className="text-xs leading-relaxed text-ink/60" id="guests-hint">
+              {guestCapacityHint}
             </p>
           ) : null}
         </div>
-      ) : null}
-
-      {/* Number of Guests */}
-      <div className={fieldClass}>
-        <div className="flex items-center justify-between">
-          <label className={labelClass} htmlFor="guests">
-            Number of Guests
-          </label>
-          {maxGuests ? (
-            <span className="text-xs font-medium text-ink/45">Max {maxGuests}</span>
-          ) : null}
-        </div>
-        <input
-          id="guests"
-          type="number"
-          className={inputClass}
-          min="1"
-          max={maxGuests}
-          value={formData.guests}
-          onChange={(e) => onChange('guests', e.target.value)}
-          placeholder="Enter guest count"
-          aria-invalid={Boolean(guestValidationMessage || guestInfoErrors?.guests)}
-          aria-describedby={
-            guestValidationMessage || guestInfoErrors?.guests
-              ? 'guests-error'
-              : guestCapacityHint
-                ? 'guests-hint'
-                : undefined
-          }
-          required
-        />
-        {guestValidationMessage || guestInfoErrors?.guests ? (
-          <p className={errorClass} id="guests-error" role="alert">
-            {guestValidationMessage || guestInfoErrors?.guests}
-          </p>
-        ) : null}
-        {guestCapacityHint ? (
-          <p className="text-xs leading-[1.35] text-ink/60" id="guests-hint">
-            {guestCapacityHint}
-          </p>
-        ) : null}
-      </div>
-
-      {/* Special Request */}
-      <div className={`${fieldClass} col-span-full`}>
-        <label className={labelClass} htmlFor="specialRequest">
-          Special request <span className="font-normal text-ink/45">(optional)</span>
-        </label>
-        <textarea
-          id="specialRequest"
-          rows="3"
-          className={`${inputClass} resize-y leading-[1.6]`}
-          value={formData.specialRequest}
-          onChange={(e) => onChange('specialRequest', e.target.value)}
-          placeholder="Any setup requests, celebration notes, or reminders"
-        />
-        {guestInfoErrors?.specialRequest ? (
-          <p className={errorClass} role="alert">
-            {guestInfoErrors.specialRequest}
-          </p>
-        ) : null}
+        <details className="group/request" open={Boolean(guestInfoErrors?.specialRequest)}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium text-ocean focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="group-open/request:hidden">
+              +
+            </span>
+            <span aria-hidden="true" className="hidden group-open/request:inline">
+              −
+            </span>
+            {formData.specialRequest ? 'Edit special request' : 'Add a special request'}{' '}
+            <span className="font-normal text-ink/45">(optional)</span>
+          </summary>
+          <div className="mt-2 flex flex-col gap-1.5">
+            <label className="sr-only" htmlFor="specialRequest">
+              Special request
+            </label>
+            <textarea
+              id="specialRequest"
+              rows="3"
+              className={`${inputClass} resize-y leading-relaxed`}
+              value={formData.specialRequest}
+              onChange={(e) => onChange('specialRequest', e.target.value)}
+              placeholder="Any requests for your visit"
+            />
+            {guestInfoErrors?.specialRequest ? (
+              <p className={errorClass} role="alert">
+                {guestInfoErrors.specialRequest}
+              </p>
+            ) : null}
+          </div>
+        </details>
       </div>
 
       {/* Availability warning if unavailable (at bottom to avoid shifting fields) */}

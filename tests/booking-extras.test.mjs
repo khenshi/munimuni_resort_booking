@@ -31,6 +31,151 @@ after(async () => {
   rmSync(cacheDir, { recursive: true, force: true })
 })
 
+const { default: BookingStepStayDetails } = await server.ssrLoadModule(
+  '/src/components/booking/sections/BookingStepStayDetails.jsx',
+)
+
+const { default: BookingStepsIndicator } = await server.ssrLoadModule(
+  '/src/components/booking/layout/BookingStepsIndicator.jsx',
+)
+
+function findElement(element, predicate) {
+  if (!element || typeof element !== 'object') return null
+  if (predicate(element)) return element
+  for (const child of [element.props?.children].flat(Infinity)) {
+    const found = findElement(child, predicate)
+    if (found) return found
+  }
+  return null
+}
+
+const stayProps = {
+  formData: {
+    checkInDate: '2026-11-29',
+    checkOutDate: '2026-12-02',
+    guests: '2',
+    specialRequest: '',
+  },
+  selectedOffer: { type: 'OVERNIGHT' },
+  minCheckInDate: '2026-10-16',
+  maxAllowedGuests: 8,
+  guestInfoErrors: {},
+}
+
+test('booking forwards both range endpoints including cleared checkout to form state', () => {
+  const changes = []
+  const element = BookingStepStayDetails({
+    ...stayProps,
+    onChange: (key, value) => changes.push([key, value]),
+  })
+  const calendar = findElement(
+    element,
+    (node) => node.type?.name === 'OvernightAvailabilityCalendar',
+  )
+  assert.ok(calendar)
+  assert.equal(calendar.props.checkInDate, '2026-11-29')
+  assert.equal(calendar.props.checkOutDate, '2026-12-02')
+  calendar.props.onChange({ checkInDate: '2026-12-03', checkOutDate: '' })
+  calendar.props.onChange({ checkInDate: '2026-12-03', checkOutDate: '2026-12-07' })
+  assert.deepEqual(changes, [
+    ['checkInDate', '2026-12-03'],
+    ['checkOutDate', ''],
+    ['checkInDate', '2026-12-03'],
+    ['checkOutDate', '2026-12-07'],
+  ])
+})
+
+test('stay fields retain day-tour date limits, capacity and errors with a single overnight picker', () => {
+  const overnight = renderToStaticMarkup(
+    createElement(BookingStepStayDetails, {
+      ...stayProps,
+      endDateError: 'Check-out must be after check-in.',
+    }),
+  )
+  assert.match(overnight, /Choose check-in and check-out dates/)
+  assert.doesNotMatch(overnight, /type="date"/)
+  assert.match(overnight, /Check-out must be after check-in/)
+  const dayTour = renderToStaticMarkup(
+    createElement(BookingStepStayDetails, {
+      ...stayProps,
+      selectedOffer: { type: 'DAY_TOUR' },
+      guestValidationMessage: 'Group is too large.',
+      guestCapacityHint: '8 resort slots available on selected date.',
+    }),
+  )
+  assert.match(dayTour, /type="date"[^>]*min="2026-10-16"/)
+  assert.match(dayTour, /max="8"/)
+  assert.match(dayTour, /aria-invalid="true"/)
+  assert.match(dayTour, /Group is too large/)
+  assert.match(dayTour, /8 resort slots available/)
+  assert.doesNotMatch(dayTour, /Choose check-in and check-out dates/)
+})
+
+test('booking disclosures keep complete dates compact and expose incomplete dates and field errors', () => {
+  const complete = BookingStepStayDetails(stayProps)
+  assert.equal(
+    findElement(complete, (node) => node.props?.id === 'booking-stay-dates').props.open,
+    false,
+  )
+  const incomplete = BookingStepStayDetails({
+    ...stayProps,
+    formData: { ...stayProps.formData, checkOutDate: '' },
+  })
+  assert.equal(
+    findElement(incomplete, (node) => node.props?.id === 'booking-stay-dates').props.open,
+    true,
+  )
+  const invalid = renderToStaticMarkup(
+    createElement(BookingStepStayDetails, {
+      ...stayProps,
+      formData: { ...stayProps.formData, checkInDate: 'bad-date' },
+    }),
+  )
+  assert.match(invalid, /Select check-in and check-out/)
+  const errors = BookingStepStayDetails({
+    ...stayProps,
+    guestInfoErrors: { checkOutDate: 'Choose another date', specialRequest: 'Request is too long' },
+  })
+  assert.equal(
+    findElement(errors, (node) => node.props?.id === 'booking-stay-dates').props.open,
+    true,
+  )
+  assert.equal(
+    findElement(
+      errors,
+      (node) => node.type === 'details' && node.props?.className === 'group/request',
+    ).props.open,
+    true,
+  )
+})
+
+test('horizontal booking steps show one active body and only completed steps can be edited', () => {
+  for (const step of [1, 2, 3, 4]) {
+    const html = renderToStaticMarkup(
+      createElement(
+        BookingStepsIndicator,
+        { step, formData: stayProps.formData },
+        createElement('input', { name: 'active-step-field' }),
+      ),
+    )
+    assert.equal((html.match(/aria-current="step"/g) || []).length, 1)
+    assert.equal((html.match(/name="active-step-field"/g) || []).length, 1)
+    assert.equal((html.match(/Go back to step/g) || []).length, step - 1)
+  }
+  const edits = []
+  const element = BookingStepsIndicator({
+    step: 3,
+    formData: stayProps.formData,
+    onStepClick: (value) => edits.push(value),
+  })
+  const edit = findElement(
+    element,
+    (node) => node.props?.['aria-label'] === 'Go back to step 1: Stay',
+  )
+  edit.props.onClick()
+  assert.deepEqual(edits, [1])
+})
+
 test('Extras and Payment receive the authoritative quote through the booking flow', async () => {
   const { default: BookingPageFlow } = await server.ssrLoadModule(
     '/src/components/booking/sections/BookingPageFlow.jsx',
@@ -65,11 +210,11 @@ test('Extras and Payment receive the authoritative quote through the booking flo
     const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'))
     if (step === 4) {
       assert.doesNotMatch(form, /Review your reservation/)
-      assert.match(form, /Payment details/)
+      assert.match(form, /Review &amp; pay/)
       assert.match(form, /₱1,500\.00/)
       assert.doesNotMatch(form, /0917 123 4567|0012 3456 7890|BDO Unibank/)
     }
-    if (step === 2) assert.match(form, /Enhance your stay/)
+    if (step === 2) assert.match(form, /Extras for your stay/)
   }
 })
 

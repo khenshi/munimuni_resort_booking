@@ -171,11 +171,8 @@ test('verified downpayments allow exact balance settlement and rejected proofs c
 })
 
 test('online methods require a nonblank reference and proof constraints remain enforced', () => {
-  for (const method of ['E_WALLET', 'BANK_TRANSFER', 'CARD', 'OTHER']) {
-    assert.match(getPaymentReferenceError(method, '  '), /transaction reference/)
-    assert.equal(getPaymentReferenceError(method, ' TEST '), '')
-  }
-  assert.equal(getPaymentReferenceError('CASH', ''), '')
+  assert.match(getPaymentReferenceError('  '), /transaction reference/)
+  assert.equal(getPaymentReferenceError(' TEST '), '')
   assert.match(getPaymentProofError(null), /Choose/)
   assert.match(getPaymentProofError({ type: 'application/pdf', size: 10 }), /JPEG/)
   assert.equal(getPaymentProofError({ type: 'image/png', size: 5 * 1024 * 1024 }), '')
@@ -213,6 +210,54 @@ test('checkout and sidebar distinguish total from initial downpayment', () => {
   assert.match(summary, /₱1,234\.57/)
   assert.match(summary, /Downpayment due now/)
   assert.match(summary, /₱456\.79/)
+})
+
+test('booking summary distinguishes overnight endpoints from a single day-tour visit date', () => {
+  const render = (type, checkInDate = '2026-11-20', checkOutDate = '2026-11-22') =>
+    renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(BookingReservationSummary, {
+          formData: { ...form, checkInDate, checkOutDate, guests: '2' },
+          selectedOffer: { title: 'Test stay', type },
+          detailsTo: '/packages',
+        }),
+      ),
+    )
+  const overnight = render('OVERNIGHT')
+  assert.match(overnight, /Check-in/)
+  assert.match(overnight, /Check-out/)
+  assert.match(overnight, /dateTime="2026-11-20"/)
+  assert.match(overnight, /dateTime="2026-11-22"/)
+  assert.match(overnight, /Nov 20, 2026/)
+  const dayTour = render('DAY_TOUR')
+  assert.match(dayTour, /Visit date/)
+  assert.equal((dayTour.match(/<time /g) || []).length, 1)
+  assert.doesNotMatch(dayTour, /Check-out/)
+  assert.match(render('OVERNIGHT', 'bad-date', ''), /Select date/)
+})
+
+test('booking summary omits inclusions while retaining the selected package and price', () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(BookingReservationSummary, {
+        formData: form,
+        selectedOffer: {
+          title: 'Test stay',
+          inclusions: ['Two family rooms', 'Swimming pool access'],
+        },
+        detailsTo: '/packages',
+        quote,
+      }),
+    ),
+  )
+  assert.doesNotMatch(html, /Package inclusions|Two family rooms|Swimming pool access/)
+  assert.match(html, /Test stay/)
+  assert.match(html, /Booking total/)
+  assert.match(html, /₱1,234\.57/)
 })
 
 test('balance panel shows exact amount with no editable amount and preserves proof status history', () => {

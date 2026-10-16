@@ -6,8 +6,8 @@ import BookingStepPayment from './BookingStepPayment'
 export default function BookingStepContent(props) {
   const { step } = props
 
-  if (step === 1) return <BookingStepStayDetails {...props} />
-  if (step === 2) return <BookingStepExtras {...props} />
-  if (step === 3) return <BookingStepGuestInfo {...props} />
-  return <BookingStepPayment {...props} />
+  if (step === 1) return <BookingStepStayDetails {...props} embedded />
+  if (step === 2) return <BookingStepExtras {...props} embedded />
+  if (step === 3) return <BookingStepGuestInfo {...props} embedded />
+  return <BookingStepPayment {...props} embedded />
 }

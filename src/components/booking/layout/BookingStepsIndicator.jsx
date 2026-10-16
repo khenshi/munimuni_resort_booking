@@ -1,61 +1,60 @@
+import { bookingPanelClass } from './booking-styles'
 import { stepLabels } from '../utils/booking-utils'
 
-export default function BookingStepsIndicator({ step, onStepClick }) {
+const stepNavClass =
+  'flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] border-0 bg-transparent p-0 text-xs font-medium focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-cyan max-[560px]:flex-col max-[560px]:gap-1.5 max-[560px]:text-[10px]'
+
+const titles = ['Dates & guests', 'Extras for your stay', 'Your details', 'Review & pay']
+
+export default function BookingStepsIndicator({ step, onStepClick, children }) {
   return (
-    <ol className="mb-6 flex list-none items-start p-0 max-[560px]:mb-5" aria-label="Booking steps">
-      {stepLabels.map((label, index) => {
-        const stepNumber = index + 1
-        const isDone = stepNumber < step
-        const isActive = stepNumber === step
-        return (
-          <li
-            key={label}
-            className={`relative flex flex-1 flex-col items-center gap-2 text-center after:absolute after:top-[17px] after:left-[calc(50%+22px)] after:h-px after:w-[calc(100%-44px)] last:after:hidden ${
-              isDone ? 'after:bg-cyan' : 'after:bg-ink/15'
-            }`}
-            aria-current={isActive ? 'step' : undefined}
-          >
-            {isDone ? (
-              <button
-                type="button"
-                onClick={() => onStepClick?.(stepNumber)}
-                className="group flex cursor-pointer flex-col items-center gap-2 border-0 bg-transparent p-0 transition-opacity hover:opacity-85 focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
-                aria-label={`Go back to step ${stepNumber}: ${label}`}
+    <section className={bookingPanelClass} aria-labelledby="booking-active-step-heading">
+      <ol
+        className="m-0 grid list-none grid-cols-4 gap-3 px-5 pt-5 pb-4 max-[560px]:gap-1.5 max-[560px]:px-3 max-[560px]:pt-4"
+        aria-label="Booking steps"
+      >
+        {stepLabels.map((label, index) => {
+          const number = index + 1
+          const done = number < step
+          const active = number === step
+          const content = (
+            <>
+              <span
+                className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full border text-[13px] font-medium max-[560px]:size-7 ${active ? 'border-ocean bg-ocean text-white' : done ? 'border-ocean/25 bg-ocean/[.04] text-ocean' : 'border-ink/45'}`}
+                aria-hidden="true"
               >
-                <span
-                  className="relative z-10 inline-flex size-9 items-center justify-center rounded-full border border-cyan bg-white text-sm font-bold text-cyan transition-colors group-hover:bg-cyan group-hover:text-white"
-                  aria-hidden="true"
+                {done ? '✓' : number}
+              </span>
+              <span className={active || done ? 'text-ink' : 'text-ink/45'}>{label}</span>
+            </>
+          )
+          return (
+            <li key={label} aria-current={active ? 'step' : undefined}>
+              {done ? (
+                <button
+                  type="button"
+                  className={`${stepNavClass} cursor-pointer hover:bg-ink/[.03]`}
+                  onClick={() => onStepClick?.(number)}
+                  aria-label={`Go back to step ${number}: ${label}`}
                 >
-                  ✓
-                </span>
-                <span className="text-xs font-medium text-ink/75 transition-colors group-hover:text-cyan max-[480px]:text-[10px]">
-                  {label}
-                </span>
-              </button>
-            ) : (
-              <div className="flex flex-col items-center gap-2">
-                <span
-                  className={`relative z-10 inline-flex size-9 items-center justify-center rounded-full border text-sm font-bold transition-colors ${
-                    isActive
-                      ? 'border-cyan bg-cyan text-white shadow-[0_5px_14px_rgba(0,169,216,.28)]'
-                      : 'border-ink/15 bg-white text-ink/45'
-                  }`}
-                  aria-hidden="true"
-                >
-                  {stepNumber}
-                </span>
-                <span
-                  className={`text-xs font-medium max-[480px]:text-[10px] ${
-                    isActive ? 'text-ink' : 'text-ink/45'
-                  }`}
-                >
-                  {label}
-                </span>
-              </div>
-            )}
-          </li>
-        )
-      })}
-    </ol>
+                  {content}
+                </button>
+              ) : (
+                <div className={stepNavClass}>{content}</div>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+      <div className="mx-5 border-t border-ink/20 pt-[22px] pb-5 max-[560px]:mx-4 max-[560px]:pt-5 max-[560px]:pb-4">
+        <h2
+          className={`m-0 font-body text-[22px] leading-snug font-medium tracking-[-.02em] text-ink ${step === 2 ? 'mb-1.5' : 'mb-5'}`}
+          id="booking-active-step-heading"
+        >
+          {titles[step - 1]}
+        </h2>
+        {children}
+      </div>
+    </section>
   )
 }
