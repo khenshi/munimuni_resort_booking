@@ -53,7 +53,7 @@ export default function OffersCardsByTab({
             imageLoading={index === 0 ? 'eager' : 'lazy'}
             onBookNowClick={() =>
               onBookNowClick
-                ? onBookNowClick(offer.title, offer.isUnavailableForSelectedDate)
+                ? onBookNowClick(offer.title, offer.isUnavailableForSelectedDate, offer.slug)
                 : true
             }
           />

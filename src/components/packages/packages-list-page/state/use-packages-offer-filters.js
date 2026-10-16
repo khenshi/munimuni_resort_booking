@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { defaultFilters } from '../../../../features/offers/utils/offer-list'
-import { getTodayISODate } from '../../../../features/offers/utils/availability'
+import useTodayISODate from '../../../../features/offers/hooks/useTodayISODate'
 
 const OFFERS_FILTERS_STORAGE_KEY = 'resortPackagesOffersFiltersV1'
 
@@ -45,21 +45,18 @@ function normalizeFilters(entry) {
 }
 
 export default function usePackagesOfferFilters(activeTab) {
+  const todayISODate = useTodayISODate()
   const [filtersByTab, setFiltersByTab] = useState(() => readStoredFilters())
 
   const activeFilters = useMemo(() => {
     const normalized = normalizeFilters(filtersByTab?.[activeTab])
-    const todayISODate = getTodayISODate()
 
-    if (
-      (activeTab === 'overnight' || activeTab === 'daytour') &&
-      (!normalized.checkInDate || normalized.checkInDate < todayISODate)
-    ) {
+    if ((activeTab === 'overnight' || activeTab === 'daytour') && !normalized.checkInDate) {
       return { ...normalized, checkInDate: todayISODate }
     }
 
     return normalized
-  }, [filtersByTab, activeTab])
+  }, [filtersByTab, activeTab, todayISODate])
 
   const updateActiveFilters = (patch) => {
     setFiltersByTab((prev) => ({
@@ -77,7 +74,11 @@ export default function usePackagesOfferFilters(activeTab) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    window.localStorage.setItem(OFFERS_FILTERS_STORAGE_KEY, JSON.stringify(filtersByTab))
+    try {
+      window.localStorage.setItem(OFFERS_FILTERS_STORAGE_KEY, JSON.stringify(filtersByTab))
+    } catch {
+      /* Filters remain usable when browser storage is unavailable. */
+    }
   }, [filtersByTab])
 
   return {

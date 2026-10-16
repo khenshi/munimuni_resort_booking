@@ -1,3 +1,4 @@
+import useTodayISODate from '../../../features/offers/hooks/useTodayISODate'
 import { useEffect, useRef, useState } from 'react'
 import {
   addDaysToISODate,
@@ -31,13 +32,19 @@ function displayDate(value) {
 }
 
 export default function OvernightAvailabilityCalendar({ checkInDate, checkOutDate, onChange }) {
-  const todayISODate = getTodayISODate()
-  const [viewDate, setViewDate] = useState(() => parseDate(checkInDate || todayISODate))
+  const todayISODate = useTodayISODate()
+  const [viewDate, setViewDate] = useState(() =>
+    parseDate(
+      isValidISODate(checkInDate) && checkInDate >= todayISODate ? checkInDate : todayISODate,
+    ),
+  )
   const [target, setTarget] = useState(checkInDate && !checkOutDate ? 'checkout' : 'checkin')
   const calendarRef = useRef(null)
   const focusDateRef = useRef(null)
-  const year = viewDate.getFullYear()
-  const month = viewDate.getMonth()
+  const visibleDate =
+    toISODate(viewDate).slice(0, 7) < todayISODate.slice(0, 7) ? parseDate(todayISODate) : viewDate
+  const year = visibleDate.getFullYear()
+  const month = visibleDate.getMonth()
   const firstDay = new Date(year, month, 1)
   const totalCells = Math.ceil((firstDay.getDay() + new Date(year, month + 1, 0).getDate()) / 7) * 7
   const monthDays = Array.from({ length: totalCells }, (_, index) => {
@@ -45,7 +52,7 @@ export default function OvernightAvailabilityCalendar({ checkInDate, checkOutDat
     return { date, isoDate: toISODate(date), isCurrentMonth: date.getMonth() === month }
   })
   const monthTitle = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric' }).format(
-    viewDate,
+    visibleDate,
   )
   const isFirstMonth = `${year}-${String(month + 1).padStart(2, '0')}` <= todayISODate.slice(0, 7)
 
@@ -57,7 +64,13 @@ export default function OvernightAvailabilityCalendar({ checkInDate, checkOutDat
   }, [year, month])
 
   const selectDate = (value) => {
-    if (target === 'checkin' || !checkInDate || value <= checkInDate) {
+    if (!isValidISODate(value) || value < getTodayISODate()) return
+    if (
+      target === 'checkin' ||
+      !isValidISODate(checkInDate) ||
+      checkInDate < getTodayISODate() ||
+      value <= checkInDate
+    ) {
       onChange({ checkInDate: value, checkOutDate: '' })
       setTarget('checkout')
     } else {
@@ -97,9 +110,13 @@ export default function OvernightAvailabilityCalendar({ checkInDate, checkOutDat
             type="button"
             onClick={() => {
               setTarget(key)
-              if (value) setViewDate(parseDate(value))
+              setViewDate(
+                parseDate(isValidISODate(value) && value >= todayISODate ? value : todayISODate),
+              )
             }}
-            disabled={key === 'checkout' && !checkInDate}
+            disabled={
+              key === 'checkout' && (!isValidISODate(checkInDate) || checkInDate < todayISODate)
+            }
             aria-pressed={target === key}
             className={`min-h-16 min-w-0 cursor-pointer border-0 border-b-2 px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan disabled:cursor-not-allowed disabled:opacity-50 ${target === key ? 'border-b-ocean bg-white' : 'border-b-transparent bg-transparent'}`}
           >
@@ -127,6 +144,7 @@ export default function OvernightAvailabilityCalendar({ checkInDate, checkOutDat
           type="button"
           className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-lg text-ink transition-colors duration-150 hover:bg-sand-soft hover:text-ocean"
           onClick={() => setViewDate(new Date(year, month + 1, 1))}
+          disabled={year >= 9999 && month === 11}
           aria-label="Next month"
         >
           ›

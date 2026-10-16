@@ -26,7 +26,11 @@ function readPackagesViewState() {
 function writePackagesViewState(nextState) {
   if (typeof window === 'undefined') return
 
-  window.sessionStorage.setItem(PACKAGES_VIEW_STATE_KEY, JSON.stringify(nextState))
+  try {
+    window.sessionStorage.setItem(PACKAGES_VIEW_STATE_KEY, JSON.stringify(nextState))
+  } catch {
+    /* Browsing remains available without session storage. */
+  }
 }
 
 export { readPackagesViewState, writePackagesViewState }

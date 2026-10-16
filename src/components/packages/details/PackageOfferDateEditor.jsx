@@ -1,8 +1,10 @@
+import GuestCounter from '../../shared/inputs/GuestCounter'
+import useTodayISODate from '../../../features/offers/hooks/useTodayISODate'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { checkPackageAvailability } from '../../../api/packages'
 import { publicErrorMessage } from '../../../api/client'
-import { getTodayISODate, isValidISODate } from '../../../features/offers/utils/availability'
+import { getStayDateError, isValidISODate } from '../../../features/offers/utils/availability'
 import OvernightAvailabilityCalendar from './OvernightAvailabilityCalendar'
 
 export default function PackageOfferDateEditor({
@@ -32,13 +34,14 @@ export default function PackageOfferDateEditor({
     error: '',
   })
   const [retryVersion, setRetryVersion] = useState(0)
-  const todayISODate = getTodayISODate()
+  const todayISODate = useTodayISODate()
   const minCheckInDate = todayISODate
 
   const isDateSelected = Boolean(checkInDate)
   const isPastOrTodaySelected = isDateSelected && checkInDate < todayISODate
   const parsedGuestCount = Number(guestCount)
-  const hasGuestCount = Number.isInteger(parsedGuestCount) && parsedGuestCount > 0
+  const hasGuestCount =
+    Number.isInteger(parsedGuestCount) && parsedGuestCount > 0 && parsedGuestCount <= 1000
   const exceedsPackageLimit = Boolean(maxGuests && parsedGuestCount > maxGuests)
   const hitsPackageLimit = Boolean(maxGuests && parsedGuestCount === maxGuests)
   const isOvernight = packageType === 'OVERNIGHT'
@@ -83,23 +86,25 @@ export default function PackageOfferDateEditor({
     ? 'Enter a valid guest count.'
     : exceedsPackageLimit
       ? `This package allows a maximum of ${maxGuests} guests.`
-      : !isDateSelected
-        ? isOvernight
-          ? 'Select your stay dates.'
-          : 'Select a visit date.'
-        : isPastOrTodaySelected
-          ? 'Check-in date cannot be in the past.'
-          : !hasCompleteRange
-            ? 'Choose a check-out date after check-in.'
-            : error
-              ? 'Availability not confirmed.'
-              : isChecking
-                ? 'Checking availability...'
-                : isUnavailableForSelectedDate
-                  ? availabilityReason || `This offer is unavailable on ${checkInDate}.`
-                  : availability?.available
-                    ? 'Available for your selected dates.'
-                    : 'Select dates to continue.'
+      : checkInDate && !isValidISODate(checkInDate)
+        ? 'Choose a valid date.'
+        : !isDateSelected
+          ? isOvernight
+            ? 'Select your stay dates.'
+            : 'Select a visit date.'
+          : isPastOrTodaySelected
+            ? 'Check-in date cannot be in the past.'
+            : !hasCompleteRange
+              ? 'Choose a check-out date after check-in.'
+              : error
+                ? 'Availability not confirmed.'
+                : isChecking
+                  ? 'Checking availability...'
+                  : isUnavailableForSelectedDate
+                    ? availabilityReason || `This offer is unavailable on ${checkInDate}.`
+                    : availability?.available
+                      ? 'Available for your selected dates.'
+                      : 'Select dates to continue.'
 
   useEffect(() => {
     if (!canCheck) return
@@ -133,7 +138,7 @@ export default function PackageOfferDateEditor({
   }, [canCheck, requestKey, packageSlug, isOvernight, checkInDate, checkOutDate, guestCount])
 
   const handleBookNow = () => {
-    if (!canBook) return
+    if (!canBook || getStayDateError({ checkInDate, checkOutDate, isOvernight })) return
 
     const params = new URLSearchParams({
       offerType,
@@ -226,16 +231,11 @@ export default function PackageOfferDateEditor({
               </label>
               {maxGuests ? <span className="text-[11px] text-ink/50">Max. {maxGuests}</span> : null}
             </div>
-            <input
+            <GuestCounter
               id="offer-details-guests"
-              type="number"
-              min="1"
               max={maxGuests || 1000}
-              className="ui-field text-[13px]"
               value={guestCount}
-              onChange={(event) => {
-                setGuestCount(event.target.value)
-              }}
+              onChange={setGuestCount}
               aria-invalid={!hasGuestCount || exceedsPackageLimit}
               aria-describedby="offer-details-guests-hint"
             />

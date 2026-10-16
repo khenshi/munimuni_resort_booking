@@ -1,3 +1,4 @@
+import GuestCounter from '../../../../../shared/inputs/GuestCounter'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getOfferInfoContent } from '../../../../../../features/offers/utils/offer-catalog'
@@ -11,6 +12,7 @@ export default function OffersFiltersBar({
   requiresStayDates,
   minCheckInDate,
   isPastOrTodaySelected,
+  selectionError,
   activeTab,
   allAvailableCount,
   overnightAvailableCount,
@@ -115,7 +117,11 @@ export default function OffersFiltersBar({
               type="date"
               className={fieldClass}
               value={checkOutDate}
-              min={checkInDate ? addDaysToISODate(checkInDate, 1) : undefined}
+              min={
+                checkInDate && checkInDate >= minCheckInDate
+                  ? addDaysToISODate(checkInDate, 1)
+                  : addDaysToISODate(minCheckInDate, 1)
+              }
               disabled={(activeTab !== 'overnight' && activeTab !== 'all') || !checkInDate}
               onChange={(event) => onCheckOutDateChange?.(event.target.value)}
             />
@@ -125,14 +131,12 @@ export default function OffersFiltersBar({
             <label htmlFor="offers-guests" className="font-body text-xs font-medium text-ink/60">
               Guests
             </label>
-            <input
+            <GuestCounter
               id="offers-guests"
-              type="number"
-              min="1"
-              className={fieldClass}
-              placeholder="e.g. 2"
               value={paxValue}
-              onChange={(event) => onPaxValueChange(event.target.value)}
+              required={false}
+              placeholder="Any"
+              onChange={onPaxValueChange}
             />
           </div>
         </div>
@@ -200,7 +204,12 @@ export default function OffersFiltersBar({
           </button>
         </div>
       ) : null}
-      {noticeMessage ? (
+      {selectionError ? (
+        <p role="alert" className="px-6 py-3 text-xs text-red-700">
+          {selectionError}
+        </p>
+      ) : null}
+      {!selectionError && noticeMessage ? (
         <p
           role="status"
           className={`px-6 pt-2 pb-4 text-xs leading-relaxed max-[700px]:px-4 ${noticeMessage.isWarning ? 'text-amber-800' : 'text-ink/65'}`}
