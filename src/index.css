@@ -446,8 +446,9 @@
   align-items: start;
   padding: 12px;
   border: 1px solid var(--color-border-soft);
-  border-radius: 16px;
+  border-radius: 24px;
   background: white;
+  box-shadow: 0 8px 28px rgb(22 32 51 / 4%);
   transition:
     border-color 250ms ease-out,
     box-shadow 250ms ease-out;
@@ -465,7 +466,9 @@
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 12px;
+  outline: 1px solid rgb(0 0 0 / 10%);
+  outline-offset: -1px;
   background: var(--color-sand-soft);
   transition: box-shadow 250ms ease-out;
 }
@@ -791,5 +794,137 @@
   .package-search-guests input {
     width: 88px;
     text-align: right;
+  }
+}
+.package-catalogue .package-card {
+  grid-template-columns: minmax(0, 1fr) 220px;
+  align-items: stretch;
+  gap: 0;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: 24px;
+  box-shadow: 0 6px 24px rgb(22 32 51 / 4%);
+}
+.package-catalogue .package-card-left {
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  padding: 0 24px 0 0;
+}
+.package-catalogue .package-card-photo {
+  border-radius: 12px;
+}
+.package-catalogue .package-card-details {
+  display: flex;
+  min-height: 225px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 8px 0 0;
+}
+.package-catalogue .package-card-details > a {
+  margin-top: auto;
+}
+.package-catalogue .package-card-actions {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 20px;
+  padding: 20px 12px 20px 24px;
+  border-left: 1px solid rgb(22 32 51 / 8%);
+}
+.package-catalogue .package-card-price {
+  margin: 0;
+  text-align: left;
+}
+.package-catalogue .package-card-buttons {
+  display: flex;
+}
+.package-catalogue .package-card-buttons .ui-button {
+  width: 100%;
+}
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+  .package-catalogue .package-card-left:has(.package-card-photo:hover),
+  .package-catalogue .package-card-left:has(.package-card-photo:focus-visible),
+  .package-catalogue .package-card-left:has(.package-card-photo button:focus-visible) {
+    grid-template-columns: 360px minmax(0, 1fr);
+  }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .package-catalogue .package-card {
+    grid-template-columns: minmax(0, 1fr) 190px;
+  }
+  .package-catalogue .package-card-left {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 20px;
+    padding-right: 20px;
+  }
+  .package-catalogue .package-card-details {
+    min-height: 180px;
+  }
+  .package-catalogue .package-card-actions {
+    padding-left: 20px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1099px) and (hover: hover) and (pointer: fine) {
+  .package-catalogue .package-card-left:has(.package-card-photo:hover),
+  .package-catalogue .package-card-left:has(.package-card-photo:focus-visible),
+  .package-catalogue .package-card-left:has(.package-card-photo button:focus-visible) {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+@media (max-width: 899px) {
+  .package-catalogue .package-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    border-radius: 20px;
+  }
+  .package-catalogue .package-card-left {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 20px;
+    padding: 12px;
+  }
+  .package-catalogue .package-card-details {
+    min-height: 180px;
+    padding: 4px 8px 0 0;
+  }
+  .package-catalogue .package-card-photo {
+    border-radius: 8px;
+  }
+  .package-catalogue .package-card-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    border-top: 1px solid rgb(22 32 51 / 8%);
+    border-left: 0;
+  }
+  .package-catalogue .package-card-buttons .ui-button {
+    min-width: 120px;
+  }
+}
+@media (max-width: 599px) {
+  .package-catalogue .package-card-left {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+  }
+  .package-catalogue .package-card-photo {
+    border-radius: 0;
+    aspect-ratio: 16 / 10;
+  }
+  .package-catalogue .package-card-details {
+    min-height: 0;
+    padding: 20px 20px 8px;
+  }
+  .package-catalogue .package-card-details > a {
+    margin-top: 12px;
+  }
+  .package-catalogue .package-card-price > p:last-child {
+    font-size: 16px;
+  }
+  .package-catalogue .package-card-buttons .ui-button {
+    min-width: 104px;
   }
 }
