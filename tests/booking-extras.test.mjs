@@ -269,23 +269,27 @@ test('extras discovery preserves server data and shared client error handling', 
     return Response.json({ pricing: { totalAmount: '1500.00' } })
   })
   await quoteReservation(input)
+  const { startCheckoutHold } = await server.ssrLoadModule('/src/api/checkout-holds.js')
+  fetchMock.mock.mockImplementation(async (_url, options) => {
+    assert.deepEqual(JSON.parse(options.body).selectedExtras, quotedSelections)
+    return Response.json({ reference: 'HOLD-0123456789ABCDEF' })
+  })
+  await startCheckoutHold({ ...input, paymentOption: 'FULL', idempotencyKey: 'hold-key' })
   fetchMock.mock.mockImplementation(async (_url, options) => {
     assert.ok(options.body instanceof FormData)
-    assert.deepEqual(JSON.parse(options.body.get('selectedExtras')), quotedSelections)
+    assert.equal(options.body.get('holdReference'), 'HOLD-0123456789ABCDEF')
+    assert.equal(options.body.get('selectedExtras'), null)
+    assert.equal(options.body.get('quotedTotalAmount'), null)
     assert.equal(options.headers['Content-Type'], undefined)
-    assert.equal(options.body.get('quotedTotalAmount'), '1500.00')
     return Response.json({ status: 'PENDING_REVIEW' })
   })
   await submitBookingPaymentRequest({
-    ...input,
-    quotedTotalAmount: '1500.00',
+    holdReference: 'HOLD-0123456789ABCDEF',
+    amount: '1500.00',
+    externalReference: 'test',
+    idempotencyKey: 'proof-key',
     file: new Blob(['proof']),
   })
-  fetchMock.mock.mockImplementation(async (_url, options) => {
-    assert.equal(options.body.get('selectedExtras'), '[]')
-    return Response.json({ status: 'PENDING_REVIEW' })
-  })
-  await submitBookingPaymentRequest({ file: new Blob(['proof']) })
 })
 
 test('selection changes and conflict refreshes cannot reuse an old quote', () => {

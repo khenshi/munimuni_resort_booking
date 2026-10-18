@@ -11,6 +11,7 @@ import BookingStepsIndicator from '../layout/BookingStepsIndicator'
 import BookingReservationSummary from '../layout/BookingReservationSummary'
 import BookingPackageOverview from '../layout/BookingPackageOverview'
 import { BookingLoadingSkeleton } from '../../shared/loading/LoadingSkeletons'
+import CheckoutHoldNotice from './CheckoutHoldNotice'
 
 export default function BookingPageFlow({
   pageHeading,
@@ -49,6 +50,8 @@ export default function BookingPageFlow({
   quoteError,
   onExtraQuantityValidityChange,
   extrasFieldError,
+  checkout,
+  restartCheckout,
 }) {
   const formRef = useRef(null)
   const navigate = useNavigate()
@@ -113,7 +116,9 @@ export default function BookingPageFlow({
           {pageHeading}
         </h1>
 
-        {isLoadingOffer ? (
+        {checkout?.error && !checkout.hold ? (
+          <CheckoutHoldNotice checkout={checkout} onRestart={restartCheckout} />
+        ) : isLoadingOffer ? (
           <BookingLoadingSkeleton />
         ) : loadError ? (
           <BookingStateNotice
@@ -151,10 +156,16 @@ export default function BookingPageFlow({
               onSubmit={handleFormSubmit}
               ref={formRef}
             >
-              <BookingStepsIndicator step={step} onStepClick={editStep}>
+              <BookingStepsIndicator
+                step={step}
+                onStepClick={editStep}
+                locked={Boolean(checkout?.hold) || isSubmitting}
+              >
                 <fieldset disabled={isSubmitting} className="min-w-0 border-0 p-0">
                   <BookingStepContent
                     quote={quote}
+                    checkout={checkout}
+                    restartCheckout={restartCheckout}
                     step={step}
                     selectedOffer={selectedOffer}
                     formData={formData}
@@ -217,7 +228,7 @@ export default function BookingPageFlow({
                     type="button"
                     className={actionButtonClass}
                     onClick={handlePrevious}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || Boolean(checkout?.hold)}
                   >
                     <span aria-hidden="true">←</span> Previous
                   </button>
@@ -243,7 +254,15 @@ export default function BookingPageFlow({
                       className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
                       disabled={!canProceed || isSubmitting}
                     >
-                      {isSubmitting ? 'Submitting for review…' : 'Submit booking and payment'}{' '}
+                      {isSubmitting
+                        ? checkout?.hold
+                          ? 'Submitting for review…'
+                          : 'Reserving your booking…'
+                        : !checkout?.hold
+                          ? 'Proceed to payment'
+                          : checkout.recovery?.proofKey
+                            ? 'Retry previous submission'
+                            : 'Submit payment for review'}{' '}
                       <span aria-hidden="true">→</span>
                     </button>
                   )}
@@ -259,6 +278,7 @@ export default function BookingPageFlow({
                 quote={quote}
                 isLoadingQuote={isCheckingAvailability}
                 step={step}
+                checkoutLocked={Boolean(checkout?.hold)}
               />
             </div>
           </div>

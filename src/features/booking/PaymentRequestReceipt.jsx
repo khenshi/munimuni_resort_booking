@@ -6,12 +6,12 @@ import {
 import { formatMoney } from '../offers/utils/public-package'
 import { formatManilaDateTime, formatPaymentOption, formatBookingDate } from './format'
 import { SavedBookingSchedule } from './SavedBookingDetails'
+import { paymentRejectionMessages } from './rejection'
 
 const labels = {
   PENDING_REVIEW: 'Payment under review',
   APPROVED: 'Initial payment approved',
   REJECTED: 'Request not approved',
-  REQUIRES_RECONCILIATION: 'Resort review required',
 }
 const messages = {
   PENDING_REVIEW:
@@ -19,14 +19,7 @@ const messages = {
   APPROVED:
     'Staff approved the initial payment and created a confirmed reservation. This document records the initial payment request; check the confirmed booking for its current status and balance.',
   REJECTED:
-    'Staff did not approve this request. Its inventory hold was released. This document does not confirm a booking or an approved payment.',
-  REQUIRES_RECONCILIATION:
-    'Availability or payment details require resort review. No booking is secured. A refund or alternate date is not automatic.',
-}
-const conflicts = {
-  PRICE_CHANGED: 'Package price changed before submission',
-  INVENTORY_UNAVAILABLE: 'Requested inventory unavailable',
-  AMOUNT_MISMATCH: 'Submitted amount differs from required initial payment',
+    'This request was not approved. Its inventory hold was released. Contact the resort about any transferred funds before paying again. This document does not confirm a booking or an approved payment.',
 }
 const words = (value) => value?.replaceAll('_', ' ').toLowerCase() || 'Not available'
 const money = (value) => (value == null ? 'Not available' : formatMoney(value))
@@ -98,9 +91,9 @@ export default function PaymentRequestReceipt({ request }) {
                 : 'No'
               : 'Not available'}
           </Field>
-          {request.conflict ? (
-            <Field label="Review conflict">
-              {conflicts[request.conflict] ?? words(request.conflict)}
+          {request.rejectionCode ? (
+            <Field label="Reason not approved">
+              {paymentRejectionMessages[request.rejectionCode] ?? words(request.rejectionCode)}
             </Field>
           ) : null}
           {(request.rejectionReason ?? request.review?.rejectionReason) ? (

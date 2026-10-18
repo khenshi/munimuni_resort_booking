@@ -40,7 +40,7 @@ export function getPaymentProofError(file) {
   return file.size > 5 * 1024 * 1024 ? 'The image must be 5 MB or smaller.' : ''
 }
 
-export function buildBookingPaymentPayload(quoteInput, formData, quote) {
+export function buildCheckoutHoldPayload(quoteInput, formData, quote) {
   const payment = getInitialPayment(quote, formData.paymentOption)
   if (!payment.amount) throw new Error('Refresh the quote before submitting payment.')
   return {
@@ -50,9 +50,16 @@ export function buildBookingPaymentPayload(quoteInput, formData, quote) {
     email: formData.email.trim().toLowerCase(),
     phone: formData.phone.trim(),
     specialRequests: formData.specialRequest.trim() || null,
-    quotedTotalAmount: quote.pricing.totalAmount,
     paymentOption: payment.option,
-    amount: payment.amount,
+  }
+}
+
+export function buildBookingPaymentPayload(hold, formData) {
+  if (!/^HOLD-[A-F0-9]{16}$/.test(hold?.reference) || !isPositiveMoney(hold.requiredInitialAmount))
+    throw new Error('Load the checkout hold before submitting payment.')
+  return {
+    holdReference: hold.reference,
+    amount: hold.requiredInitialAmount,
     externalReference: formData.externalReference.trim(),
     file: formData.paymentProof,
   }

@@ -6,7 +6,7 @@ const stepNavClass =
 
 const titles = ['Dates & guests', 'Extras for your stay', 'Your details', 'Review & pay']
 
-export default function BookingStepsIndicator({ step, onStepClick, children }) {
+export default function BookingStepsIndicator({ step, onStepClick, children, locked = false }) {
   return (
     <section className={bookingPanelClass} aria-labelledby="booking-active-step-heading">
       <ol
@@ -33,6 +33,7 @@ export default function BookingStepsIndicator({ step, onStepClick, children }) {
               {done ? (
                 <button
                   type="button"
+                  disabled={locked}
                   className={`${stepNavClass} cursor-pointer hover:bg-ink/[.03]`}
                   onClick={() => onStepClick?.(number)}
                   aria-label={`Go back to step ${number}: ${label}`}

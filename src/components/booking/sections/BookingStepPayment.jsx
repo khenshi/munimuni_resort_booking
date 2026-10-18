@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { formatMoney } from '../../../features/offers/utils/public-package'
 import { getInitialPayment } from '../../../features/booking/payment'
 import PaymentAccountInstructions from '../PaymentAccountInstructions'
+import CheckoutHoldNotice from './CheckoutHoldNotice'
 
 export default function BookingStepPayment({
   embedded = false,
@@ -13,14 +14,18 @@ export default function BookingStepPayment({
   quote,
   isCheckingAvailability,
   selectedOffer,
+  checkout,
+  restartCheckout,
 }) {
+  const hold = checkout?.hold
+  const canEnterProof = hold && (checkout.active || checkout.recovery?.proofKey)
   const payment = getInitialPayment(quote, formData.paymentOption)
   const reviewItemClass = 'grid content-start gap-1'
   const labelClass = 'text-xs font-medium text-ink/65'
   const inputClass = 'ui-field text-[13px]'
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="grid min-w-0 gap-5">
       {!embedded ? <h2 className="font-display text-[25px] text-ink">Review & pay</h2> : null}
 
       <details open className="group/review border-b border-ink/10 pb-5">
@@ -67,46 +72,50 @@ export default function BookingStepPayment({
         </dl>
       </details>
 
-      <fieldset className="min-w-0 border-0 p-0">
-        <legend className="mb-3 text-[15px] font-semibold text-ink">Choose how much to pay</legend>
-        <div
-          className={`grid gap-3 ${payment.options.length > 1 ? 'min-[560px]:grid-cols-2' : ''}`}
-        >
-          {payment.options.map((option) => (
-            <label
-              className={`flex cursor-pointer items-center gap-3 rounded-[14px] border p-4 transition-colors duration-150 ${
-                payment.option === option.value
-                  ? 'border-ocean/55 bg-ocean/[.035]'
-                  : 'border-ink/15 hover:border-ink/30'
-              }`}
-              key={option.value}
-            >
-              <input
-                className="size-4 shrink-0 accent-ocean"
-                type="radio"
-                name="paymentOption"
-                value={option.value}
-                checked={payment.option === option.value}
-                disabled={isCheckingAvailability || !quote?.availability.available}
-                onChange={() => onChange('paymentOption', option.value)}
-              />
-              <span className="text-sm text-ink">
-                <span className="block text-[13px] font-medium text-ink/70">{option.label}</span>
-                <span
-                  className={`mt-1 block text-[18px] leading-tight font-semibold tracking-tight ${payment.option === option.value ? 'text-ocean' : 'text-ink'}`}
-                >
-                  {formatMoney(option.amount)}
+      {!hold ? (
+        <fieldset className="min-w-0 border-0 p-0">
+          <legend className="mb-3 text-[15px] font-semibold text-ink">
+            Choose how much to pay
+          </legend>
+          <div
+            className={`grid gap-3 ${payment.options.length > 1 ? 'min-[560px]:grid-cols-2' : ''}`}
+          >
+            {payment.options.map((option) => (
+              <label
+                className={`flex cursor-pointer items-center gap-3 rounded-[14px] border p-4 transition-colors duration-150 ${
+                  payment.option === option.value
+                    ? 'border-ocean/55 bg-ocean/[.035]'
+                    : 'border-ink/15 hover:border-ink/30'
+                }`}
+                key={option.value}
+              >
+                <input
+                  className="size-4 shrink-0 accent-ocean"
+                  type="radio"
+                  name="paymentOption"
+                  value={option.value}
+                  checked={payment.option === option.value}
+                  disabled={isCheckingAvailability || !quote?.availability.available}
+                  onChange={() => onChange('paymentOption', option.value)}
+                />
+                <span className="text-sm text-ink">
+                  <span className="block text-[13px] font-medium text-ink/70">{option.label}</span>
+                  <span
+                    className={`mt-1 block text-[18px] leading-tight font-semibold tracking-tight ${payment.option === option.value ? 'text-ocean' : 'text-ink'}`}
+                  >
+                    {formatMoney(option.amount)}
+                  </span>
                 </span>
-              </span>
-            </label>
-          ))}
-        </div>
-        {paymentErrors?.paymentOption ? (
-          <p className="ui-field-error mt-2" role="alert">
-            {paymentErrors.paymentOption}
-          </p>
-        ) : null}
-      </fieldset>
+              </label>
+            ))}
+          </div>
+          {paymentErrors?.paymentOption ? (
+            <p className="ui-field-error mt-2" role="alert">
+              {paymentErrors.paymentOption}
+            </p>
+          ) : null}
+        </fieldset>
+      ) : null}
 
       {payment.option === 'DOWNPAYMENT' ? (
         <p className="-mt-3 text-xs leading-relaxed text-ink/60">
@@ -119,97 +128,114 @@ export default function BookingStepPayment({
         </p>
       ) : null}
 
-      <PaymentAccountInstructions compact />
+      <CheckoutHoldNotice checkout={checkout} onRestart={restartCheckout} />
 
-      <section
-        className="grid min-w-0 grid-cols-2 gap-4 border-t border-ink/10 pt-5 max-[560px]:grid-cols-1"
-        aria-labelledby="booking-receipt-heading"
-      >
-        <header className="col-span-full">
-          <h3 id="booking-receipt-heading" className="text-[15px] font-semibold text-ink">
-            Confirm your payment
-          </h3>
-          <p className="mt-1 text-xs leading-relaxed text-ink/60">
-            After paying, add your reference and receipt. Staff will review your payment.
-          </p>
-        </header>
-        {/* Transaction reference */}
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <label className={labelClass} htmlFor="externalReference">
-            Transaction reference
-          </label>
-          <input
-            id="externalReference"
-            className={inputClass}
-            maxLength="150"
-            value={formData.externalReference}
-            onChange={(event) => onChange('externalReference', event.target.value)}
-            placeholder="e.g. GCash Ref No. / Bank Ref"
-            required
-            aria-invalid={Boolean(paymentErrors?.externalReference)}
-          />
-          {paymentErrors?.externalReference ? (
-            <p className="ui-field-error" role="alert">
-              {paymentErrors.externalReference}
-            </p>
-          ) : null}
-        </div>
+      {!hold ? (
+        <p className="text-[13px] leading-relaxed text-ink/65">
+          Proceed to payment to reserve availability for a timed payment window. The exact amount
+          and time remaining will appear before you transfer.
+        </p>
+      ) : null}
 
-        {/* Payment receipt upload */}
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <label className={labelClass} htmlFor="paymentProof">
-            Receipt image
-          </label>
-          <input
-            id="paymentProof"
-            className={`${inputClass} file:mr-3 file:cursor-pointer file:rounded-[8px] file:border file:border-ink/15 file:bg-sand-soft file:px-3 file:py-1 file:font-body file:text-xs file:font-semibold file:text-ink hover:file:bg-white`}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            aria-invalid={Boolean(paymentErrors?.file)}
-            onChange={(event) => onChange('paymentProof', event.target.files?.[0] ?? null)}
-            required={!formData.paymentProof}
-          />
-          {paymentErrors?.file ? (
-            <p className="ui-field-error" role="alert">
-              {paymentErrors.file}
-            </p>
-          ) : (
-            <p className="text-xs text-ink/50">
-              JPEG, PNG, or WebP · Up to 5 MB · Used for payment verification.
-            </p>
-          )}
-          {formData.paymentProof && !paymentErrors?.file ? (
-            <p className="text-xs font-medium text-ocean">Attached: {formData.paymentProof.name}</p>
-          ) : null}
-        </div>
-      </section>
+      {hold && checkout.active && !checkout.recovery?.proofKey ? (
+        <PaymentAccountInstructions compact />
+      ) : null}
 
-      {/* Terms agreement */}
-      <div className="border-t border-ink/10 pt-5">
-        <label className="flex min-h-11 cursor-pointer items-start gap-3" htmlFor="termsAccepted">
-          <input
-            id="termsAccepted"
-            type="checkbox"
-            className="mt-0.5 size-4 shrink-0 accent-cyan"
-            checked={formData.termsAccepted}
-            disabled={!quote?.availability.available || isCheckingAvailability}
-            onChange={(event) => onChange('termsAccepted', event.target.checked)}
-          />
-          <span className="text-[13px] leading-[1.6] text-ink/70">
-            I confirm that my dates, guest count, contact details, and payment amount are correct,
-            and I agree to the{' '}
-            <Link
-              className="font-semibold text-cyan underline decoration-cyan/35 underline-offset-2"
-              to="/policies"
-              target="_blank"
-              rel="noopener noreferrer"
+      {canEnterProof ? (
+        <>
+          <section
+            className="grid min-w-0 grid-cols-2 gap-4 border-t border-ink/10 pt-5 max-[560px]:grid-cols-1"
+            aria-labelledby="booking-receipt-heading"
+          >
+            <header className="col-span-full">
+              <h3 id="booking-receipt-heading" className="text-[15px] font-semibold text-ink">
+                Add your receipt
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-ink/60">
+                Staff will review your reference and receipt.
+              </p>
+            </header>
+            {/* Transaction reference */}
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <label className={labelClass} htmlFor="externalReference">
+                Transaction reference
+              </label>
+              <input
+                id="externalReference"
+                className={inputClass}
+                maxLength="150"
+                value={formData.externalReference}
+                onChange={(event) => onChange('externalReference', event.target.value)}
+                placeholder="e.g. GCash Ref No. / Bank Ref"
+                required
+                aria-invalid={Boolean(paymentErrors?.externalReference)}
+              />
+              {paymentErrors?.externalReference ? (
+                <p className="ui-field-error" role="alert">
+                  {paymentErrors.externalReference}
+                </p>
+              ) : null}
+            </div>
+
+            {/* Payment receipt upload */}
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <label className={labelClass} htmlFor="paymentProof">
+                Receipt image
+              </label>
+              <input
+                id="paymentProof"
+                className={`${inputClass} file:mr-3 file:cursor-pointer file:rounded-[8px] file:border file:border-ink/15 file:bg-sand-soft file:px-3 file:py-1 file:font-body file:text-xs file:font-semibold file:text-ink hover:file:bg-white`}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-invalid={Boolean(paymentErrors?.file)}
+                onChange={(event) => onChange('paymentProof', event.target.files?.[0] ?? null)}
+                required={!formData.paymentProof}
+              />
+              {paymentErrors?.file ? (
+                <p className="ui-field-error" role="alert">
+                  {paymentErrors.file}
+                </p>
+              ) : (
+                <p className="text-xs text-ink/50">JPEG, PNG, or WebP · Up to 5 MB</p>
+              )}
+              {formData.paymentProof && !paymentErrors?.file ? (
+                <p className="text-xs font-medium text-ocean">
+                  Attached: {formData.paymentProof.name}
+                </p>
+              ) : null}
+            </div>
+          </section>
+
+          {/* Terms agreement */}
+          <div className="border-t border-ink/10 pt-5">
+            <label
+              className="flex min-h-11 cursor-pointer items-start gap-3"
+              htmlFor="termsAccepted"
             >
-              booking and cancellation policy
-            </Link>
-            .
-          </span>
-        </label>
-      </div>
+              <input
+                id="termsAccepted"
+                type="checkbox"
+                className="mt-0.5 size-4 shrink-0 accent-cyan"
+                checked={formData.termsAccepted}
+                disabled={!quote?.availability.available || isCheckingAvailability}
+                onChange={(event) => onChange('termsAccepted', event.target.checked)}
+              />
+              <span className="text-[13px] leading-[1.6] text-ink/70">
+                I confirm my booking details and payment amount, and agree to the{' '}
+                <Link
+                  className="font-semibold text-cyan underline decoration-cyan/35 underline-offset-2"
+                  to="/policies"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  booking and cancellation policy
+                </Link>
+                .
+              </span>
+            </label>
+          </div>
+        </>
+      ) : null}
     </div>
   )
 }

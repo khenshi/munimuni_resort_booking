@@ -1,5 +1,6 @@
 import { LandingFooter } from '../../components/landing'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { readCheckoutRecovery, writeCheckoutRecovery } from '../../features/booking/checkout-hold'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   getApprovedBookingReference,
@@ -18,6 +19,13 @@ export default function BookingConfirmationPage() {
   const [paymentRequest, setPaymentRequest] = useState(initialRequest)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  useEffect(() => {
+    if (
+      paymentRequest?.reference &&
+      readCheckoutRecovery()?.requestReference === paymentRequest.reference
+    )
+      writeCheckoutRecovery(null)
+  }, [paymentRequest?.reference])
   if (!paymentRequest) return <Navigate to="/manage-booking" replace />
 
   const reference = getPaymentRequestReference(paymentRequest)

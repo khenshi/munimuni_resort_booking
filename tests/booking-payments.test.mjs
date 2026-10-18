@@ -21,11 +21,13 @@ after(async () => {
 })
 const {
   buildBookingPaymentPayload,
+  buildCheckoutHoldPayload,
   getInitialPayment,
   getBalancePaymentState,
   getPaymentReferenceError,
   getPaymentProofError,
 } = await server.ssrLoadModule('/src/features/booking/payment.js')
+const { startCheckoutHold } = await server.ssrLoadModule('/src/api/checkout-holds.js')
 const { submitBookingPaymentRequest } = await server.ssrLoadModule(
   '/src/api/booking-payment-requests.js',
 )
@@ -100,7 +102,7 @@ test('payment choices preserve exact server strings and configured percentage', 
   }
 })
 
-test('checkout submits the chosen server amount, full quote total, and canonical extras', async (t) => {
+test('checkout freezes booking details in a hold, then submits only the held amount and proof', async (t) => {
   const previousWindow = globalThis.window
   globalThis.window = { setTimeout, clearTimeout }
   t.after(() => {
@@ -117,20 +119,39 @@ test('checkout submits the chosen server amount, full quote total, and canonical
     ['FULL', '1234.57'],
     ['DOWNPAYMENT', '456.79'],
   ]) {
-    const payload = buildBookingPaymentPayload(input, { ...form, paymentOption }, quote)
+    const holdPayload = buildCheckoutHoldPayload(input, { ...form, paymentOption }, quote)
     fetchMock.mock.mockImplementation(async (_url, options) => {
-      assert.equal(options.body.get('paymentOption'), paymentOption)
+      const body = JSON.parse(options.body)
+      assert.equal(body.paymentOption, paymentOption)
+      assert.equal(body.email, 'guest@example.com')
+      assert.deepEqual(body.selectedExtras, input.selectedExtras)
+      assert.equal(body.quotedTotalAmount, undefined)
+      return Response.json({ reference: 'HOLD-0123456789ABCDEF', requiredInitialAmount: amount })
+    })
+    const hold = await startCheckoutHold({ ...holdPayload, idempotencyKey: 'hold-key' })
+    const payload = buildBookingPaymentPayload(hold, form)
+    fetchMock.mock.mockImplementation(async (_url, options) => {
+      assert.equal(options.body.get('holdReference'), 'HOLD-0123456789ABCDEF')
+      assert.equal(options.body.get('paymentOption'), null)
       assert.equal(options.body.get('amount'), amount)
-      assert.equal(options.body.get('quotedTotalAmount'), '1234.57')
-      assert.equal(options.body.get('email'), 'guest@example.com')
+      assert.equal(options.body.get('quotedTotalAmount'), null)
+      assert.equal(options.body.get('email'), null)
       assert.equal(options.body.get('externalReference'), 'TEST-REFERENCE')
-      assert.deepEqual(JSON.parse(options.body.get('selectedExtras')), input.selectedExtras)
+      assert.equal(options.body.get('selectedExtras'), null)
+      assert.deepEqual([...options.body.keys()].sort(), [
+        'amount',
+        'externalReference',
+        'file',
+        'holdReference',
+        'idempotencyKey',
+      ])
       assert.equal(options.headers['Content-Type'], undefined)
       return Response.json({ status: 'PENDING_REVIEW' })
     })
     await submitBookingPaymentRequest({ ...payload, idempotencyKey: 'test-key' })
   }
-  assert.throws(() => buildBookingPaymentPayload(input, form, null), /Refresh the quote/)
+  assert.throws(() => buildCheckoutHoldPayload(input, form, null), /Refresh the quote/)
+  assert.throws(() => buildBookingPaymentPayload(null, form), /Load the checkout hold/)
 })
 
 test('retry identity includes payment option even when two options have identical amounts', () => {
@@ -192,7 +213,8 @@ test('checkout and sidebar distinguish total from initial downpayment', () => {
   const selectedRadio = html.match(/<input[^>]*value="DOWNPAYMENT"[^>]*>/)?.[0]
   assert.match(selectedRadio, /checked=""/)
   assert.doesNotMatch(html, /Full payment required/)
-  assert.match(html, /id="externalReference"[^>]*required/)
+  assert.doesNotMatch(html, /id="externalReference"/)
+  assert.match(html, /Proceed to payment/)
   const summary = renderToStaticMarkup(
     createElement(
       MemoryRouter,
@@ -404,7 +426,7 @@ test('legacy summaries tolerate missing snapshots and fall back to calendar date
 })
 
 test('all request statuses show saved totals separately from downpayment with no invented current balance', () => {
-  for (const status of ['PENDING_REVIEW', 'APPROVED', 'REJECTED', 'REQUIRES_RECONCILIATION']) {
+  for (const status of ['PENDING_REVIEW', 'APPROVED', 'REJECTED']) {
     const html = renderToStaticMarkup(
       createElement(PaymentRequestSummary, {
         request: {
@@ -521,7 +543,7 @@ test('print acknowledgment includes the complete public request details without 
   ])
     assert.ok(html.includes(text), text)
   assert.doesNotMatch(html, /token=PRIVATE|href="https:\/\/example.com/)
-  for (const status of ['APPROVED', 'REJECTED', 'REQUIRES_RECONCILIATION']) {
+  for (const status of ['APPROVED', 'REJECTED']) {
     const result = renderToStaticMarkup(
       createElement(Receipt, {
         request: {
@@ -530,13 +552,11 @@ test('print acknowledgment includes the complete public request details without 
           bookingReference: status === 'APPROVED' ? 'MUNI-ABCD1234EF567890' : null,
           reviewedAt: '2026-10-03T03:00:00.000Z',
           rejectionReason: status === 'REJECTED' ? 'Unreadable proof' : null,
-          conflict: status === 'REQUIRES_RECONCILIATION' ? 'AMOUNT_MISMATCH' : null,
         },
       }),
     )
     if (status === 'APPROVED') assert.match(result, /MUNI-ABCD1234EF567890/)
     if (status === 'REJECTED') assert.match(result, /Unreadable proof/)
-    if (status === 'REQUIRES_RECONCILIATION') assert.match(result, /Submitted amount differs/)
   }
   assert.doesNotThrow(() =>
     renderToStaticMarkup(createElement(Receipt, { request: { status: 'PENDING_REVIEW' } })),
@@ -650,7 +670,16 @@ test('returning to payment retains a receipt without requiring a second native f
       createElement(
         MemoryRouter,
         null,
-        createElement(BookingStepPayment, { formData: { ...form, paymentProof }, quote }),
+        createElement(BookingStepPayment, {
+          formData: { ...form, paymentProof },
+          quote,
+          checkout: {
+            hold: { expiresAt: '2027-01-01T00:00:00Z', requiredInitialAmount: '1234.57' },
+            active: true,
+            now: Date.now(),
+            storageAvailable: true,
+          },
+        }),
       ),
     )
   const retained = render(form.paymentProof).match(/<input[^>]*id="paymentProof"[^>]*>/)[0]
@@ -659,7 +688,7 @@ test('returning to payment retains a receipt without requiring a second native f
 })
 
 test('request inventory holds are displayed from the response without assuming a hold', () => {
-  for (const status of ['PENDING_REVIEW', 'REQUIRES_RECONCILIATION']) {
+  for (const status of ['PENDING_REVIEW']) {
     for (const inventoryHeld of [true, false, undefined]) {
       const html = renderToStaticMarkup(
         createElement(PaymentRequestSummary, { request: { status, inventoryHeld } }),

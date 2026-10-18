@@ -5,6 +5,7 @@ import {
 import { formatMoney } from '../offers/utils/public-package'
 import { formatManilaDateTime, formatPaymentOption } from './format'
 import { SavedBookingExtras, SavedBookingSchedule } from './SavedBookingDetails'
+import { paymentRejectionMessages } from './rejection'
 
 const statusPresentation = {
   PENDING_REVIEW: {
@@ -12,12 +13,6 @@ const statusPresentation = {
     tone: 'bg-cyan/10 text-cyan',
     message:
       'The resort received your details and proof for staff review. Your booking is confirmed only after approval.',
-  },
-  REQUIRES_RECONCILIATION: {
-    label: 'Resort review required',
-    tone: 'bg-amber-100 text-amber-900',
-    message:
-      'Availability or payment details need resort review. No booking is confirmed; contact the resort before sending another payment.',
   },
   APPROVED: {
     label: 'Initial payment approved',
@@ -33,12 +28,6 @@ const statusPresentation = {
   },
 }
 
-const conflictCopy = {
-  PRICE_CHANGED: 'The package price changed before submission.',
-  INVENTORY_UNAVAILABLE: 'The requested inventory was no longer available.',
-  AMOUNT_MISMATCH: 'The submitted payment amount did not match the required initial payment.',
-}
-
 export default function PaymentRequestSummary({ request }) {
   const presentation = statusPresentation[request.status] ?? {
     label: request.status || 'Request received',
@@ -49,7 +38,7 @@ export default function PaymentRequestSummary({ request }) {
   const bookingReference = getApprovedBookingReference(request)
   const amount = request.amount
   const submittedAt = request.submittedAt ?? request.createdAt
-  const rejectionReason = request.rejectionReason ?? request.review?.rejectionReason
+  const rejectionReason = paymentRejectionMessages[request.rejectionCode] ?? request.rejectionReason
   const proof = request.proof
   const booking = request.booking
   const total = booking?.pricing?.totalAmount ?? request.totalAmount
@@ -83,18 +72,6 @@ export default function PaymentRequestSummary({ request }) {
           </p>
         ) : null}
 
-        {request.status === 'REQUIRES_RECONCILIATION' ? (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            {conflictCopy[request.conflict] || 'The submitted details need resort review.'}{' '}
-            Inventory held:{' '}
-            {typeof request.inventoryHeld === 'boolean'
-              ? request.inventoryHeld
-                ? 'Yes'
-                : 'No'
-              : 'Not available'}
-            . A refund or alternate date is not automatic.
-          </p>
-        ) : null}
         {request.status === 'PENDING_REVIEW' ? (
           <p className="text-xs leading-relaxed text-ink/60">
             Inventory held:{' '}

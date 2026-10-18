@@ -40,6 +40,7 @@ export default function BookingReservationSummary({
   quote,
   isLoadingQuote,
   step = 1,
+  checkoutLocked = false,
 }) {
   const [isOpen, setIsOpen] = useState(true)
   const payment = getInitialPayment(quote, formData.paymentOption)
@@ -257,12 +258,14 @@ export default function BookingReservationSummary({
             </p>
           )}
         </section>
-        <Link
-          to={editSelectionTo}
-          className="mt-3 inline-flex min-h-11 items-center text-xs font-medium text-ocean underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
-        >
-          Change package or dates
-        </Link>
+        {!checkoutLocked ? (
+          <Link
+            to={editSelectionTo}
+            className="mt-3 inline-flex min-h-11 items-center text-xs font-medium text-ocean underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+          >
+            Change package or dates
+          </Link>
+        ) : null}
       </div>
     </aside>
   )
