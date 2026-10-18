@@ -6,10 +6,46 @@ function methodLabel(method) {
   return method === 'BANK_TRANSFER' ? 'Bank transfer' : 'E-wallet'
 }
 
-function PaymentAccountDetails({ account }) {
+function PaymentQr({ account }) {
+  const [failed, setFailed] = useState(false)
+  if (failed)
+    return (
+      <div className="text-xs leading-relaxed text-ink/60" role="status">
+        <p>QR unavailable. Use the account details.</p>
+        <button
+          type="button"
+          className="min-h-11 cursor-pointer font-medium text-ocean underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+          onClick={() => setFailed(false)}
+        >
+          Retry QR code
+        </button>
+      </div>
+    )
   return (
-    <>
-      <dl className="mt-2 grid gap-3 text-[13px]">
+    <img
+      className="size-32 rounded-[10px] border border-ink/10 bg-white object-contain"
+      src={account.qr.url}
+      alt={`${account.institution} payment QR code`}
+      width="128"
+      height="128"
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
+function PaymentAccountDetails({ account, compact = false }) {
+  return (
+    <div
+      className={
+        compact && account.qr?.url
+          ? 'grid items-start gap-4 min-[480px]:grid-cols-[minmax(0,1fr)_128px]'
+          : 'grid gap-3'
+      }
+    >
+      <dl
+        className={`grid content-start gap-3 text-[13px] ${compact && !account.qr?.url ? 'min-[480px]:grid-cols-2' : ''}`}
+      >
         <div className="grid gap-0.5">
           <dt className="text-xs text-ink/55">Account name</dt>
           <dd className="m-0 font-medium">{account.accountName}</dd>
@@ -19,20 +55,11 @@ function PaymentAccountDetails({ account }) {
           <dd className="m-0 font-medium break-all">{account.accountNumber}</dd>
         </div>
       </dl>
+      {account.qr?.url ? <PaymentQr key={account.qr.url} account={account} /> : null}
       {account.instructions ? (
-        <p className="mt-3 text-xs leading-relaxed text-ink/65">{account.instructions}</p>
+        <p className="col-span-full text-xs leading-relaxed text-ink/60">{account.instructions}</p>
       ) : null}
-      {account.qr?.url ? (
-        <img
-          className="mt-3 size-40 rounded-lg border border-ink/10 object-contain"
-          src={account.qr.url}
-          alt={`${account.institution} payment QR code`}
-          width={account.qr.width}
-          height={account.qr.height}
-          loading="lazy"
-        />
-      ) : null}
-    </>
+    </div>
   )
 }
 
@@ -40,6 +67,9 @@ export default function PaymentAccountInstructions({ compact = false }) {
   const [accounts, setAccounts] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [selectedAccountId, setSelectedAccountId] = useState(null)
+  const selectedAccount =
+    accounts.find((account) => account.id === selectedAccountId) ?? accounts[0]
 
   const loadAccounts = useCallback(async () => {
     setLoading(true)
@@ -67,11 +97,13 @@ export default function PaymentAccountInstructions({ compact = false }) {
       }
     >
       <h3 className={compact ? 'text-[15px] font-semibold' : 'font-semibold'}>
-        {compact ? 'Send your payment' : 'Payment instructions'}
+        {compact ? 'Pay to a resort account' : 'Payment instructions'}
       </h3>
-      <p className="mt-1 text-xs leading-relaxed text-ink/60">
-        Use one of the resort accounts below. Confirm the recipient before sending.
-      </p>
+      {!compact ? (
+        <p className="mt-1 text-xs leading-relaxed text-ink/60">
+          Use one of the resort accounts below. Confirm the recipient before sending.
+        </p>
+      ) : null}
       {loading ? <p className="mt-3 text-ink/60">Loading payment accounts…</p> : null}
       {!loading && error ? (
         <div className="mt-3 grid gap-2">
@@ -90,43 +122,56 @@ export default function PaymentAccountInstructions({ compact = false }) {
           Payment instructions are temporarily unavailable. Contact the resort before sending money.
         </p>
       ) : null}
-      {!loading && !error && accounts.length ? (
-        <div className={`mt-3 grid items-start gap-3 ${compact ? 'min-[560px]:grid-cols-2' : ''}`}>
-          {accounts.map((account) =>
-            compact ? (
-              <details
-                open
-                className="group/account min-w-0 rounded-[14px] border border-ink/10 px-4 py-2"
-                key={account.id}
-              >
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[13px] focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-cyan [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 font-medium">{account.institution}</span>
-                  <span className="flex shrink-0 items-center gap-2 text-[11px] text-ink/55">
-                    {methodLabel(account.method)}
-                    <span className="group-open/account:rotate-180" aria-hidden="true">
-                      ⌄
+      {!loading && !error && selectedAccount && compact ? (
+        <div className="mt-3 overflow-hidden rounded-[14px] border border-ink/10">
+          {accounts.length > 1 ? (
+            <fieldset className="m-0 border-0 border-b border-solid border-ink/10 bg-sand-soft/30 p-2">
+              <legend className="sr-only">Choose a payment account</legend>
+              <div className="flex flex-wrap gap-2">
+                {accounts.map((account) => (
+                  <label key={account.id} className="relative min-w-0 flex-1 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="paymentDestination"
+                      className="peer sr-only"
+                      value={account.id}
+                      checked={account.id === selectedAccount.id}
+                      onChange={() => setSelectedAccountId(account.id)}
+                    />
+                    <span className="flex min-h-11 items-center justify-center rounded-[8px] border border-transparent px-3 py-2 text-center text-[13px] font-medium break-words text-ink/60 transition-colors duration-150 peer-checked:border-ink/15 peer-checked:bg-white peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cyan hover:text-ink">
+                      {account.institution}
                     </span>
-                  </span>
-                </summary>
-                <div className="border-t border-ink/10 pt-2 pb-3">
-                  <PaymentAccountDetails account={account} />
-                </div>
-              </details>
-            ) : (
-              <article
-                className="rounded-xl border border-ink/10 bg-sand-soft/40 p-4"
-                key={account.id}
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h4 className="font-semibold">{account.institution}</h4>
-                  <span className="text-xs font-semibold text-ink/55">
-                    {methodLabel(account.method)}
-                  </span>
-                </div>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+          <div className="p-4" aria-live="polite">
+            <p className="mb-3 text-xs text-ink/55">
+              {methodLabel(selectedAccount.method)}
+              {accounts.length === 1 ? ` · ${selectedAccount.institution}` : ''}
+            </p>
+            <PaymentAccountDetails key={selectedAccount.id} account={selectedAccount} compact />
+          </div>
+        </div>
+      ) : !loading && !error && accounts.length ? (
+        <div className="mt-3 grid items-start gap-3">
+          {accounts.map((account) => (
+            <article
+              className="rounded-xl border border-ink/10 bg-sand-soft/40 p-4"
+              key={account.id}
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h4 className="font-semibold">{account.institution}</h4>
+                <span className="text-xs font-semibold text-ink/55">
+                  {methodLabel(account.method)}
+                </span>
+              </div>
+              <div className="mt-3">
                 <PaymentAccountDetails account={account} />
-              </article>
-            ),
-          )}
+              </div>
+            </article>
+          ))}
         </div>
       ) : null}
       {!compact ? (
