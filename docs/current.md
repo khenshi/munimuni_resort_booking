@@ -137,8 +137,10 @@ Leaving the page, refreshing, closing a tab or switching to a banking app does n
 cancel checkout. Returning resumes the original timer; the server expires unused
 holds automatically. A new checkout requires a new key and an availability check.
 
-After selecting **I've made the transfer**, customers submit their receipt instead.
-Cancellation stays hidden after refresh, and a failed or uncertain cancellation can
+Customers pay, attach their receipt and transaction reference, then submit directly
+for staff review. There is no separate transfer-confirmation step. Payment details
+hide cancellation, and saved proof keys keep it blocked after an uncertain submission.
+A failed or uncertain cancellation can
 be retried with the same original key. A payment already submitted for review cannot
 be cancelled through this action. Cancelling checkout does not reverse a transfer
 or cancel a confirmed reservation.

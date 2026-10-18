@@ -256,17 +256,6 @@ export default function BookingPageFlow({
                         : 'Continue'}{' '}
                       <span aria-hidden="true">→</span>
                     </button>
-                  ) : checkout?.hold && !checkout.hasTransferred && checkout.active ? (
-                    <button
-                      type="button"
-                      className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
-                      disabled={isSubmitting}
-                      onClick={checkout.markTransferred}
-                    >
-                      {checkout.recovery?.cancelRequested
-                        ? 'I already transferred money'
-                        : 'I’ve made the transfer'}
-                    </button>
                   ) : (
                     <button
                       key="submit"

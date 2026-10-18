@@ -3,18 +3,8 @@ import { formatMoney } from '../../../features/offers/utils/public-package'
 
 export default function CheckoutHoldNotice({ checkout, onRestart }) {
   if (!checkout) return null
-  const {
-    hold,
-    active,
-    now,
-    recovery,
-    isBusy,
-    isRestoring,
-    error,
-    storageAvailable,
-    cancelled,
-    hasTransferred,
-  } = checkout
+  const { hold, active, now, recovery, isBusy, isRestoring, error, storageAvailable, cancelled } =
+    checkout
   if (!hold)
     return (
       <div className="grid gap-3">
@@ -129,11 +119,6 @@ export default function CheckoutHoldNotice({ checkout, onRestart }) {
           <Link to="/manage-booking" className="ui-button ui-button-secondary justify-self-start">
             Check payment request
           </Link>
-        ) : hasTransferred ? (
-          <p className="text-[13px] leading-relaxed text-ink/75" role="status">
-            You marked this transfer as made. Contact the resort about your payment before starting
-            another checkout.
-          </p>
         ) : (
           <>
             <p className="text-[13px] leading-relaxed text-ink/75" role="status">
@@ -168,7 +153,7 @@ export default function CheckoutHoldNotice({ checkout, onRestart }) {
           {checkout.cancelError}
         </p>
       ) : null}
-      {recovery?.cancelRequested && !hasTransferred && !isBusy && !checkout.cancelError ? (
+      {recovery?.cancelRequested && !recovery?.proofKey && !isBusy && !checkout.cancelError ? (
         <p className="text-xs leading-relaxed text-ink/65" role="status">
           Cancellation has not been confirmed. Retry cancellation; your original expiry still
           applies.
@@ -178,11 +163,9 @@ export default function CheckoutHoldNotice({ checkout, onRestart }) {
         <div className="flex items-center justify-between gap-3">
           {active ? (
             <p className="text-xs leading-relaxed text-ink/60">
-              {hasTransferred
-                ? recovery?.proofKey
-                  ? 'Retry with your original payment details.'
-                  : 'Submit your receipt before time runs out.'
-                : 'Leaving this page keeps the timer running.'}
+              {recovery?.proofKey
+                ? 'Retry with your original payment details.'
+                : 'Pay and submit your receipt before time runs out. Leaving keeps the timer running.'}
             </p>
           ) : null}
           <button

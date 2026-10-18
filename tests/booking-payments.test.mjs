@@ -630,7 +630,6 @@ test('returning to payment retains a receipt without requiring a second native f
           checkout: {
             hold: { expiresAt: '2027-01-01T00:00:00Z', requiredInitialAmount: '1234.57' },
             active: true,
-            hasTransferred: true,
             now: Date.now(),
             storageAvailable: true,
           },

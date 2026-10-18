@@ -20,6 +20,7 @@ export function readCheckoutRecovery() {
       window.sessionStorage.removeItem(storageKey)
       return null
     }
+    delete record.transferMade
     return record
   } catch {
     return null
@@ -38,7 +39,6 @@ export function writeCheckoutRecovery(record) {
         offerId,
         offerType,
         savedAt,
-        transferMade,
         cancelRequested,
       } = record
       window.sessionStorage.setItem(
@@ -51,7 +51,6 @@ export function writeCheckoutRecovery(record) {
           offerId,
           offerType,
           savedAt,
-          transferMade: transferMade === true,
           cancelRequested: cancelRequested === true,
         }),
       )
@@ -73,8 +72,19 @@ export function isActiveCheckoutHold(hold, now = Date.now()) {
   )
 }
 
-export function hasCheckoutTransfer(recovery) {
-  return Boolean(recovery?.transferMade || recovery?.proofKey || recovery?.requestReference)
+export function hasCheckoutSubmission(recovery) {
+  return Boolean(recovery?.proofKey || recovery?.requestReference)
+}
+
+export function canRestartExpiredCheckout(hold, recovery) {
+  return Boolean(
+    hold?.reference &&
+    hold.reference === recovery?.reference &&
+    hold.status === 'EXPIRED' &&
+    hold.inventoryHeld === false &&
+    !recovery?.proofKey &&
+    !recovery?.requestReference,
+  )
 }
 
 export function canCancelCheckoutHold(hold, recovery, now = Date.now()) {
@@ -83,7 +93,7 @@ export function canCancelCheckoutHold(hold, recovery, now = Date.now()) {
     hold.reference === recovery?.reference &&
     typeof recovery?.startKey === 'string' &&
     /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(recovery.startKey) &&
-    !hasCheckoutTransfer(recovery) &&
+    !hasCheckoutSubmission(recovery) &&
     hold?.status !== 'CONVERTED' &&
     (isActiveCheckoutHold(hold, now) || recovery?.cancelRequested === true),
   )

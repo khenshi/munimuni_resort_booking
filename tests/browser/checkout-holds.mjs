@@ -334,7 +334,7 @@ async function scenario({
         state.loseProof = false
         return route.abort()
       }
-      if (['late-proof', 'return-during-proof'].includes(auditTest)) await proofGate
+      if (['late-start', 'late-proof', 'return-during-proof'].includes(auditTest)) await proofGate
       await json(state.request, 201)
       return
     }
@@ -455,7 +455,13 @@ async function scenario({
     await page.locator('[name=paymentOption][value=' + paymentOption + ']').check()
     await page.getByRole('button', { name: 'Proceed to payment' }).click()
     await page.locator('[role=timer]').waitFor()
-    await page.getByRole('button', { name: 'I’ve made the transfer', exact: true }).click()
+    await page.locator('#externalReference').fill('TEST-TRANSFER')
+    await page.locator('#paymentProof').setInputFiles(proof)
+    await page.locator('#termsAccepted').check()
+    await page
+      .getByRole('button', { name: 'Submit payment for review' })
+      .evaluate((button) => button.click())
+    await waitForState(() => state.proofs.length === 1)
     const before = await page.evaluate(() => sessionStorage.getItem('resortCheckoutRecoveryV1'))
     const lateStartResponse = page.waitForResponse(
       (response) => response.url().endsWith('/public/checkout-holds') && response.status() === 201,
@@ -467,23 +473,17 @@ async function scenario({
     )
     assert.equal(
       await page.evaluate(
-        () => JSON.parse(sessionStorage.getItem('resortCheckoutRecoveryV1')).transferMade,
+        () => JSON.parse(sessionStorage.getItem('resortCheckoutRecoveryV1')).proofKey,
       ),
-      true,
+      JSON.parse(before).proofKey,
     )
-    await page.reload()
-    await page.locator('#externalReference').waitFor()
-    assert.equal(
-      await page.evaluate(
-        () => JSON.parse(sessionStorage.getItem('resortCheckoutRecoveryV1')).transferMade,
-      ),
-      true,
-    )
+    releaseProof()
+    await page.waitForURL('**/booking-confirmation')
     assert.equal(JSON.parse(before).startKey, state.starts[0].idempotencyKey)
     assert.equal(state.starts[1].idempotencyKey, state.starts[0].idempotencyKey)
     assert.equal(state.cancellations.length, 0)
     assert.deepEqual(errors, [])
-    console.log('PASS late hold response cannot erase newer transfer progress')
+    console.log('PASS late hold response cannot erase a pending proof key')
     await context.close()
     return
   }
@@ -547,7 +547,7 @@ async function scenario({
     await page.reload()
     await page.locator('[role=timer]').waitFor()
     assert.equal(state.starts.length, loseStart ? 2 : 1)
-    assert.equal(await page.locator('#paymentProof').count(), 0)
+    assert.equal(await page.locator('#paymentProof').inputValue(), '')
     const stored = await page.evaluate(() => sessionStorage.getItem('resortCheckoutRecoveryV1'))
     assert.doesNotMatch(stored, /test@example|Test|receipt|externalReference/)
   }
@@ -640,9 +640,9 @@ async function scenario({
       assert.equal(await trigger.count(), 0)
       assert.equal(
         await page.evaluate(
-          () => JSON.parse(sessionStorage.getItem('resortCheckoutRecoveryV1')).transferMade,
+          () => JSON.parse(sessionStorage.getItem('resortCheckoutRecoveryV1')).reference,
         ),
-        true,
+        state.hold.reference,
       )
     } else {
       if (cancelTest === 'lost') {
@@ -737,16 +737,15 @@ async function scenario({
     await context.close()
     return
   }
-  await page.getByRole('button', { name: 'I’ve made the transfer', exact: true }).click()
-  assert.equal(await page.getByRole('button', { name: 'Cancel checkout', exact: true }).count(), 0)
-  if (!storageBlocked) {
-    await page.reload()
-    await page.locator('#externalReference').waitFor()
-    assert.equal(
-      await page.getByRole('button', { name: 'Cancel checkout', exact: true }).count(),
-      0,
-    )
-  }
+  assert.equal(
+    await page.getByRole('button', { name: 'I’ve made the transfer', exact: true }).count(),
+    0,
+  )
+  await page.locator('#externalReference').waitFor()
+  assert.equal(
+    await page.getByRole('button', { name: 'Submit payment for review' }).isDisabled(),
+    true,
+  )
   if (paidExpiryTest) {
     state.hold = {
       ...state.hold,
@@ -755,20 +754,47 @@ async function scenario({
       expiresAt: new Date(Date.now() - 1000).toISOString(),
     }
     await page.getByRole('button', { name: 'Refresh payment window' }).click()
-    await page.getByText('You marked this transfer as made.', { exact: false }).waitFor()
+    await page.evaluate(() => {
+      const record = JSON.parse(sessionStorage.getItem('resortCheckoutRecoveryV1'))
+      sessionStorage.setItem(
+        'resortCheckoutRecoveryV1',
+        JSON.stringify({ ...record, transferMade: true }),
+      )
+    })
+    await page.reload()
+    await page.getByText('Payment window ended', { exact: true }).waitFor()
     assert.equal(await page.locator('#paymentProof').count(), 0)
-    assert.equal(
-      await page.getByRole('button', { name: 'Review booking & start again' }).count(),
-      0,
-    )
-    assert.equal(
-      await page.getByRole('button', { name: 'Cancel checkout', exact: true }).count(),
-      0,
-    )
-    assert.equal(state.cancellations.length, 0)
     assert.equal(state.starts.length, 1)
+    const restart = page.getByRole('button', { name: 'Review booking & start again', exact: true })
+    state.failRead = true
+    await restart.click()
+    await page
+      .getByText('The resort service is temporarily unavailable.', { exact: false })
+      .waitFor()
+    assert.equal(
+      await page.evaluate(
+        () => JSON.parse(sessionStorage.getItem('resortCheckoutRecoveryV1')).reference,
+      ),
+      state.hold.reference,
+    )
+    assert.equal(state.starts.length, 1)
+    await restart.click()
+    await page.getByRole('heading', { name: 'Dates & guests', exact: true }).waitFor()
+    assert.equal(
+      await page.evaluate(() => sessionStorage.getItem('resortCheckoutRecoveryV1')),
+      null,
+    )
+    assert.equal(state.starts.length, 1)
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    await page.getByRole('button', { name: 'Skip to guest details' }).click()
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    await page.getByRole('button', { name: 'Proceed to payment' }).click()
+    await page.locator('[role=timer]').waitFor()
+    assert.equal(state.starts.length, 2)
+    assert.notEqual(state.starts[0].idempotencyKey, state.starts[1].idempotencyKey)
+    assert.equal(state.proofs.length, 0)
     console.log(
-      'PASS paid checkout expiry preserves payment recovery and blocks cancellation/restart',
+      'PASS legacy transfer marker does not lock expired checkout; restart validates the server and uses a fresh key',
     )
     assert.deepEqual(errors, [])
     await context.close()
@@ -776,6 +802,7 @@ async function scenario({
   }
   await page.locator('#externalReference').fill('TEST-TRANSFER')
   await page.locator('#paymentProof').setInputFiles(proof)
+  assert.equal(await page.getByRole('button', { name: 'Cancel checkout', exact: true }).count(), 0)
   await page.locator('#termsAccepted').check()
   if (auditTest === 'empty-proof') {
     await page
@@ -838,7 +865,7 @@ async function scenario({
       JSON.parse(sessionStorage.getItem('resortCheckoutRecoveryV1')),
     )
     assert.equal(recovery.proofKey, undefined)
-    assert.equal(recovery.transferMade, true)
+    assert.equal(recovery.transferMade, undefined)
     assert.equal(
       await page.getByRole('button', { name: 'Cancel checkout', exact: true }).count(),
       0,
@@ -899,7 +926,9 @@ async function scenario({
   await context.close()
 }
 try {
-  if (process.env.CHECKOUT_AUDIT) {
+  if (process.env.CHECKOUT_SCENARIO === 'paid-expiry') {
+    await scenario({ paidExpiryTest: true })
+  } else if (process.env.CHECKOUT_AUDIT) {
     await scenario({ auditTest: process.env.CHECKOUT_AUDIT })
   } else if (process.env.CHECKOUT_SCENARIO) {
     await scenario({ cancelTest: process.env.CHECKOUT_SCENARIO })

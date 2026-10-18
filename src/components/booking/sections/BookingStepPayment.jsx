@@ -18,8 +18,7 @@ export default function BookingStepPayment({
   restartCheckout,
 }) {
   const hold = checkout?.hold
-  const canEnterProof =
-    hold && checkout.hasTransferred && (checkout.active || checkout.recovery?.proofKey)
+  const canEnterProof = hold && (checkout.active || checkout.recovery?.proofKey)
   const payment = getInitialPayment(quote, formData.paymentOption)
   const reviewItemClass = 'grid content-start gap-1'
   const labelClass = 'text-xs font-medium text-ink/65'
@@ -138,10 +137,7 @@ export default function BookingStepPayment({
         </p>
       ) : null}
 
-      {hold &&
-      checkout.active &&
-      !checkout.hasTransferred &&
-      !checkout.recovery?.cancelRequested ? (
+      {hold && checkout.active && !checkout.hasSubmission && !checkout.recovery?.cancelRequested ? (
         <PaymentAccountInstructions compact />
       ) : null}
 

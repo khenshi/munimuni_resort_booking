@@ -8,7 +8,8 @@ import {
   readCheckoutRecovery,
   writeCheckoutRecovery,
   canCancelCheckoutHold,
-  hasCheckoutTransfer,
+  hasCheckoutSubmission,
+  canRestartExpiredCheckout,
 } from '../../../features/booking/checkout-hold'
 
 export default function useCheckoutHold({ offerId, offerType, onRestore }) {
@@ -177,12 +178,6 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     }
   }
 
-  const markTransferred = () => {
-    if (!hold || inFlight.current || cancelled) return
-    persist({ ...recoveryRef.current, transferMade: true })
-    setCancelError('')
-  }
-
   const cancel = async () => {
     const record = recoveryRef.current
     if (inFlight.current || !canCancelCheckoutHold(hold, record)) return null
@@ -211,7 +206,7 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     } catch (requestError) {
       if (version !== generation.current) return null
       if (requestError?.status === 409) {
-        persist({ ...record, transferMade: true, cancelRequested: false })
+        persist({ ...record, cancelRequested: false })
         setHold((previous) => ({ ...previous, status: 'CONVERTED', inventoryHeld: false }))
         setCancelError(
           'Payment proof has already been submitted. Check your payment request or contact the resort; this checkout cannot be cancelled.',
@@ -230,8 +225,7 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     }
   }
 
-  const saveProofKey = (key) =>
-    persist({ ...recoveryRef.current, proofKey: key, transferMade: true })
+  const saveProofKey = (key) => persist({ ...recoveryRef.current, proofKey: key })
   const clearProofKey = () => {
     const { proofKey: _proofKey, ...record } = recoveryRef.current
     persist(record)
@@ -260,6 +254,19 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     setCancelError('')
   }
 
+  const resetExpired = async () => {
+    const latest = await refresh()
+    if (!latest) return false
+    if (!canRestartExpiredCheckout(latest, recoveryRef.current)) {
+      setError(
+        'This checkout cannot be restarted yet. It must be expired with no submitted payment proof. Refresh its status or contact the resort.',
+      )
+      return false
+    }
+    reset()
+    return true
+  }
+
   return {
     hold,
     recovery,
@@ -268,10 +275,11 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     error,
     cancelError,
     cancelled,
-    hasTransferred: hasCheckoutTransfer(recovery),
+    hasSubmission: hasCheckoutSubmission(recovery),
     canCancel: canCancelCheckoutHold(hold, recovery, now),
     storageAvailable,
-    canRestartRecovery: [404, 410].includes(recoveryErrorStatus) && !hasCheckoutTransfer(recovery),
+    canRestartRecovery:
+      [404, 410].includes(recoveryErrorStatus) && !hasCheckoutSubmission(recovery),
     now,
     active: isActiveCheckoutHold(hold, now),
     start,
@@ -280,8 +288,8 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     clearProofKey,
     complete,
     reset,
+    resetExpired,
     cancel,
-    markTransferred,
     retryRestore: () => setRestoreRevision((revision) => revision + 1),
   }
 }

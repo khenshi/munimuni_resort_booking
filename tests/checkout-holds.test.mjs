@@ -23,7 +23,8 @@ after(async () => {
 const {
   isActiveCheckoutHold,
   canCancelCheckoutHold,
-  hasCheckoutTransfer,
+  canRestartExpiredCheckout,
+  hasCheckoutSubmission,
   quoteFromCheckoutHold,
   formFromCheckoutHold,
   readCheckoutRecovery,
@@ -113,7 +114,9 @@ test('session recovery stores credentials and non-personal progress, expires aft
   }
   assert.equal(writeCheckoutRecovery(record), true)
   assert.doesNotMatch(stored, /private/)
-  assert.equal(readCheckoutRecovery().transferMade, true)
+  assert.equal(readCheckoutRecovery().transferMade, undefined)
+  stored = JSON.stringify({ ...JSON.parse(stored), transferMade: true })
+  assert.equal(readCheckoutRecovery().transferMade, undefined)
   assert.equal(readCheckoutRecovery().cancelRequested, true)
   assert.equal(readCheckoutRecovery().reference, record.reference)
   assert.equal(writeCheckoutRecovery({ ...record, savedAt: Date.now() - 86400000 }), true)
@@ -147,7 +150,7 @@ test('hold creation and refresh use public routes, refresh never starts or exten
   assert.equal(calls[1].options.body, undefined)
 })
 
-test('proof entry requires a declared transfer, expires without a normal upload, and retains uncertain retry', () => {
+test('an active hold immediately allows receipt entry, while expiry preserves uncertain proof retries', () => {
   const hold = checkoutHoldFixture()
   const props = {
     formData: { ...formFromCheckoutHold(hold), externalReference: '' },
@@ -159,11 +162,7 @@ test('proof entry requires a declared transfer, expires without a normal upload,
   const checkout = { hold, active: true, storageAvailable: true, now: Date.now() }
   const active = render(Payment, { ...props, checkout })
   assert.match(active, /role="timer"/)
-  assert.doesNotMatch(active, /id="paymentProof"/)
-  assert.match(
-    render(Payment, { ...props, checkout: { ...checkout, hasTransferred: true } }),
-    /id="paymentProof"/,
-  )
+  assert.match(active, /id="paymentProof"/)
   assert.doesNotMatch(active, /name="paymentOption"/)
   const expired = render(Payment, {
     ...props,
@@ -177,7 +176,6 @@ test('proof entry requires a declared transfer, expires without a normal upload,
     checkout: {
       ...checkout,
       active: false,
-      hasTransferred: true,
       recovery: { proofKey: 'same-key' },
     },
   })
@@ -198,26 +196,33 @@ test('automatic rejection codes are explained in both lookup and printable ackno
   }
 })
 
-test('cancellation requires the matching original credential and no declared transfer or proof', () => {
+test('cancellation and expired restart preserve submitted-proof and hold identity guards', () => {
   const hold = checkoutHoldFixture()
   const record = { reference: hold.reference, startKey: '00000000-0000-4000-8000-000000000001' }
   assert.equal(canCancelCheckoutHold(hold, record), true)
+  assert.equal(canCancelCheckoutHold(hold, { ...record, transferMade: true }), true)
   assert.equal(
     canCancelCheckoutHold(null, { ...record, reference: undefined, cancelRequested: true }),
     false,
   )
-  for (const patch of [
-    { transferMade: true },
-    { proofKey: 'proof' },
-    { requestReference: 'request' },
-  ]) {
-    assert.equal(hasCheckoutTransfer({ ...record, ...patch }), true)
+  for (const patch of [{ proofKey: 'proof' }, { requestReference: 'request' }]) {
+    assert.equal(hasCheckoutSubmission({ ...record, ...patch }), true)
     assert.equal(canCancelCheckoutHold(hold, { ...record, ...patch }), false)
   }
   assert.equal(canCancelCheckoutHold(hold, { ...record, startKey: '' }), false)
   assert.equal(canCancelCheckoutHold(hold, { ...record, reference: 'other' }), false)
   const expired = { ...hold, status: 'EXPIRED', inventoryHeld: false }
   assert.equal(canCancelCheckoutHold(expired, record), false)
+  assert.equal(canRestartExpiredCheckout(expired, { ...record, transferMade: true }), true)
+  for (const patch of [
+    { proofKey: 'uncertain' },
+    { requestReference: 'submitted' },
+    { reference: 'other' },
+  ])
+    assert.equal(canRestartExpiredCheckout(expired, { ...record, ...patch }), false)
+  assert.equal(canRestartExpiredCheckout(hold, record), false)
+  assert.equal(canRestartExpiredCheckout({ ...expired, inventoryHeld: true }, record), false)
+  assert.equal(canRestartExpiredCheckout({ ...expired, status: 'CONVERTED' }, record), false)
   assert.equal(canCancelCheckoutHold(expired, { ...record, cancelRequested: true }), true)
   assert.equal(
     canCancelCheckoutHold({ ...hold, status: 'CONVERTED' }, { ...record, cancelRequested: true }),
