@@ -72,8 +72,10 @@ export default function BookingConfirmationPage() {
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-ink/65">
               {paymentRequest.status === 'APPROVED'
-                ? 'Keep your references for your records and manage your stay below.'
-                : 'Save your reference to check the latest review status.'}
+                ? 'Confirmation is also sent to your booking email. Keep your references to view the latest booking details here.'
+                : paymentRequest.status === 'PENDING_REVIEW'
+                  ? 'Once staff approves your booking, we’ll email your confirmation. Keep your reference to check its status here.'
+                  : 'Save your reference to check the latest review status.'}
             </p>
           </header>
           <div className="grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_280px]">

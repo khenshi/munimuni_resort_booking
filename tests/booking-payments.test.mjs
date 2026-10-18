@@ -687,18 +687,15 @@ test('returning to payment retains a receipt without requiring a second native f
   assert.match(render(null).match(/<input[^>]*id="paymentProof"[^>]*>/)[0], /required/)
 })
 
-test('request inventory holds are displayed from the response without assuming a hold', () => {
+test('pending request summaries show review status without inventory implementation details', () => {
   for (const status of ['PENDING_REVIEW']) {
     for (const inventoryHeld of [true, false, undefined]) {
       const html = renderToStaticMarkup(
         createElement(PaymentRequestSummary, { request: { status, inventoryHeld } }),
       )
-      assert.match(
-        html,
-        new RegExp(
-          `Inventory held: ${inventoryHeld === true ? 'Yes' : inventoryHeld === false ? 'No' : 'Not available'}`,
-        ),
-      )
+      assert.match(html, /Payment under review/)
+      assert.match(html, /confirmed only after approval/)
+      assert.doesNotMatch(html, /Inventory held|Staff review has no automatic expiry/)
     }
   }
 })

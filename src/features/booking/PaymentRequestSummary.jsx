@@ -72,17 +72,6 @@ export default function PaymentRequestSummary({ request }) {
           </p>
         ) : null}
 
-        {request.status === 'PENDING_REVIEW' ? (
-          <p className="text-xs leading-relaxed text-ink/60">
-            Inventory held:{' '}
-            {typeof request.inventoryHeld === 'boolean'
-              ? request.inventoryHeld
-                ? 'Yes'
-                : 'No'
-              : 'Not available'}
-            . Staff review has no automatic expiry.
-          </p>
-        ) : null}
         {request.status === 'REJECTED' && rejectionReason ? (
           <p className="ui-field-error rounded-lg bg-red-50 p-3">{rejectionReason}</p>
         ) : null}
