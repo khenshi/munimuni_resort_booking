@@ -1,220 +1,193 @@
-# Customer Frontend Integration Plan
-
-Status: Core checkout and lifecycle alignment implemented; customer booking-change features remain planned
+# Booking site: current work and next steps
 
 Updated: 2026-10-18
 
-## Objective and scope
+## Where we are now
 
-Align the customer SPA with the backend's public booking contracts while preserving
-backend-authoritative prices, availability, payments, refunds, inventory and status.
-The core checkout/lookup work is implemented in the current worktree. This update
-records progress and updates FAQ/policy copy; it does not start the remaining OTP,
-amendment, cancellation or history implementation.
+The main booking and payment flow is implemented in the frontend, including timed
+checkout holds. The next work is letting customers manage an existing booking.
 
-The backend repository is read-only for this work. Its active plan is
-`docs/plans/current.md` (currently no active plan). The frontend
-handoff is `docs/frontend-integration-guide.md` and
-`docs/frontend-integrations/checkout-holds.md`; where older notes disagree with
-current backend DTOs and services, verify the source before implementation. A
-source-level contract check does not establish target-deployment readiness.
+**All five features below already exist in the backend code. Their customer
+screens and frontend API connections still need to be built.** They are separate
+from the booking lookup, guest registration and balance-payment tools that already
+work on the site.
 
-## Current contract
+| Feature                        | Backend                | Booking site                |
+| ------------------------------ | ---------------------- | --------------------------- |
+| Email OTP access               | Implemented            | Still needed                |
+| Booking amendments             | Implemented            | Still needed                |
+| Cancellation requests          | Implemented            | Still needed                |
+| Request history and withdrawal | Implemented            | Still needed                |
+| Change and refund information  | Implemented            | Still needed                |
+| Cancel an active checkout hold | No public endpoint yet | Waiting for backend support |
 
-- Initial checkout sends booking details, canonical extras, full/downpayment choice
-  and a retry UUID to `POST /public/checkout-holds`. The returned hold freezes the
-  snapshot, total and required amount and reserves inventory until server expiry.
-- Proof submission sends only `holdReference`, exact held `amount`, transaction
-  reference, proof file and a separate retry UUID. A timely matching submission
-  becomes `PENDING_REVIEW`; late/mismatched proofs return `REJECTED` with structured
-  rejection codes. No pending reservation is created.
-- Eligible `PENDING_REVIEW` requests keep inventory until staff action, with no
-  automatic review timeout. The timed pre-payment hold is a separate lifecycle.
-- Staff approval of the required full payment or downpayment atomically creates
-  a `CONFIRMED` reservation and verified initial payment. No second customer
-  booking-confirmation action is required.
-- Request review states are `PENDING_REVIEW`, `APPROVED`
-  and `REJECTED`. Reservation states are `CONFIRMED`, `CHECKED_IN`, `CHECKED_OUT`
-  and `CANCELLED`. Balance-proof `PENDING`/`REJECTED` states remain separate.
-- Rejected initial requests release their holds and retain history. They do not
-  create reservations or automatically refund money. Explain structured rejection
-  codes and direct already-paid customers to resort support before another payment.
-- Requests and reservations retain separate references linked after approval.
-  Request lookup sends `{ reference }`; reservation, occupant and proof-history
-  lookup sends `{ bookingReference }`. All reads are reference-only.
-- Balance proofs require a confirmed reservation and the exact current server
-  balance. Pending proofs are not verified payments. Full settlement is required
-  before check-in and checkout; reservations have no payment-deadline countdown.
-  Only temporary checkout holds use a payment-window countdown.
-- Public occupant edits are allowed only before check-in. Balance-proof and
-  occupant mutations use the contact email recovered from reservation lookup;
-  missing email closes those mutation controls.
-- `BookingPaymentRequest` has no `method` field in the current backend DTO or
-  serializer. Guest proof payloads omit payment methods. Payment accounts and
-  staff-classified payment/`PaymentSubmission` methods remain distinct contracts.
+Backend code being present does not guarantee that these features work on a
+particular deployment. Booking changes must be enabled with
+`BOOKING_CHANGES_ENABLED`, and OTP email delivery through Resend must be configured
+and tested.
 
-Source checks: backend `src/reservations/dto/reservations.dto.ts`,
-`src/payments/dto/booking-payment-requests.dto.ts`,
-`src/payments/booking-payment-requests.service.ts`,
-`src/payments/payment-submissions.service.ts` and
-`src/guests/occupants.service.ts`.
+## What the booking site already does
 
-## Implemented
+- Browse packages, select dates and guests, choose extras, and get backend prices.
+- Collect guest contact details and offer full payment or the required downpayment.
+- Start an inventory hold only when the customer clicks **Proceed to payment**.
+- Show the saved amount, payment accounts and server expiry countdown. Refreshing
+  restores the same hold without extending it.
+- Submit a receipt and transaction reference against that hold for staff review.
+  The backend decides whether the submission is accepted or rejected.
+- Recover interrupted submissions using the original retry key. Expired checkout
+  requires an explicit restart; it never silently starts another payment.
+- Show payment-request status, linked confirmed bookings, saved booking details,
+  guest registration, payment history and printable records.
+- Let eligible confirmed bookings submit proof for their exact remaining balance.
+- Block past booking dates and invalid guest counts. Expired saved search dates
+  reset to current dates in Manila.
 
-- Timed checkout holds, frozen-snapshot payment UI, refresh/resume and bounded
-  recovery identifiers, expiry/restart, failed-refresh guards and original-key
-  retries after uncertain responses. See `docs/checkout-holds.md` for details and
-  backend recovery limitations. Reconciliation status/copy has been removed.
+Staff approval creates the confirmed reservation and verified initial payment
+together. A downpayment can leave a balance, which must be settled before check-in.
+A rejected request or expired hold does not automatically refund a bank transfer.
 
-- Four-step checkout with public package/extras data, one overnight range picker,
-  authoritative quotes, full/downpayment choices and receipt/reference validation.
-- Shared active bank/e-wallet instructions with optional QR, loading, retry and
-  empty states. Account-list availability does not block customers who already paid.
-- Initial-request acknowledgment, refresh, linked approved-booking navigation,
-  reference-only lookup, saved stay/extras/schedules, expiring proof links and print.
-- Confirmed-reservation balance proofs, current balance display, rejected-proof
-  replacement, pending-proof guards, and retained retry keys.
-- Lifecycle cleanup: removed pending/rejected/expired reservation branches and
-  deadline UI/timers. Public guest editing closes at check-in, checkout or cancellation.
-- Source-specific reference routing, invalid-reference feedback and stale-lookup
-  protection. A newer lookup cannot be overwritten by an older response.
-- Receipt retention when returning to Review & Pay, file-error clearing on
-  replacement, contact validation after server errors, correct special-request
-  error routing, Unicode/single-character names and international phone support.
-- Guest editor refreshes changed records even when the count is unchanged;
-  duplicate guest-save and checkout-submit clicks are guarded.
-- FAQ and policies describe manual review, downpayments, balances before check-in,
-  resort-assisted changes/cancellations, fee review and refunds as separate payouts.
-  They do not advertise change controls that the frontend has not implemented or
-  invent free-cancellation windows, fixed fees or refund processing times.
+The temporary checkout countdown ends when proof is accepted for staff review.
+Inventory remains held during review; there is no automatic staff-review timeout.
+See [Checkout holds](./checkout-holds.md) for the full flow and recovery limits.
 
-## Verification and remaining release checks
+## 1. Add email OTP access first
 
-- Calendar audit completed: landing, catalogue, offer details and checkout share
-  date validation and refreshing Manila-day limits; guest counts use a shared
-  editable −/+ control. Past/malformed dates, invalid overnight ranges and guest
-  counts, stale/failed availability, quote retries, midnight rollover and future
-  birth dates have regression/browser coverage. Birth dates intentionally allow
-  historical values. Search does not silently change the stay type. As of
-  2026-10-18, expired or malformed saved catalogue dates reset to today/next day
-  in Manila (today for day tours), including when a suspended tab resumes on a
-  later day. Valid future dates and guest/sort preferences remain; explicit URL
-  dates still receive normal validation.
-- Backend enforcement remains a release gap: read-only public availability and
-  quote calls accepted `2020-01-01` as available. The initial submission source
-  path also lacks a past-date guard. Frontend checks are in place, but a direct
-  API caller/device-clock manipulation cannot be prevented by the SPA. Reject
-  past Manila dates transactionally on the backend before claiming this invariant
-  is enforced universally. No real past-date submission was attempted, and the
-  backend remains unchanged.
+This checks that the person requesting a booking change controls the booking's
+contact email. It does not require a customer account.
 
-- `npm run check` passes formatting, lint, typecheck and production build.
-- `node --test tests/*.test.mjs` passes all 64 tests. The old method-validator
-  fixture failure and integration-guide formatting blocker are resolved.
-- Browser fixtures cover full/downpayment amounts, retained/replaced receipts,
-  validation recovery, stable retry keys, duplicate submission, structured rejection codes,
-  approval/reference handoff, out-of-order lookups, mutation eligibility, same-count
-  occupant refresh and duplicate guest saves. Earlier UI checks covered desktop
-  and mobile layouts and payment-account loading/error/retry/empty/QR states.
-- Availability and quote reads used the running service. State-changing booking,
-  proof and guest-save responses were intercepted. No real booking, payment,
-  staff approval or database mutation was performed in this verification.
-- Stateful target-deployment testing remains: full/downpayment submission and
-  proof storage, staff approval/rejection, resulting references and balances,
-  balance settlement and inventory release. Source checks and browser fixtures
-  do not establish deployed migrations, provider delivery or transaction safety.
-- Timed-hold browser fixtures additionally cover reload recovery, frozen amounts,
-  failed pre-submit refresh, duplicate clicks, lost-response retry keys, converted
-  hold recovery, blocked storage, expired-hold restart and rejected 201 responses.
-  Desktop/mobile layouts were inspected; all mutations were intercepted.
-- `npm run test:browser` now provides a durable isolated-browser checkout suite
-  with intercepted APIs. Stateful deployed-backend E2E coverage is still outstanding;
-  extend approval, inventory-concurrency and real proof-storage checks separately.
-- Demo GCash's seeded QR points to `example.invalid`; a real asset is a backend
-  data/setup task. Do not replace it with an invented payment destination.
+The frontend needs to:
 
-## Next 1 — Customer booking-management access
+- Ask for the booking reference and contact email, then request a code.
+- Show a six-digit code field, resend control and clear expiry/error messages.
+- Verify the code and keep the returned management token in React memory only.
+  Do not put codes or tokens in URLs, browser storage, logs or analytics.
+- Ask for verification again when access expires.
+- Handle wrong codes, too many attempts, delivery problems, network errors and
+  booking changes being disabled.
 
-Backend routes are implemented under `/public/booking-management`, but the
-frontend has no client, OTP screen or management session yet. Verify deployment
-availability first: the service is gated by `BOOKING_CHANGES_ENABLED` and depends
-on OTP email delivery.
+The current backend gives codes 10 minutes, requires 60 seconds between sends,
+limits sends and failed attempts, and issues a 15-minute management token. Use the
+backend's returned expiry and errors as the final authority. The code-request
+response is deliberately generic: it does not confirm that a booking exists or
+that an email was delivered.
 
-- Request OTP through `POST /otp` using booking reference and contact email.
-  Preserve the generic `202` response; it does not prove eligibility or delivery.
-- Verify a six-digit string through `POST /otp/verify`. Keep the returned management
-  token in React memory only and use its returned expiry; no persistent storage,
-  URL, analytics or logging of OTPs, tokens, references or contact data.
-- Provide resend cooldown, expiry and recovery UX. The current backend uses a
-  ten-minute OTP, 60-second resend interval, five-send/five-attempt protection and
-  a 15-minute management token. The backend remains authoritative for these limits.
-- Send the token in the required Authorization header only to the public management
-  endpoints. Keep management access separate from reference-only status lookup.
-- Handle invalid/expired credentials, throttling, disabled service and network errors.
+## 2. Add booking amendments
 
-## Next 2 — Fee-aware changes and cancellations
+An amendment is a proposed change to an existing booking before check-in.
 
-After OTP access, implement the existing public management endpoints:
+Let customers change the package, dates, guest count, extras, contact details and
+special requests. Before submitting, show a backend preview of the proposed
+booking, availability, fees, revised total and remaining balance or refund estimate.
 
-| Endpoint suffix               | Customer action                                                   |
-| ----------------------------- | ----------------------------------------------------------------- |
-| `GET /fee-policy`             | Read configured change/cancellation fees and approval requirement |
-| `POST /preview`               | Preview an amendment or cancellation without holding inventory    |
-| `POST /requests`              | Submit an acknowledged proposal for staff review                  |
-| `GET /requests`               | Read paginated guest-safe change history and settlements          |
-| `POST /requests/:id/withdraw` | Withdraw an eligible unresolved request                           |
+Customers must acknowledge the fees and submit the proposal for staff approval.
+A preview does not hold inventory, and submitting a request does not immediately
+change the booking or take a payment.
 
-- Amendment previews include the complete proposed package, dates, guests,
-  contact details, special requests and canonical extras. Cancellation previews
-  omit amendment details.
-- Display the returned proposal, fee quote, revised charges/payable amount,
-  balance due, available payments, maximum/net refund, booking version and expiry.
-  Never calculate authoritative fees or refunds in the browser.
-- Require explicit `acknowledgeFees: true`. Preserve the same payload and UUID
-  for uncertain submission retries; request a fresh preview after stale-version,
-  expiry, inventory, changed financial details or settlement conflicts.
-- Permit changes only before check-in and respect the backend's single unresolved
-  request/revision-hold protection. Submission does not approve a change, charge
-  a payment, cancel a reservation or pay a refund.
+If the preview expires or the booking, price or availability changes, load a fresh
+preview and ask the customer to review it again. Reuse the same request and retry
+key when the result of a submission is uncertain.
 
-Source: backend `src/booking-management/booking-management.controller.ts`,
-`dto/booking-management.dto.ts` and `booking-management.service.ts`.
+## 3. Add cancellation requests
 
-## Next 3 — Change status and settlement presentation
+Show the backend's cancellation fee and estimated refund before asking the customer
+to acknowledge the fees and submit the request.
 
-- Show change-request `PENDING`, `AWAITING_CONTACT`, `APPROVED`, `REJECTED`,
-  `WITHDRAWN` and `SUPERSEDED` separately from reservation and proof statuses.
-- Consume the public reservation's `bookingVersion` and `changeStatus` instead of
-  silently ignoring unresolved changes. Show guest-safe messages and history;
-  never expose internal staff reasons or private evidence identifiers.
-- Show returned settlement agreed amounts, retained fees, refunded amounts and
-  remaining obligations. An agreed refund is not a completed payout.
-- Explain unresolved-change/readiness blockers only where the public contract
-  exposes them. Do not call staff-only stay-readiness routes from this SPA.
-- Refresh authoritative booking and financial state after approved changes and
-  submissions. Retain saved package, extras and effective Manila schedules.
+Make the distinction clear: **requesting cancellation does not cancel the booking**.
+Staff must approve it. Cancellation approval also does not mean a refund has been
+paid. The frontend must not calculate its own fees or refund amounts.
 
-## Next 4 — Cross-cutting completion and release
+## 4. Add request history and withdrawal
 
-- Preserve the existing uncached SPA data flow. Public catalog responses may be
-  server-cached for up to 60 seconds; quote and submission determine actual price,
-  availability and eligibility.
-- Align future change/cancellation/status copy with backend email events without
-  promising delivery. Email delivery is a backend/provider concern, not evidence
-  that a booking, payment or refund is complete; no customer inbox is required.
-- Keep no-email walk-in lookup readable while unsupported customer mutations remain
-  closed. Walk-in creation and on-site corrections belong to staff tools.
-- Extend tests for exact public request bodies, returned token expiry, OTP errors,
-  fee acknowledgment, preview conflicts, retry identity, request history/withdrawal,
-  settlement distinctions, loading/retry states and mobile/keyboard behavior.
-- Run full checks and controlled end-to-end verification on the target deployment
-  with explicit test-data/cleanup arrangements before claiming live readiness.
+Let verified customers see their booking-change and cancellation requests, including
+pending, awaiting-contact, approved, rejected, withdrawn and superseded requests.
 
-## Boundaries
+Show messages intended for customers, rather than internal staff notes. Offer
+withdrawal only when the backend allows it. Withdrawing an unresolved proposal
+leaves the existing booking in place; it does not cancel the reservation.
 
-Do not change the backend, database, staff/admin frontend, payment-account setup,
-provider worker or approval routes in this customer frontend task. Unified staff
-booking lists, unit reassignment, staff payment classification, refunds/payout
-recording, revenue, housekeeping and rentals remain staff/backend responsibilities.
-Implement future customer work through public endpoints only, without introducing
-client authority over availability, eligibility, prices, fees or settlement.
+Refresh the list and booking details after an action. Respect the backend's rule
+that an unresolved request or staff revision hold can prevent another change.
+
+## 5. Show change and refund information
+
+The reservation response already includes `bookingVersion` and `changeStatus`.
+Use them to show when a booking has changed, has a request under review, or needs
+the customer to contact the resort.
+
+Show the backend's agreed refund, retained fees, amount already refunded and any
+amount still due. Use plain labels so customers can distinguish:
+
+- A request being reviewed.
+- An approved booking change or cancellation.
+- A refund that has been agreed but not yet paid.
+- A refund payment that has actually been recorded.
+
+Refresh the saved dates, package, extras, schedule and financial details after an
+approved change. Keep booking-change statuses separate from reservation and
+payment-review statuses.
+
+## Separate backend work: cancel checkout
+
+The public checkout-hold API currently supports starting and reading a hold. It
+has no cancellation/release endpoint.
+
+A future **Cancel checkout** button needs a backend operation that safely releases
+an active hold and handles a simultaneous proof submission. Clearing frontend
+state alone would leave the inventory held until expiry.
+
+Cancelling checkout must never imply that a bank/GCash transfer was reversed or
+that a confirmed reservation was cancelled. Customers who already transferred
+money need resort support before paying again.
+
+## What still needs live verification
+
+Frontend checks and simulated browser flows pass: `npm run check`, all 64 focused
+tests, and seven scenarios in `npm run test:browser`. Browser tests intercept API
+responses; they do not create real bookings or establish live backend readiness.
+
+Controlled tests against the target deployment are still needed for:
+
+- OTP delivery, verification and management-token expiry.
+- Full/downpayment submission, real proof storage and staff approval/rejection.
+- Resulting booking references, remaining balances and balance settlement.
+- Simultaneous holds competing for the last room and release of held inventory.
+- Booking changes, cancellation fees, request withdrawal and refund information.
+
+Arrange test data and cleanup before running those state-changing checks.
+
+Two separate backend/setup issues also remain recorded:
+
+- Earlier availability and quote calls accepted past dates, and the inspected
+  submission path lacked a past-date check. Frontend guards are in place, but the
+  backend must enforce this too. No real past-date booking was submitted.
+- The seeded Demo GCash QR uses `example.invalid`. It needs a real configured
+  asset; the frontend now handles a failed QR image without a broken placeholder.
+
+## API reference for implementation
+
+All routes below are under `/api/v1/public/booking-management`.
+
+| Route                         | Purpose                                               |
+| ----------------------------- | ----------------------------------------------------- |
+| `POST /otp`                   | Request an email code                                 |
+| `POST /otp/verify`            | Verify the code and get temporary access              |
+| `GET /fee-policy`             | Read change and cancellation fees                     |
+| `POST /preview`               | Preview a change or cancellation and its costs        |
+| `POST /requests`              | Submit a proposal with `acknowledgeFees: true`        |
+| `GET /requests`               | Read customer-safe history and settlement information |
+| `POST /requests/:id/withdraw` | Withdraw an eligible unresolved request               |
+
+After OTP verification, send the management token in the required Bearer
+Authorization header to the protected public management routes. Ordinary
+reference-only booking lookup remains separate.
+
+The backend source of truth is
+`src/booking-management/booking-management.controller.ts`, its DTO and service,
+and `src/reservations/dto/reservations.dto.ts`. Check those contracts before
+implementation, including preview expiry, booking version and conflict handling.
+
+Keep backend prices, availability, eligibility, fees, payments and refunds
+backend-controlled. Use only public customer endpoints. Backend changes, staff
+screens, payment-account setup and recording refund payouts are outside this
+frontend plan.
