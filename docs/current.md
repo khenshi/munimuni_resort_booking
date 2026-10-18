@@ -12,14 +12,14 @@ screens and frontend API connections still need to be built.** They are separate
 from the booking lookup, guest registration and balance-payment tools that already
 work on the site.
 
-| Feature                        | Backend                | Booking site                |
-| ------------------------------ | ---------------------- | --------------------------- |
-| Email OTP access               | Implemented            | Still needed                |
-| Booking amendments             | Implemented            | Still needed                |
-| Cancellation requests          | Implemented            | Still needed                |
-| Request history and withdrawal | Implemented            | Still needed                |
-| Change and refund information  | Implemented            | Still needed                |
-| Cancel an active checkout hold | No public endpoint yet | Waiting for backend support |
+| Feature                        | Backend     | Booking site |
+| ------------------------------ | ----------- | ------------ |
+| Email OTP access               | Implemented | Still needed |
+| Booking amendments             | Implemented | Still needed |
+| Cancellation requests          | Implemented | Still needed |
+| Request history and withdrawal | Implemented | Still needed |
+| Change and refund information  | Implemented | Still needed |
+| Cancel an active checkout hold | Implemented | Implemented  |
 
 Backend code being present does not guarantee that these features work on a
 particular deployment. Booking changes must be enabled with
@@ -127,23 +127,26 @@ Refresh the saved dates, package, extras, schedule and financial details after a
 approved change. Keep booking-change statuses separate from reservation and
 payment-review statuses.
 
-## Separate backend work: cancel checkout
+## Cancel checkout
 
-The public checkout-hold API currently supports starting and reading a hold. It
-has no cancellation/release endpoint.
+Customers can explicitly cancel an unpaid checkout. The site asks for confirmation,
+then sends the original hold creation key to the public cancellation endpoint.
+Only a successful server response confirms cancellation and releases the hold.
 
-A future **Cancel checkout** button needs a backend operation that safely releases
-an active hold and handles a simultaneous proof submission. Clearing frontend
-state alone would leave the inventory held until expiry.
+Leaving the page, refreshing, closing a tab or switching to a banking app does not
+cancel checkout. Returning resumes the original timer; the server expires unused
+holds automatically. A new checkout requires a new key and an availability check.
 
-Cancelling checkout must never imply that a bank/GCash transfer was reversed or
-that a confirmed reservation was cancelled. Customers who already transferred
-money need resort support before paying again.
+After selecting **I've made the transfer**, customers submit their receipt instead.
+Cancellation stays hidden after refresh, and a failed or uncertain cancellation can
+be retried with the same original key. A payment already submitted for review cannot
+be cancelled through this action. Cancelling checkout does not reverse a transfer
+or cancel a confirmed reservation.
 
 ## What still needs live verification
 
-Frontend checks and simulated browser flows pass: `npm run check`, all 64 focused
-tests, and seven scenarios in `npm run test:browser`. Browser tests intercept API
+Frontend checks and simulated browser flows pass: `npm run check`, all 55 focused
+tests, and nineteen scenarios in `npm run test:browser`. Browser tests intercept API
 responses; they do not create real bookings or establish live backend readiness.
 
 Controlled tests against the target deployment are still needed for:

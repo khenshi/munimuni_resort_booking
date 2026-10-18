@@ -22,12 +22,14 @@ after(async () => {
 })
 const {
   isActiveCheckoutHold,
+  canCancelCheckoutHold,
+  hasCheckoutTransfer,
   quoteFromCheckoutHold,
   formFromCheckoutHold,
   readCheckoutRecovery,
   writeCheckoutRecovery,
 } = await server.ssrLoadModule('/src/features/booking/checkout-hold.js')
-const { getCheckoutHold, startCheckoutHold } = await server.ssrLoadModule(
+const { getCheckoutHold, startCheckoutHold, cancelCheckoutHold } = await server.ssrLoadModule(
   '/src/api/checkout-holds.js',
 )
 const { default: Payment } = await server.ssrLoadModule(
@@ -79,7 +81,7 @@ test('restored booking uses frozen snapshot amounts, contact, extras, dates and 
   assert.deepEqual(quote.extras, hold.booking.extras)
 })
 
-test('session recovery stores identifiers only, expires after one day and tolerates blocked storage', (t) => {
+test('session recovery stores credentials and non-personal progress, expires after one day and tolerates blocked storage', (t) => {
   const previousWindow = globalThis.window
   t.after(() => {
     globalThis.window = previousWindow
@@ -102,6 +104,8 @@ test('session recovery stores identifiers only, expires after one day and tolera
     offerType: 'overnight',
     startKey: '00000000-0000-4000-8000-000000000001',
     savedAt: Date.now(),
+    transferMade: true,
+    cancelRequested: true,
     email: 'private@example.com',
     file: 'private-proof',
     externalReference: 'private-payment-reference',
@@ -109,6 +113,8 @@ test('session recovery stores identifiers only, expires after one day and tolera
   }
   assert.equal(writeCheckoutRecovery(record), true)
   assert.doesNotMatch(stored, /private/)
+  assert.equal(readCheckoutRecovery().transferMade, true)
+  assert.equal(readCheckoutRecovery().cancelRequested, true)
   assert.equal(readCheckoutRecovery().reference, record.reference)
   assert.equal(writeCheckoutRecovery({ ...record, savedAt: Date.now() - 86400000 }), true)
   assert.equal(readCheckoutRecovery(), null)
@@ -141,7 +147,7 @@ test('hold creation and refresh use public routes, refresh never starts or exten
   assert.equal(calls[1].options.body, undefined)
 })
 
-test('payment details appear only after a hold, expire without a normal upload, and retain explicit uncertain retry', () => {
+test('proof entry requires a declared transfer, expires without a normal upload, and retains uncertain retry', () => {
   const hold = checkoutHoldFixture()
   const props = {
     formData: { ...formFromCheckoutHold(hold), externalReference: '' },
@@ -153,7 +159,11 @@ test('payment details appear only after a hold, expire without a normal upload, 
   const checkout = { hold, active: true, storageAvailable: true, now: Date.now() }
   const active = render(Payment, { ...props, checkout })
   assert.match(active, /role="timer"/)
-  assert.match(active, /id="paymentProof"/)
+  assert.doesNotMatch(active, /id="paymentProof"/)
+  assert.match(
+    render(Payment, { ...props, checkout: { ...checkout, hasTransferred: true } }),
+    /id="paymentProof"/,
+  )
   assert.doesNotMatch(active, /name="paymentOption"/)
   const expired = render(Payment, {
     ...props,
@@ -164,7 +174,12 @@ test('payment details appear only after a hold, expire without a normal upload, 
   assert.doesNotMatch(expired, /id="paymentProof"|role="timer"/)
   const retry = render(Payment, {
     ...props,
-    checkout: { ...checkout, active: false, recovery: { proofKey: 'same-key' } },
+    checkout: {
+      ...checkout,
+      active: false,
+      hasTransferred: true,
+      recovery: { proofKey: 'same-key' },
+    },
   })
   assert.match(retry, /original transaction reference and the same receipt/)
   assert.match(retry, /id="paymentProof"/)
@@ -181,4 +196,59 @@ test('automatic rejection codes are explained in both lookup and printable ackno
     assert.match(render(Receipt, { request }), text)
     assert.match(render(Summary, { request }), /Contact the resort/)
   }
+})
+
+test('cancellation requires the matching original credential and no declared transfer or proof', () => {
+  const hold = checkoutHoldFixture()
+  const record = { reference: hold.reference, startKey: '00000000-0000-4000-8000-000000000001' }
+  assert.equal(canCancelCheckoutHold(hold, record), true)
+  assert.equal(
+    canCancelCheckoutHold(null, { ...record, reference: undefined, cancelRequested: true }),
+    false,
+  )
+  for (const patch of [
+    { transferMade: true },
+    { proofKey: 'proof' },
+    { requestReference: 'request' },
+  ]) {
+    assert.equal(hasCheckoutTransfer({ ...record, ...patch }), true)
+    assert.equal(canCancelCheckoutHold(hold, { ...record, ...patch }), false)
+  }
+  assert.equal(canCancelCheckoutHold(hold, { ...record, startKey: '' }), false)
+  assert.equal(canCancelCheckoutHold(hold, { ...record, reference: 'other' }), false)
+  const expired = { ...hold, status: 'EXPIRED', inventoryHeld: false }
+  assert.equal(canCancelCheckoutHold(expired, record), false)
+  assert.equal(canCancelCheckoutHold(expired, { ...record, cancelRequested: true }), true)
+  assert.equal(
+    canCancelCheckoutHold({ ...hold, status: 'CONVERTED' }, { ...record, cancelRequested: true }),
+    false,
+  )
+})
+
+test('cancel sends only the original creation key in the body and propagates API errors', async (t) => {
+  const previousWindow = globalThis.window
+  globalThis.window = { setTimeout, clearTimeout }
+  t.after(() => {
+    globalThis.window = previousWindow
+  })
+  const key = '00000000-0000-4000-8000-000000000001'
+  let status = 200
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.match(url, /\/public\/checkout-holds\/HOLD-0123456789ABCDEF\/cancel$/)
+    assert.ok(!url.includes(key))
+    assert.equal(options.method, 'POST')
+    assert.deepEqual(JSON.parse(options.body), { idempotencyKey: key })
+    return Response.json(
+      status === 200
+        ? { ...checkoutHoldFixture(), status: 'EXPIRED', inventoryHeld: false }
+        : { message: 'Fixture error' },
+      { status },
+    )
+  })
+  assert.equal((await cancelCheckoutHold('HOLD-0123456789ABCDEF', key)).status, 'EXPIRED')
+  for (status of [400, 404, 409, 429])
+    await assert.rejects(
+      cancelCheckoutHold('HOLD-0123456789ABCDEF', key),
+      (error) => error.status === status,
+    )
 })

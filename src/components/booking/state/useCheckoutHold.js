@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getCheckoutHold, startCheckoutHold } from '../../../api/checkout-holds'
+import { cancelCheckoutHold, getCheckoutHold, startCheckoutHold } from '../../../api/checkout-holds'
 import { lookupBookingPaymentRequest } from '../../../api/booking-payment-requests'
 import { publicErrorMessage } from '../../../api/client'
 import {
   isActiveCheckoutHold,
   readCheckoutRecovery,
   writeCheckoutRecovery,
+  canCancelCheckoutHold,
+  hasCheckoutTransfer,
 } from '../../../features/booking/checkout-hold'
 
 export default function useCheckoutHold({ offerId, offerType, onRestore }) {
@@ -20,12 +22,23 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
   )
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState('')
+  const [cancelError, setCancelError] = useState('')
+  const [cancelled, setCancelled] = useState(false)
   const [recoveryErrorStatus, setRecoveryErrorStatus] = useState(null)
   const [storageAvailable, setStorageAvailable] = useState(true)
   const [restoreRevision, setRestoreRevision] = useState(0)
   const [now, setNow] = useState(Date.now)
   const inFlight = useRef(false)
   const generation = useRef(0)
+  const mounted = useRef(false)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      generation.current += 1
+    }
+  }, [])
 
   const persist = useCallback((record) => {
     recoveryRef.current = record
@@ -105,6 +118,7 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
       setNow(Date.now())
       return result
     } catch (requestError) {
+      if (version !== generation.current) return null
       setError(
         publicErrorMessage(
           requestError,
@@ -114,7 +128,7 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
       return null
     } finally {
       inFlight.current = false
-      setIsBusy(false)
+      if (version === generation.current) setIsBusy(false)
     }
   }, [hold])
 
@@ -143,8 +157,15 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
       savedAt: Date.now(),
     }
     persist(record)
+    const version = generation.current
     try {
       const result = await startCheckoutHold({ ...payload, idempotencyKey: record.startKey })
+      if (version !== generation.current) {
+        const saved = readCheckoutRecovery()
+        if (saved?.startKey === record.startKey && !saved.reference)
+          writeCheckoutRecovery({ ...saved, reference: result.reference })
+        return null
+      }
       persist({ ...record, reference: result.reference })
       setHold(result)
       setNow(Date.now())
@@ -152,16 +173,80 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
       return result
     } finally {
       inFlight.current = false
-      setIsBusy(false)
+      if (version === generation.current) setIsBusy(false)
     }
   }
 
-  const saveProofKey = (key) => persist({ ...recoveryRef.current, proofKey: key })
+  const markTransferred = () => {
+    if (!hold || inFlight.current || cancelled) return
+    persist({ ...recoveryRef.current, transferMade: true })
+    setCancelError('')
+  }
+
+  const cancel = async () => {
+    const record = recoveryRef.current
+    if (inFlight.current || !canCancelCheckoutHold(hold, record)) return null
+    inFlight.current = true
+    setIsBusy(true)
+    setCancelError('')
+    const version = generation.current
+    persist({ ...record, cancelRequested: true })
+    try {
+      const result = await cancelCheckoutHold(hold.reference, record.startKey)
+      if (result.status !== 'EXPIRED' || result.inventoryHeld !== false)
+        throw new Error('Cancellation could not be confirmed.')
+      if (version !== generation.current) {
+        const saved = readCheckoutRecovery()
+        if (saved?.reference === record.reference && saved.startKey === record.startKey)
+          writeCheckoutRecovery(null)
+        return null
+      }
+      persist(null)
+      setInitialRecovery(null)
+      setHold(result)
+      setNow(Date.now())
+      setCancelled(true)
+      setError('')
+      return result
+    } catch (requestError) {
+      if (version !== generation.current) return null
+      if (requestError?.status === 409) {
+        persist({ ...record, transferMade: true, cancelRequested: false })
+        setHold((previous) => ({ ...previous, status: 'CONVERTED', inventoryHeld: false }))
+        setCancelError(
+          'Payment proof has already been submitted. Check your payment request or contact the resort; this checkout cannot be cancelled.',
+        )
+      } else {
+        setCancelError(
+          requestError?.status === 429
+            ? 'Too many attempts. Wait a moment before trying to cancel again.'
+            : 'Cancellation could not be confirmed. Your original timer still applies. Retry or contact the resort; do not send payment while cancellation is uncertain.',
+        )
+      }
+      return null
+    } finally {
+      inFlight.current = false
+      if (version === generation.current) setIsBusy(false)
+    }
+  }
+
+  const saveProofKey = (key) =>
+    persist({ ...recoveryRef.current, proofKey: key, transferMade: true })
   const clearProofKey = () => {
     const { proofKey: _proofKey, ...record } = recoveryRef.current
     persist(record)
   }
   const complete = (paymentRequest) => {
+    const isCheckoutPage = window.location.pathname.replace(/\/+$/, '') === '/booking'
+    if (!mounted.current || !isCheckoutPage) {
+      const saved = readCheckoutRecovery()
+      if (saved && saved.startKey === recoveryRef.current?.startKey) {
+        writeCheckoutRecovery({ ...saved, requestReference: paymentRequest.reference })
+        if (isCheckoutPage)
+          navigate('/booking-confirmation', { replace: true, state: { paymentRequest } })
+      }
+      return
+    }
     persist({ ...recoveryRef.current, requestReference: paymentRequest.reference })
     navigate('/booking-confirmation', { replace: true, state: { paymentRequest } })
   }
@@ -171,6 +256,8 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     setInitialRecovery(null)
     setHold(null)
     setError('')
+    setCancelled(false)
+    setCancelError('')
   }
 
   return {
@@ -179,11 +266,12 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     isRestoring,
     isBusy,
     error,
+    cancelError,
+    cancelled,
+    hasTransferred: hasCheckoutTransfer(recovery),
+    canCancel: canCancelCheckoutHold(hold, recovery, now),
     storageAvailable,
-    canRestartRecovery:
-      [404, 410].includes(recoveryErrorStatus) &&
-      !recovery?.proofKey &&
-      !recovery?.requestReference,
+    canRestartRecovery: [404, 410].includes(recoveryErrorStatus) && !hasCheckoutTransfer(recovery),
     now,
     active: isActiveCheckoutHold(hold, now),
     start,
@@ -192,6 +280,8 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     clearProofKey,
     complete,
     reset,
+    cancel,
+    markTransferred,
     retryRestore: () => setRestoreRevision((revision) => revision + 1),
   }
 }

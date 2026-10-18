@@ -3,7 +3,18 @@ import { formatMoney } from '../../../features/offers/utils/public-package'
 
 export default function CheckoutHoldNotice({ checkout, onRestart }) {
   if (!checkout) return null
-  const { hold, active, now, recovery, isBusy, isRestoring, error, storageAvailable } = checkout
+  const {
+    hold,
+    active,
+    now,
+    recovery,
+    isBusy,
+    isRestoring,
+    error,
+    storageAvailable,
+    cancelled,
+    hasTransferred,
+  } = checkout
   if (!hold)
     return (
       <div className="grid gap-3">
@@ -62,13 +73,15 @@ export default function CheckoutHoldNotice({ checkout, onRestart }) {
           <h3
             className={`m-0 ${active ? 'text-xs font-medium text-ink/60' : 'text-sm font-semibold text-ink'}`}
           >
-            {active
-              ? hold.paymentOption === 'DOWNPAYMENT'
-                ? 'Downpayment due now'
-                : 'Amount due now'
-              : hold.status === 'CONVERTED'
-                ? 'Payment submission recorded'
-                : 'Payment window ended'}
+            {cancelled
+              ? 'Checkout cancelled'
+              : active
+                ? hold.paymentOption === 'DOWNPAYMENT'
+                  ? 'Downpayment due now'
+                  : 'Amount due now'
+                : hold.status === 'CONVERTED'
+                  ? 'Payment submission recorded'
+                  : 'Payment window ended'}
           </h3>
           {active ? (
             <p className="mt-1 text-[28px] leading-tight font-semibold tracking-tight text-ink">
@@ -76,7 +89,9 @@ export default function CheckoutHoldNotice({ checkout, onRestart }) {
             </p>
           ) : (
             <p className="mt-1 text-xs leading-relaxed text-ink/65">
-              Do not send another payment for this checkout.
+              {cancelled
+                ? 'Your checkout hold has been released.'
+                : 'Do not send another payment for this checkout.'}
             </p>
           )}
         </div>
@@ -96,9 +111,7 @@ export default function CheckoutHoldNotice({ checkout, onRestart }) {
       {!active ? (
         <dl className="flex flex-wrap items-baseline justify-between gap-2 border-t border-ink/10 pt-3">
           <dt className="text-xs text-ink/65">
-            {hold.paymentOption === 'DOWNPAYMENT'
-              ? 'Downpayment to transfer'
-              : 'Amount to transfer'}
+            {hold.paymentOption === 'DOWNPAYMENT' ? 'Downpayment amount' : 'Checkout amount'}
           </dt>
           <dd className="m-0 text-xl font-semibold text-ink">
             {formatMoney(hold.requiredInitialAmount)}
@@ -116,11 +129,17 @@ export default function CheckoutHoldNotice({ checkout, onRestart }) {
           <Link to="/manage-booking" className="ui-button ui-button-secondary justify-self-start">
             Check payment request
           </Link>
+        ) : hasTransferred ? (
+          <p className="text-[13px] leading-relaxed text-ink/75" role="status">
+            You marked this transfer as made. Contact the resort about your payment before starting
+            another checkout.
+          </p>
         ) : (
           <>
             <p className="text-[13px] leading-relaxed text-ink/75" role="status">
-              If you already transferred money, contact the resort before starting again. A new
-              checkout requires another availability check.
+              {cancelled
+                ? 'Review your booking before starting a new checkout.'
+                : 'If you already transferred money, contact the resort before starting again. A new checkout requires another availability check.'}
             </p>
             <button
               type="button"
@@ -144,38 +163,53 @@ export default function CheckoutHoldNotice({ checkout, onRestart }) {
           {error}
         </p>
       ) : null}
-      <div className="flex items-center justify-between gap-3">
-        {active ? (
-          <p className="text-xs leading-relaxed text-ink/60">
-            {recovery?.proofKey
-              ? 'Retry with your original payment details.'
-              : 'Pay and upload your receipt before time runs out.'}
-          </p>
-        ) : null}
-        <button
-          type="button"
-          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] px-1 text-xs font-medium text-ocean underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan disabled:cursor-wait disabled:opacity-50"
-          aria-label="Refresh payment window"
-          onClick={checkout.refresh}
-          disabled={isBusy}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+      {checkout.cancelError ? (
+        <p className="ui-field-error" role="alert">
+          {checkout.cancelError}
+        </p>
+      ) : null}
+      {recovery?.cancelRequested && !hasTransferred && !isBusy && !checkout.cancelError ? (
+        <p className="text-xs leading-relaxed text-ink/65" role="status">
+          Cancellation has not been confirmed. Retry cancellation; your original expiry still
+          applies.
+        </p>
+      ) : null}
+      {!cancelled ? (
+        <div className="flex items-center justify-between gap-3">
+          {active ? (
+            <p className="text-xs leading-relaxed text-ink/60">
+              {hasTransferred
+                ? recovery?.proofKey
+                  ? 'Retry with your original payment details.'
+                  : 'Submit your receipt before time runs out.'
+                : 'Leaving this page keeps the timer running.'}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] px-1 text-xs font-medium text-ocean underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan disabled:cursor-wait disabled:opacity-50"
+            aria-label="Refresh payment window"
+            onClick={checkout.refresh}
+            disabled={isBusy}
           >
-            <path d="M20 7v5h-5M4 17v-5h5" />
-            <path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1" />
-          </svg>
-          {isBusy ? 'Checking…' : 'Refresh'}
-        </button>
-      </div>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 7v5h-5M4 17v-5h5" />
+              <path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1" />
+            </svg>
+            {isBusy ? 'Checking…' : 'Refresh'}
+          </button>
+        </div>
+      ) : null}
     </section>
   )
 }

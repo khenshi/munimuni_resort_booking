@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { formatMoney } from '../../../features/offers/utils/public-package'
+import { maxBookingExtras } from '../utils/booking-request-utils'
 import {
   areSelectedExtraQuantitiesValid,
   getExtraQuantityError,
@@ -118,6 +119,7 @@ export default function BookingStepExtras({
 
   const toggleExtra = (extra) => {
     const selected = selectedById.has(extra.id)
+    if (!selected && selectedCount >= maxBookingExtras) return
     const next = selectedExtras.filter((selection) => selection.extraId !== extra.id)
     if (!selected) {
       next.push({ extraId: extra.id, ...(isQuantityExtra(extra) ? { quantity: 1 } : {}) })
@@ -148,6 +150,11 @@ export default function BookingStepExtras({
 
   return (
     <div className="w-full">
+      {selectedCount >= maxBookingExtras ? (
+        <p className="mb-3 text-sm text-ink/65" role="status">
+          You can select up to {maxBookingExtras} extras. Remove one to choose another.
+        </p>
+      ) : null}
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           {!embedded ? (
@@ -349,6 +356,7 @@ export default function BookingStepExtras({
                       <button
                         type="button"
                         onClick={() => toggleExtra(extra)}
+                        disabled={selectedCount >= maxBookingExtras}
                         className="ui-button ui-button-secondary w-full gap-1.5 text-xs"
                       >
                         <span>+</span> Add to stay

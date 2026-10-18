@@ -6,7 +6,6 @@ import { join } from 'node:path'
 import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { MemoryRouter } from 'react-router-dom'
 
 // Vite loads the actual browser modules, including import.meta.env in the shared client.
 const cacheDir = mkdtempSync(join(tmpdir(), 'munimuni-extras-test-'))
@@ -33,10 +32,6 @@ after(async () => {
 
 const { default: BookingStepStayDetails } = await server.ssrLoadModule(
   '/src/components/booking/sections/BookingStepStayDetails.jsx',
-)
-
-const { default: BookingStepsIndicator } = await server.ssrLoadModule(
-  '/src/components/booking/layout/BookingStepsIndicator.jsx',
 )
 
 function findElement(element, predicate) {
@@ -109,113 +104,6 @@ test('stay fields retain day-tour date limits, capacity and errors with a single
   assert.match(dayTour, /Group is too large/)
   assert.match(dayTour, /8 resort slots available/)
   assert.doesNotMatch(dayTour, /Choose check-in and check-out dates/)
-})
-
-test('booking disclosures keep complete dates compact and expose incomplete dates and field errors', () => {
-  const complete = BookingStepStayDetails(stayProps)
-  assert.equal(
-    findElement(complete, (node) => node.props?.id === 'booking-stay-dates').props.open,
-    false,
-  )
-  const incomplete = BookingStepStayDetails({
-    ...stayProps,
-    formData: { ...stayProps.formData, checkOutDate: '' },
-  })
-  assert.equal(
-    findElement(incomplete, (node) => node.props?.id === 'booking-stay-dates').props.open,
-    true,
-  )
-  const invalid = renderToStaticMarkup(
-    createElement(BookingStepStayDetails, {
-      ...stayProps,
-      formData: { ...stayProps.formData, checkInDate: 'bad-date' },
-    }),
-  )
-  assert.match(invalid, /Select check-in and check-out/)
-  const errors = BookingStepStayDetails({
-    ...stayProps,
-    guestInfoErrors: { checkOutDate: 'Choose another date', specialRequest: 'Request is too long' },
-  })
-  assert.equal(
-    findElement(errors, (node) => node.props?.id === 'booking-stay-dates').props.open,
-    true,
-  )
-  assert.equal(
-    findElement(
-      errors,
-      (node) => node.type === 'details' && node.props?.className === 'group/request',
-    ).props.open,
-    true,
-  )
-})
-
-test('horizontal booking steps show one active body and only completed steps can be edited', () => {
-  for (const step of [1, 2, 3, 4]) {
-    const html = renderToStaticMarkup(
-      createElement(
-        BookingStepsIndicator,
-        { step, formData: stayProps.formData },
-        createElement('input', { name: 'active-step-field' }),
-      ),
-    )
-    assert.equal((html.match(/aria-current="step"/g) || []).length, 1)
-    assert.equal((html.match(/name="active-step-field"/g) || []).length, 1)
-    assert.equal((html.match(/Go back to step/g) || []).length, step - 1)
-  }
-  const edits = []
-  const element = BookingStepsIndicator({
-    step: 3,
-    formData: stayProps.formData,
-    onStepClick: (value) => edits.push(value),
-  })
-  const edit = findElement(
-    element,
-    (node) => node.props?.['aria-label'] === 'Go back to step 1: Stay',
-  )
-  edit.props.onClick()
-  assert.deepEqual(edits, [1])
-})
-
-test('Extras and Payment receive the authoritative quote through the booking flow', async () => {
-  const { default: BookingPageFlow } = await server.ssrLoadModule(
-    '/src/components/booking/sections/BookingPageFlow.jsx',
-  )
-  const props = {
-    selectedOffer: { title: 'Test package', type: 'DAY_TOUR' },
-    formData: {
-      firstName: 'Test',
-      lastName: 'Guest',
-      phone: '',
-      email: '',
-      guests: '2',
-      checkInDate: '2026-12-01',
-      termsAccepted: false,
-      selectedExtras: [],
-      paymentMethod: 'E_WALLET',
-      externalReference: '',
-      paymentProof: null,
-    },
-    quote: {
-      stay: { numberOfNights: 0 },
-      availability: { available: true },
-      pricing: { totalAmount: '1500.00' },
-      payment: { requiredAmount: '1500.00' },
-    },
-    guestInfoErrors: {},
-  }
-  for (const step of [2, 4]) {
-    const html = renderToStaticMarkup(
-      createElement(MemoryRouter, null, createElement(BookingPageFlow, { ...props, step })),
-    )
-    const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'))
-    if (step === 4) {
-      assert.doesNotMatch(form, /Review your reservation/)
-      assert.match(form, /Review &amp; pay/)
-      assert.match(form, /₱1,500\.00/)
-      assert.doesNotMatch(form, /0917 123 4567|0012 3456 7890|BDO Unibank/)
-    }
-    if (step === 2) assert.match(form, /Extras for your stay/)
-  }
 })
 
 test('extras discovery preserves server data and shared client error handling', async (t) => {

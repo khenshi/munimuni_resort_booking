@@ -29,9 +29,18 @@ export function readCheckoutRecovery() {
 export function writeCheckoutRecovery(record) {
   try {
     if (record) {
-      // Only recovery identifiers; booking details, receipts and references to transfers stay in memory.
-      const { reference, requestReference, startKey, proofKey, offerId, offerType, savedAt } =
-        record
+      // Keep credentials and non-personal progress only, never payment or contact details.
+      const {
+        reference,
+        requestReference,
+        startKey,
+        proofKey,
+        offerId,
+        offerType,
+        savedAt,
+        transferMade,
+        cancelRequested,
+      } = record
       window.sessionStorage.setItem(
         storageKey,
         JSON.stringify({
@@ -42,6 +51,8 @@ export function writeCheckoutRecovery(record) {
           offerId,
           offerType,
           savedAt,
+          transferMade: transferMade === true,
+          cancelRequested: cancelRequested === true,
         }),
       )
     } else {
@@ -59,6 +70,22 @@ export function isActiveCheckoutHold(hold, now = Date.now()) {
     hold.inventoryHeld === true &&
     Date.parse(hold.expiresAt) > now &&
     isPositiveMoney(hold.requiredInitialAmount),
+  )
+}
+
+export function hasCheckoutTransfer(recovery) {
+  return Boolean(recovery?.transferMade || recovery?.proofKey || recovery?.requestReference)
+}
+
+export function canCancelCheckoutHold(hold, recovery, now = Date.now()) {
+  return Boolean(
+    hold?.reference &&
+    hold.reference === recovery?.reference &&
+    typeof recovery?.startKey === 'string' &&
+    /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(recovery.startKey) &&
+    !hasCheckoutTransfer(recovery) &&
+    hold?.status !== 'CONVERTED' &&
+    (isActiveCheckoutHold(hold, now) || recovery?.cancelRequested === true),
   )
 }
 

@@ -12,6 +12,7 @@ import BookingReservationSummary from '../layout/BookingReservationSummary'
 import BookingPackageOverview from '../layout/BookingPackageOverview'
 import { BookingLoadingSkeleton } from '../../shared/loading/LoadingSkeletons'
 import CheckoutHoldNotice from './CheckoutHoldNotice'
+import CancelCheckoutButton from './CancelCheckoutButton'
 
 export default function BookingPageFlow({
   pageHeading,
@@ -224,14 +225,22 @@ export default function BookingPageFlow({
                 ) : null}
 
                 <div className="mt-6 flex items-center gap-3 border-t border-ink/12 pt-5 max-[980px]:sticky max-[980px]:bottom-0 max-[980px]:z-20 max-[980px]:grid max-[980px]:grid-cols-[minmax(0,.7fr)_minmax(0,1.3fr)] max-[980px]:bg-white max-[980px]:pt-3">
-                  <button
-                    type="button"
-                    className={actionButtonClass}
-                    onClick={handlePrevious}
-                    disabled={isSubmitting || Boolean(checkout?.hold)}
-                  >
-                    <span aria-hidden="true">←</span> Previous
-                  </button>
+                  {checkout?.canCancel ? (
+                    <CancelCheckoutButton
+                      checkout={checkout}
+                      disabled={isSubmitting}
+                      className="max-[900px]:w-full"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className={actionButtonClass}
+                      onClick={handlePrevious}
+                      disabled={isSubmitting || Boolean(checkout?.hold)}
+                    >
+                      <span aria-hidden="true">←</span> Previous
+                    </button>
+                  )}
 
                   {step < 4 ? (
                     <button
@@ -246,6 +255,17 @@ export default function BookingPageFlow({
                         ? 'Skip to guest details'
                         : 'Continue'}{' '}
                       <span aria-hidden="true">→</span>
+                    </button>
+                  ) : checkout?.hold && !checkout.hasTransferred && checkout.active ? (
+                    <button
+                      type="button"
+                      className={`${primaryActionClass} ml-auto max-[900px]:ml-0`}
+                      disabled={isSubmitting}
+                      onClick={checkout.markTransferred}
+                    >
+                      {checkout.recovery?.cancelRequested
+                        ? 'I already transferred money'
+                        : 'I’ve made the transfer'}
                     </button>
                   ) : (
                     <button

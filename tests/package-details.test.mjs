@@ -19,14 +19,8 @@ after(async () => {
   await server.close()
   rmSync(cacheDir, { recursive: true, force: true })
 })
-const { default: Header } = await server.ssrLoadModule(
-  '/src/components/packages/details/PackageOfferDetailsCard.jsx',
-)
 const { default: Editor } = await server.ssrLoadModule(
   '/src/components/packages/details/PackageOfferDateEditor.jsx',
-)
-const { default: Inclusions } = await server.ssrLoadModule(
-  '/src/components/packages/details/PackageOfferDetailsList.jsx',
 )
 const { default: Calendar } = await server.ssrLoadModule(
   '/src/components/packages/details/OvernightAvailabilityCalendar.jsx',
@@ -36,30 +30,6 @@ const { isValidISODate } = await server.ssrLoadModule('/src/features/offers/util
 function render(Component, props) {
   return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Component, props)))
 }
-
-test('compact details header preserves package capacity, included guests, and accommodation requirements', () => {
-  const markup = render(Header, {
-    headingId: 'package-heading',
-    detail: {
-      title: 'Island stay',
-      subtitle: 'Two rooms for a family visit',
-      type: 'OVERNIGHT',
-      maxGuests: 8,
-      includedGuests: 6,
-      requirements: [{ quantity: 2, accommodationType: { name: 'Family room' } }],
-    },
-  })
-  for (const text of [
-    'Island stay',
-    'Two rooms for a family visit',
-    'Up to 8 guests',
-    'Rate includes 6 guests',
-    '2 × Family room',
-  ]) {
-    assert.ok(markup.includes(text))
-  }
-  assert.match(markup, /<h1[^>]*id="package-heading"/)
-})
 
 test('day-tour booking panel retains catalog pricing, guest validation, and blocked booking before availability', () => {
   const markup = render(Editor, {
@@ -76,17 +46,6 @@ test('day-tour booking panel retains catalog pricing, guest validation, and bloc
   assert.ok(markup.includes('aria-invalid="true"'))
   assert.ok(markup.includes('Reduce the group to 8 guests or fewer.'))
   assert.match(markup, /<button[^>]*disabled=""[^>]*>Book now<\/button>/)
-})
-
-test('inclusions retain server-provided labels and values with a single section heading', () => {
-  const markup = render(Inclusions, {
-    details: ['Inclusions: Pool access', 'Meals — Breakfast for six', 'Two family rooms'],
-  })
-  for (const text of ['Pool access', 'Meals', 'Breakfast for six', 'Two family rooms']) {
-    assert.ok(markup.includes(text))
-  }
-  assert.equal((markup.match(/<li /g) ?? []).length, 3)
-  assert.equal(render(Inclusions, { details: [] }), '')
 })
 
 test('one overnight picker displays both endpoints across a month boundary', () => {

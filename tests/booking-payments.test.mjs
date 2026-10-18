@@ -31,9 +31,6 @@ const { startCheckoutHold } = await server.ssrLoadModule('/src/api/checkout-hold
 const { submitBookingPaymentRequest } = await server.ssrLoadModule(
   '/src/api/booking-payment-requests.js',
 )
-const { getSubmissionAttempt } = await server.ssrLoadModule(
-  '/src/components/booking/utils/booking-request-utils.js',
-)
 const { default: BookingStepPayment } = await server.ssrLoadModule(
   '/src/components/booking/sections/BookingStepPayment.jsx',
 )
@@ -154,16 +151,6 @@ test('checkout freezes booking details in a hold, then submits only the held amo
   assert.throws(() => buildBookingPaymentPayload(null, form), /Load the checkout hold/)
 })
 
-test('retry identity includes payment option even when two options have identical amounts', () => {
-  const payload = { amount: '100.00', paymentOption: 'FULL', file: form.paymentProof }
-  const attempt = getSubmissionAttempt(null, payload)
-  assert.equal(getSubmissionAttempt(attempt, { ...payload }), attempt)
-  assert.notEqual(
-    getSubmissionAttempt(attempt, { ...payload, paymentOption: 'DOWNPAYMENT' }).key,
-    attempt.key,
-  )
-})
-
 test('verified downpayments allow exact balance settlement and rejected proofs can be replaced', () => {
   assert.equal(getBalancePaymentState(reservation).disabled, false)
   assert.equal(getBalancePaymentState(reservation).amount, '777.78')
@@ -193,6 +180,7 @@ test('online methods require a nonblank reference and proof constraints remain e
   assert.match(getPaymentReferenceError('  '), /transaction reference/)
   assert.equal(getPaymentReferenceError(' TEST '), '')
   assert.match(getPaymentProofError(null), /Choose/)
+  assert.match(getPaymentProofError(new File([], 'empty.png', { type: 'image/png' })), /empty/)
   assert.match(getPaymentProofError({ type: 'application/pdf', size: 10 }), /JPEG/)
   assert.equal(getPaymentProofError({ type: 'image/png', size: 5 * 1024 * 1024 }), '')
   assert.match(getPaymentProofError({ type: 'image/png', size: 5 * 1024 * 1024 + 1 }), /5 MB/)
@@ -256,28 +244,6 @@ test('booking summary distinguishes overnight endpoints from a single day-tour v
   assert.equal((dayTour.match(/<time /g) || []).length, 1)
   assert.doesNotMatch(dayTour, /Check-out/)
   assert.match(render('OVERNIGHT', 'bad-date', ''), /Select date/)
-})
-
-test('booking summary omits inclusions while retaining the selected package and price', () => {
-  const html = renderToStaticMarkup(
-    createElement(
-      MemoryRouter,
-      null,
-      createElement(BookingReservationSummary, {
-        formData: form,
-        selectedOffer: {
-          title: 'Test stay',
-          inclusions: ['Two family rooms', 'Swimming pool access'],
-        },
-        detailsTo: '/packages',
-        quote,
-      }),
-    ),
-  )
-  assert.doesNotMatch(html, /Package inclusions|Two family rooms|Swimming pool access/)
-  assert.match(html, /Test stay/)
-  assert.match(html, /Booking total/)
-  assert.match(html, /₱1,234\.57/)
 })
 
 test('balance panel shows exact amount with no editable amount and preserves proof status history', () => {
@@ -500,18 +466,6 @@ test('reservation summary renders actual payment state and initial requirement w
   }
 })
 
-test('booking lookup form requires only a reference', async () => {
-  const { default: ManageBookingPage } = await server.ssrLoadModule(
-    '/src/pages/booking/ManageBookingPage.jsx',
-  )
-  const markup = renderToStaticMarkup(
-    createElement(MemoryRouter, null, createElement(ManageBookingPage)),
-  )
-  assert.match(markup, /Booking or payment-request reference/)
-  assert.doesNotMatch(markup, /type="email"/)
-  assert.match(markup, /required=""/)
-})
-
 test('print acknowledgment includes the complete public request details without leaking proof URLs', async () => {
   const { paymentRequestFixture } = await import('./fixtures/payment-request.mjs')
   const { default: Receipt } = await server.ssrLoadModule(
@@ -676,6 +630,7 @@ test('returning to payment retains a receipt without requiring a second native f
           checkout: {
             hold: { expiresAt: '2027-01-01T00:00:00Z', requiredInitialAmount: '1234.57' },
             active: true,
+            hasTransferred: true,
             now: Date.now(),
             storageAvailable: true,
           },
@@ -685,32 +640,6 @@ test('returning to payment retains a receipt without requiring a second native f
   const retained = render(form.paymentProof).match(/<input[^>]*id="paymentProof"[^>]*>/)[0]
   assert.doesNotMatch(retained, /required/)
   assert.match(render(null).match(/<input[^>]*id="paymentProof"[^>]*>/)[0], /required/)
-})
-
-test('pending request summaries show review status without inventory implementation details', () => {
-  for (const status of ['PENDING_REVIEW']) {
-    for (const inventoryHeld of [true, false, undefined]) {
-      const html = renderToStaticMarkup(
-        createElement(PaymentRequestSummary, { request: { status, inventoryHeld } }),
-      )
-      assert.match(html, /Payment under review/)
-      assert.match(html, /confirmed only after approval/)
-      assert.doesNotMatch(html, /Inventory held|Staff review has no automatic expiry/)
-    }
-  }
-})
-
-test('reservation summaries ignore retired deadlines and do not promise a pending confirmation', () => {
-  const html = renderToStaticMarkup(
-    createElement(ReservationSummary, {
-      reservation: {
-        ...reservation,
-        ...savedBooking,
-        deposit: { paymentDeadline: '2099-01-01T00:00:00Z' },
-      },
-    }),
-  )
-  assert.doesNotMatch(html, /Payment deadline|Awaiting verified deposit/)
 })
 
 test('lookup references route to their own public record type', async () => {

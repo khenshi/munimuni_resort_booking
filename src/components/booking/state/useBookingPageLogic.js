@@ -307,6 +307,11 @@ export default function useBookingPageLogic() {
 
   const onChange = (key, value) => {
     if (submissionInFlight.current) return
+    if (
+      hold &&
+      ((key === 'paymentProof' && value) || (key === 'externalReference' && value.trim()))
+    )
+      checkout.markTransferred()
     if (hold && !['paymentProof', 'externalReference', 'termsAccepted'].includes(key)) return
     if (key === 'selectedExtras') value = canonicalSelectedExtras(value)
     if (key === 'guests') value = String(value)
@@ -373,6 +378,7 @@ export default function useBookingPageLogic() {
     if (hold)
       return Boolean(
         step === 4 &&
+        checkout.hasTransferred &&
         !checkout.isBusy &&
         !checkout.error &&
         (checkout.active || checkout.recovery?.proofKey) &&
@@ -440,6 +446,7 @@ export default function useBookingPageLogic() {
     checkout.error,
     checkout.active,
     checkout.recovery,
+    checkout.hasTransferred,
   ])
 
   const submitBooking = async (event) => {
@@ -609,7 +616,7 @@ export default function useBookingPageLogic() {
     isSubmitting: isSubmitting || checkout.isBusy,
     checkout,
     restartCheckout: () => {
-      if (submissionInFlight.current || checkout.isBusy) return
+      if (submissionInFlight.current || checkout.isBusy || checkout.hasTransferred) return
       checkout.reset()
       submissionKey.current = null
       setSubmitError('')

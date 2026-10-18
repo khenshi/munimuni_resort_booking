@@ -35,6 +35,7 @@ export function getPaymentReferenceError(reference) {
 
 export function getPaymentProofError(file) {
   if (!file) return 'Choose a payment-proof image.'
+  if (file.size === 0) return 'The image is empty. Choose another receipt.'
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
     return 'Use a JPEG, PNG, or WebP image.'
   return file.size > 5 * 1024 * 1024 ? 'The image must be 5 MB or smaller.' : ''
