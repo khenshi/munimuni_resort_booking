@@ -85,8 +85,11 @@ Source checks: backend `src/reservations/dto/reservations.dto.ts`,
   editable −/+ control. Past/malformed dates, invalid overnight ranges and guest
   counts, stale/failed availability, quote retries, midnight rollover and future
   birth dates have regression/browser coverage. Birth dates intentionally allow
-  historical values. Search does not silently change the stay type or move old
-  stored dates to today.
+  historical values. Search does not silently change the stay type. As of
+  2026-10-18, expired or malformed saved catalogue dates reset to today/next day
+  in Manila (today for day tours), including when a suspended tab resumes on a
+  later day. Valid future dates and guest/sort preferences remain; explicit URL
+  dates still receive normal validation.
 - Backend enforcement remains a release gap: read-only public availability and
   quote calls accepted `2020-01-01` as available. The initial submission source
   path also lacks a past-date guard. Frontend checks are in place, but a direct

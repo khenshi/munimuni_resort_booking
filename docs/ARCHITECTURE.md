@@ -38,7 +38,10 @@ selection and submission guards reject past/malformed dates and non-increasing
 overnight ranges. Guest inputs share `GuestCounter` with editable values and
 bounded −/+ buttons. Catalogue availability is debounced and keyed to selection
 revisions, exposes retry after failed checks and never authorizes booking from
-unknown/stale results. These UX guards do not replace backend validation; the
+unknown/stale results. Restored catalogue filters replace expired or malformed saved
+date ranges with today/next day in Manila (today for day tours), preserving future
+ranges and other preferences. Open tabs also refresh expired searches when the Manila
+day changes; explicit URL dates retain normal validation. These UX guards do not replace backend validation; the
 currently observed server past-date gap is recorded in PROJECT_STATE.
 
 ## Identity and Authorization

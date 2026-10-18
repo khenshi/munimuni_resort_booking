@@ -32,12 +32,93 @@ const { default: Editor } = await server.ssrLoadModule(
   '/src/components/packages/details/PackageOfferDateEditor.jsx',
 )
 const { OccupantsPanel } = await server.ssrLoadModule('/src/pages/booking/ManageBookingPage.jsx')
+const { readStoredFilters, refreshExpiredSearchDates } = await server.ssrLoadModule(
+  '/src/components/packages/packages-list-page/state/use-packages-offer-filters.js',
+)
 const render = (Component, props) =>
   renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Component, props)))
 
 test('today changes at Manila midnight rather than browser-local midnight', () => {
   assert.equal(getTodayISODate(new Date('2026-10-16T15:59:59Z')), '2026-10-16')
   assert.equal(getTodayISODate(new Date('2026-10-16T16:00:00Z')), '2026-10-17')
+})
+
+test('returning visitors get current dates for expired saved searches, preserving other preferences', () => {
+  const preferences = { sortBy: 'price-asc', paxValue: '4' }
+  const saved = Object.fromEntries(
+    ['all', 'overnight', 'daytour'].map((tab) => [
+      tab,
+      { ...preferences, checkInDate: '2026-10-17', checkOutDate: '2026-10-21' },
+    ]),
+  )
+  const refreshed = refreshExpiredSearchDates(saved, '2026-10-18')
+  for (const tab of ['all', 'overnight', 'daytour']) {
+    assert.deepEqual(refreshed[tab], {
+      ...preferences,
+      checkInDate: '2026-10-18',
+      checkOutDate: tab === 'daytour' ? '2026-10-18' : '2026-10-19',
+    })
+  }
+  assert.equal(saved.overnight.checkInDate, '2026-10-17')
+  const future = {
+    overnight: { ...preferences, checkInDate: '2026-11-01', checkOutDate: '2026-11-05' },
+  }
+  assert.deepEqual(refreshExpiredSearchDates(future, '2026-10-18'), future)
+  assert.equal(refreshExpiredSearchDates({ all: {} }, '2026-10-18').all.checkInDate, '')
+})
+
+test('stored malformed or non-increasing ranges reset, while today and valid day tours remain', () => {
+  for (const [checkInDate, checkOutDate] of [
+    ['invalid', '2026-11-01'],
+    ['2026-10-20', '2026-10-19'],
+    ['2026-10-20', '2026-10-20'],
+    ['2026-10-20', '2026-02-30'],
+  ]) {
+    const result = refreshExpiredSearchDates(
+      { overnight: { checkInDate, checkOutDate } },
+      '2026-10-18',
+    )
+    assert.equal(result.overnight.checkInDate, '2026-10-18')
+    assert.equal(result.overnight.checkOutDate, '2026-10-19')
+  }
+  const sameDay = { checkInDate: '2026-10-18', checkOutDate: '2026-10-18' }
+  assert.equal(
+    refreshExpiredSearchDates({ daytour: sameDay }, '2026-10-18').daytour.checkOutDate,
+    '2026-10-18',
+  )
+  assert.equal(
+    refreshExpiredSearchDates(
+      { overnight: { ...sameDay, checkOutDate: '2026-10-19' } },
+      '2026-10-18',
+    ).overnight.checkInDate,
+    '2026-10-18',
+  )
+})
+
+test('storage restoration refreshes dates before use and keeps explicit URL dates subject to validation', () => {
+  const originalWindow = globalThis.window
+  try {
+    globalThis.window = {
+      localStorage: {
+        getItem: () =>
+          JSON.stringify({
+            overnight: { checkInDate: '2026-10-17', checkOutDate: '2026-10-18', paxValue: '3' },
+          }),
+      },
+      location: { search: '' },
+    }
+    assert.equal(readStoredFilters('2026-10-18').overnight.checkInDate, '2026-10-18')
+    globalThis.window.location.search = '?checkIn=2026-10-16&checkOut=2026-10-17&guests=2'
+    assert.equal(readStoredFilters('2026-10-18').overnight.checkInDate, '2026-10-16')
+    globalThis.window.localStorage.getItem = () => {
+      throw new Error('Storage blocked')
+    }
+    globalThis.window.location.search = ''
+    assert.deepEqual(readStoredFilters('2026-10-18'), {})
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window
+    else globalThis.window = originalWindow
+  }
 })
 
 test('date-only arithmetic handles leap days, year changes, invalid dates and timezone transitions', () => {

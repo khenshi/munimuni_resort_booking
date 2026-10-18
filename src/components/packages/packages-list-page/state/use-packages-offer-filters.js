@@ -1,10 +1,40 @@
 import { useEffect, useMemo, useState } from 'react'
 import { defaultFilters } from '../../../../features/offers/utils/offer-list'
 import useTodayISODate from '../../../../features/offers/hooks/useTodayISODate'
+import {
+  addDaysToISODate,
+  getTodayISODate,
+  isValidISODate,
+} from '../../../../features/offers/utils/availability'
 
 const OFFERS_FILTERS_STORAGE_KEY = 'resortPackagesOffersFiltersV1'
 
-function readStoredFilters() {
+export function refreshExpiredSearchDates(filtersByTab, today) {
+  return Object.fromEntries(
+    Object.entries(filtersByTab).map(([tab, entry]) => {
+      const filters = normalizeFilters(entry)
+      const { checkInDate, checkOutDate } = filters
+      const expired =
+        (checkInDate && (!isValidISODate(checkInDate) || checkInDate < today)) ||
+        (checkOutDate &&
+          (!isValidISODate(checkOutDate) ||
+            checkOutDate < today ||
+            (tab !== 'daytour' && checkOutDate <= checkInDate)))
+      return [
+        tab,
+        expired
+          ? {
+              ...filters,
+              checkInDate: today,
+              checkOutDate: tab === 'daytour' ? today : addDaysToISODate(today, 1),
+            }
+          : filters,
+      ]
+    }),
+  )
+}
+
+export function readStoredFilters(today = getTodayISODate()) {
   if (typeof window === 'undefined') return {}
 
   let storedFilters = {}
@@ -15,6 +45,8 @@ function readStoredFilters() {
   } catch {
     storedFilters = {}
   }
+
+  storedFilters = refreshExpiredSearchDates(storedFilters, today)
 
   const params = new URLSearchParams(window.location.search)
   const checkInDate = params.get('checkIn') || ''
@@ -46,7 +78,14 @@ function normalizeFilters(entry) {
 
 export default function usePackagesOfferFilters(activeTab) {
   const todayISODate = useTodayISODate()
-  const [filtersByTab, setFiltersByTab] = useState(() => readStoredFilters())
+  const [filtersByTab, setFiltersByTab] = useState(() => readStoredFilters(todayISODate))
+  const [filtersDay, setFiltersDay] = useState(todayISODate)
+
+  // Update restored selections when an open/suspended tab crosses Manila midnight.
+  if (filtersDay !== todayISODate) {
+    setFiltersDay(todayISODate)
+    setFiltersByTab((previous) => refreshExpiredSearchDates(previous, todayISODate))
+  }
 
   const activeFilters = useMemo(() => {
     const normalized = normalizeFilters(filtersByTab?.[activeTab])

@@ -1,12 +1,14 @@
 # Project State
 
-Last updated: 2026-10-16
+Last updated: 2026-10-18
 
 ## Status
 
 The customer booking SPA implements combined checkout with full payment or a backend-configured downpayment and one private proof image for staff review. Confirmed customers can submit the exact outstanding balance online or settle at the front desk before check-in. Reservations use CONFIRMED, CHECKED_IN, CHECKED_OUT and CANCELLED; only confirmed reservations accept online balance proofs, and public occupant edits close at check-in. Payment requests retain their separate review lifecycle without automatic expiry.
 
 ## Completed
+
+- Returning-visitor search dates: expired or malformed saved catalogue ranges now reset to today/next day in Manila (one visit date for day tours), while valid future dates, guest counts and sorting remain. Open or suspended catalogue tabs refresh expired selections after the Manila day changes. Explicit URL dates still receive normal validation. This supersedes the earlier decision to leave expired stored dates visible for correction. Full checks and all 58 tests pass; browser checks verified stale-storage restoration and next-day tab-focus refresh, including updated storage and preserved guest/sort preferences.
 
 - Calendar/guest-control audit: shared editable −/+ guest counters now cover landing search, catalogue, offer details and checkout, with one-to-1,000/API capacity limits and invalid typed values kept visible for correction. Booking dates refresh at Manila midnight and tab resume; date-only arithmetic uses UTC, past/malformed/non-increasing stays are blocked, old deep links open the current calendar month, and keyboard selection crosses months. Landing no longer silently converts equal-date overnight stays to day tours, and stored catalogue dates are not silently moved to today. Birth dates retain past-date support but reject invalid/future values before guest-save requests.
 - Availability recovery now includes debounced catalogue checks, failure notices/retry, blocking unknown or stale results (including returning to a previous selection), checkout quote retry, default one guest for direct booking, and storage-failure tolerance. All 55 tests and full checks pass. Browser checks covered narrow and desktop layouts, past dates at every entry, invalid guest counts, keyboard/cross-month ranges, Manila-midnight rollover, failed checks/retry, delayed old quotes, extras/pricing/schedule changes, both checkout types, receipt validation/retention, stable retries, duplicate submission, guest birth dates and exact balance proofs. Mutations were intercepted; no real booking/payment/guest records were created.
