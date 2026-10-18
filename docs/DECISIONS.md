@@ -6,7 +6,7 @@ The customer SPA calls only `/api/v1/public/*`. Staff authentication and operati
 
 ## Backend-Authoritative Booking Rules
 
-Availability, quote pricing, permitted full/downpayment options, required initial payment, inventory holds, and status come from the backend. Quotes improve pre-submit UX but do not hold inventory; combined booking/payment submission revalidates. The browser uses returned decimal amounts without calculating a percentage. Consequence: the UI must handle changed availability/pricing and `409` responses.
+Availability, quote pricing, permitted full/downpayment options, required initial payment, inventory holds, and status come from the backend. Quotes improve pre-submit UX but do not hold inventory; checkout-hold creation revalidates and freezes the booking and required amount. The browser uses returned decimal amounts without calculating a percentage. Consequence: the UI must handle changed availability/pricing and `409` responses.
 
 ## Availability Request Scope
 
@@ -18,11 +18,11 @@ Customers restore bookings and payment requests with only their reference. Looku
 
 ## Manual Payment Verification
 
-The active flow submits new booking details and one external full-payment or downpayment proof together as a `BookingPaymentRequest`; it does not collect card credentials or claim upload equals approval. Approval creates the confirmed reservation and verified initial payment together. A downpayment can leave a balance on a confirmed booking. Online balance proofs must cover the entire current outstanding balance, include a transaction reference, and remain separate `PaymentSubmission` records. A rejected balance proof can be replaced without implying that the reservation was released. Initial-request and later-proof status models are never combined. Reservation lifecycle states are CONFIRMED, CHECKED_IN, CHECKED_OUT and CANCELLED; a pending/rejected payment request is never modeled as a reservation. Review holds have no automatic deadline. Balance-proof submission requires a confirmed reservation, and guest occupant mutations are allowed only before check-in with the saved contact email.
+The active flow first creates a timed `CheckoutHold` from booking details and the full/downpayment choice, then submits one external payment proof against that hold as a `BookingPaymentRequest`; it does not collect card credentials or claim upload equals approval. Approval creates the confirmed reservation and verified initial payment together. A downpayment can leave a balance on a confirmed booking. Online balance proofs must cover the entire current outstanding balance, include a transaction reference, and remain separate `PaymentSubmission` records. A rejected balance proof can be replaced without implying that the reservation was released. Initial-request and later-proof status models are never combined. Reservation lifecycle states are CONFIRMED, CHECKED_IN, CHECKED_OUT and CANCELLED; a pending/rejected payment request is never modeled as a reservation. Review holds have no automatic deadline. Balance-proof submission requires a confirmed reservation, and guest occupant mutations are allowed only before check-in with the saved contact email.
 
 ## Local UI State
 
-React component/hooks state is sufficient for the current flow; no global store is used. Consequence: incomplete form data is intentionally lost on refresh, reducing persistent PII but requiring users to re-enter it.
+React component/hooks state is sufficient for the current flow; no global store is used. Incomplete form data is intentionally lost on refresh. Once a hold exists, its reference restores the saved snapshot from the public API; receipts and transfer references must be re-entered. A sessionStorage exception permits only hold/request references, retry UUIDs, offer slug/type and a creation timestamp, bounded to 24 hours and cleared after confirmation or explicit expired-hold restart. No PII or proof data is stored. Active booking edits are locked because the public backend has no hold-update/release endpoint; expired holds can be restarted explicitly. Uncertain submissions retain their keys and never silently become new payments.
 
 ## Static SPA Deployment
 

@@ -10,7 +10,7 @@ const FAQ_GROUPS = [
       {
         question: 'How do I confirm a booking?',
         answer:
-          'Submit your booking details and proof of the full payment or required downpayment together. The resort holds inventory while an eligible request is reviewed, and the booking is confirmed only after staff approval. You will then receive a booking reference.',
+          'Review your booking and choose full payment or downpayment, then proceed to payment to start a timed inventory hold. Transfer the displayed amount and submit your receipt before the window ends. Staff approval confirms your booking and issues a booking reference.',
       },
       {
         question: 'Can I change my booking date?',
@@ -35,12 +35,12 @@ const FAQ_GROUPS = [
       {
         question: 'When is payment due?',
         answer:
-          'Pay the full amount or required downpayment shown at checkout and submit your proof for review. Any remaining balance must be settled before check-in.',
+          'Transfer the displayed full payment or downpayment and submit your receipt before the checkout countdown ends. Refreshing does not extend the window. If it expires after you paid, contact the resort before paying again. Any remaining booking balance must be settled before check-in.',
       },
       {
         question: 'Where can I check my payment status?',
         answer:
-          'Use your payment-request reference on the guest self-service page. It will show whether the request is under review, needs reconciliation, was approved, or was rejected.',
+          'Use your payment-request reference on the guest self-service page. It will show whether the request is under review, was approved, or was rejected, with any reason provided.',
       },
     ],
   },

@@ -2,7 +2,7 @@
 
 Status: Core checkout and lifecycle alignment implemented; customer booking-change features remain planned
 
-Updated: 2026-10-16
+Updated: 2026-10-18
 
 ## Objective and scope
 
@@ -13,34 +13,39 @@ records progress and updates FAQ/policy copy; it does not start the remaining OT
 amendment, cancellation or history implementation.
 
 The backend repository is read-only for this work. Its active plan is
-`docs/plans/current.md` (Unified Staff Booking Review and Assignment). The frontend
-handoff is `docs/frontend-integration-guide.md`; where older notes disagree with
+`docs/plans/current.md` (currently no active plan). The frontend
+handoff is `docs/frontend-integration-guide.md` and
+`docs/frontend-integrations/checkout-holds.md`; where older notes disagree with
 current backend DTOs and services, verify the source before implementation. A
 source-level contract check does not establish target-deployment readiness.
 
 ## Current contract
 
-- Initial checkout submits booking details, canonical extras, quoted total,
-  selected full/downpayment amount, transaction reference, one private receipt
-  and an idempotency key. Prices and permitted payment amounts come from the quote.
-- Submission creates a `BookingPaymentRequest`, never a pending reservation.
-  Eligible `PENDING_REVIEW` requests hold inventory until staff action, with no
-  automatic review timeout or payment deadline. Quotes do not hold inventory.
+- Initial checkout sends booking details, canonical extras, full/downpayment choice
+  and a retry UUID to `POST /public/checkout-holds`. The returned hold freezes the
+  snapshot, total and required amount and reserves inventory until server expiry.
+- Proof submission sends only `holdReference`, exact held `amount`, transaction
+  reference, proof file and a separate retry UUID. A timely matching submission
+  becomes `PENDING_REVIEW`; late/mismatched proofs return `REJECTED` with structured
+  rejection codes. No pending reservation is created.
+- Eligible `PENDING_REVIEW` requests keep inventory until staff action, with no
+  automatic review timeout. The timed pre-payment hold is a separate lifecycle.
 - Staff approval of the required full payment or downpayment atomically creates
   a `CONFIRMED` reservation and verified initial payment. No second customer
   booking-confirmation action is required.
-- Request review states are `PENDING_REVIEW`, `REQUIRES_RECONCILIATION`, `APPROVED`
+- Request review states are `PENDING_REVIEW`, `APPROVED`
   and `REJECTED`. Reservation states are `CONFIRMED`, `CHECKED_IN`, `CHECKED_OUT`
   and `CANCELLED`. Balance-proof `PENDING`/`REJECTED` states remain separate.
 - Rejected initial requests release their holds and retain history. They do not
-  create reservations or automatically refund money. Reconciliation must not
-  promise inventory, replacement dates or automatic refunds; show actual hold state.
+  create reservations or automatically refund money. Explain structured rejection
+  codes and direct already-paid customers to resort support before another payment.
 - Requests and reservations retain separate references linked after approval.
   Request lookup sends `{ reference }`; reservation, occupant and proof-history
   lookup sends `{ bookingReference }`. All reads are reference-only.
 - Balance proofs require a confirmed reservation and the exact current server
   balance. Pending proofs are not verified payments. Full settlement is required
-  before check-in and checkout; there is no payment-deadline countdown.
+  before check-in and checkout; reservations have no payment-deadline countdown.
+  Only temporary checkout holds use a payment-window countdown.
 - Public occupant edits are allowed only before check-in. Balance-proof and
   occupant mutations use the contact email recovered from reservation lookup;
   missing email closes those mutation controls.
@@ -55,6 +60,11 @@ Source checks: backend `src/reservations/dto/reservations.dto.ts`,
 `src/guests/occupants.service.ts`.
 
 ## Implemented
+
+- Timed checkout holds, frozen-snapshot payment UI, refresh/resume and bounded
+  recovery identifiers, expiry/restart, failed-refresh guards and original-key
+  retries after uncertain responses. See `docs/checkout-holds.md` for details and
+  backend recovery limitations. Reconciliation status/copy has been removed.
 
 - Four-step checkout with public package/extras data, one overnight range picker,
   authoritative quotes, full/downpayment choices and receipt/reference validation.
@@ -99,10 +109,10 @@ Source checks: backend `src/reservations/dto/reservations.dto.ts`,
   backend remains unchanged.
 
 - `npm run check` passes formatting, lint, typecheck and production build.
-- `node --test tests/*.test.mjs` passes all 55 tests. The old method-validator
+- `node --test tests/*.test.mjs` passes all 64 tests. The old method-validator
   fixture failure and integration-guide formatting blocker are resolved.
 - Browser fixtures cover full/downpayment amounts, retained/replaced receipts,
-  validation recovery, stable retry keys, duplicate submission, reconciliation,
+  validation recovery, stable retry keys, duplicate submission, structured rejection codes,
   approval/reference handoff, out-of-order lookups, mutation eligibility, same-count
   occupant refresh and duplicate guest saves. Earlier UI checks covered desktop
   and mobile layouts and payment-account loading/error/retry/empty/QR states.
@@ -113,8 +123,13 @@ Source checks: backend `src/reservations/dto/reservations.dto.ts`,
   proof storage, staff approval/rejection, resulting references and balances,
   balance settlement and inventory release. Source checks and browser fixtures
   do not establish deployed migrations, provider delivery or transaction safety.
-- No durable automated browser E2E suite exists yet. Extend API-body coverage and
-  automate the interaction/race/retry scenarios alongside future feature work.
+- Timed-hold browser fixtures additionally cover reload recovery, frozen amounts,
+  failed pre-submit refresh, duplicate clicks, lost-response retry keys, converted
+  hold recovery, blocked storage, expired-hold restart and rejected 201 responses.
+  Desktop/mobile layouts were inspected; all mutations were intercepted.
+- `npm run test:browser` now provides a durable isolated-browser checkout suite
+  with intercepted APIs. Stateful deployed-backend E2E coverage is still outstanding;
+  extend approval, inventory-concurrency and real proof-storage checks separately.
 - Demo GCash's seeded QR points to `example.invalid`; a real asset is a backend
   data/setup task. Do not replace it with an invented payment destination.
 

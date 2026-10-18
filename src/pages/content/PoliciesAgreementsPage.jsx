@@ -7,8 +7,8 @@ const POLICY_GROUPS = [
     label: 'Booking policies',
     title: 'Booking policies',
     items: [
-      'Availability checks and quotes do not reserve a stay. An eligible payment request holds inventory while staff reviews it.',
-      'Submit proof of the full payment or required downpayment shown at checkout. Your booking is confirmed only after staff approval; any remaining balance must be settled before check-in.',
+      'Availability checks and quotes do not reserve a stay. Proceeding to payment starts a timed inventory hold with a fixed booking and payment amount. Refreshing does not extend it.',
+      'Transfer the displayed full payment or downpayment and submit your receipt before the countdown ends. A timely matching request keeps inventory held during staff review. Approval confirms your booking; any remaining balance must be settled before check-in.',
       'Review your dates, guests, and contact details before submitting. Special requests are subject to resort confirmation.',
     ],
   },
@@ -26,7 +26,7 @@ const POLICY_GROUPS = [
     title: 'Terms and conditions',
     items: [
       'Guests agree to comply with resort rules, check-in requirements, and property policies during their stay.',
-      'Prices and availability are rechecked when you submit. The details saved with your booking form the record of your stay.',
+      'Prices and availability are rechecked when the checkout hold starts. Expired or mismatched payment submissions do not confirm a booking or automatically refund a transfer; contact the resort before paying again.',
       'Payment receipts require staff verification. Uploading a receipt or sending a request does not by itself confirm a payment or booking.',
     ],
   },
