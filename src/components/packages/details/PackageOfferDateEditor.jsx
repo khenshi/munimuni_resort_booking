@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { checkPackageAvailability } from '../../../api/packages'
 import { publicErrorMessage } from '../../../api/client'
 import { addDaysToISODate, getTodayISODate } from '../../../features/offers/utils/availability'
+import OvernightAvailabilityCalendar from './OvernightAvailabilityCalendar'
 
 export default function PackageOfferDateEditor({
   offerType,
@@ -167,37 +168,39 @@ export default function PackageOfferDateEditor({
             <label htmlFor="offer-details-checkin" className="ui-label">
               Check-in / visit date
             </label>
-            <input
-              id="offer-details-checkin"
-              type="date"
-              min={minCheckInDate}
-              className="ui-field text-[13px]"
-              value={checkInDate}
-              onChange={(event) => {
-                const value = event.target.value
-                setCheckInDate(value)
-                setAvailability(null)
-                if (packageType === 'OVERNIGHT') setCheckOutDate(addDaysToISODate(value, 1))
-              }}
-            />
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <label htmlFor="offer-details-checkout" className="ui-label">
-              Check-out
-            </label>
             {packageType === 'OVERNIGHT' ? (
-              <input
-                id="offer-details-checkout"
-                type="date"
-                className="ui-field text-[13px]"
-                value={checkOutDate}
-                min={addDaysToISODate(checkInDate, 1)}
-                onChange={(event) => {
-                  setCheckOutDate(event.target.value)
+              <OvernightAvailabilityCalendar
+                packageSlug={packageSlug}
+                checkInDate={checkInDate}
+                checkOutDate={checkOutDate}
+                guestCount={guestCount}
+                onRangeChange={(startDate, endDate) => {
+                  setCheckInDate(startDate)
+                  setCheckOutDate(endDate)
                   setAvailability(null)
                 }}
               />
+            ) : (
+              <input
+                id="offer-details-checkin"
+                type="date"
+                min={minCheckInDate}
+                className="ui-field text-[13px]"
+                value={checkInDate}
+                onChange={(event) => {
+                  const value = event.target.value
+                  setCheckInDate(value)
+                  setAvailability(null)
+                }}
+              />
+            )}
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1.5">
+            {packageType === 'OVERNIGHT' ? (
+              <p className="ui-field flex min-h-[42px] items-center text-[13px] text-ink/70">
+                {checkOutDate ? `Check-out: ${checkOutDate}` : 'Choose check-out in the calendar'}
+              </p>
             ) : (
               <p className="ui-field flex items-center text-[13px] text-ink/55">Day visit only</p>
             )}

@@ -1,4 +1,4 @@
-import { addDaysToISODate } from '../../packages/packages-list-page'
+import OvernightAvailabilityCalendar from '../../packages/details/OvernightAvailabilityCalendar'
 
 export default function BookingStepStayDetails({
   formData,
@@ -44,21 +44,34 @@ export default function BookingStepStayDetails({
         <label className={labelClass} htmlFor="checkInDate">
           Check-in / Visit Date
         </label>
-        <input
-          id="checkInDate"
-          type="date"
-          className={inputClass}
-          min={minCheckInDate}
-          value={formData.checkInDate}
-          onChange={(e) => onChange('checkInDate', e.target.value)}
-          aria-invalid={Boolean(checkInValidationMessage || guestInfoErrors?.checkInDate)}
-          aria-describedby={
-            checkInValidationMessage || guestInfoErrors?.checkInDate
-              ? 'checkInDate-error'
-              : undefined
-          }
-          required
-        />
+        {selectedOffer?.type === 'OVERNIGHT' ? (
+          <OvernightAvailabilityCalendar
+            packageSlug={selectedOffer.slug}
+            checkInDate={formData.checkInDate}
+            checkOutDate={formData.checkOutDate}
+            guestCount={formData.guests}
+            onRangeChange={(startDate, endDate) => {
+              onChange('checkInDate', startDate)
+              onChange('checkOutDate', endDate)
+            }}
+          />
+        ) : (
+          <input
+            id="checkInDate"
+            type="date"
+            className={inputClass}
+            min={minCheckInDate}
+            value={formData.checkInDate}
+            onChange={(e) => onChange('checkInDate', e.target.value)}
+            aria-invalid={Boolean(checkInValidationMessage || guestInfoErrors?.checkInDate)}
+            aria-describedby={
+              checkInValidationMessage || guestInfoErrors?.checkInDate
+                ? 'checkInDate-error'
+                : undefined
+            }
+            required
+          />
+        )}
         {checkInValidationMessage || guestInfoErrors?.checkInDate ? (
           <p className={errorClass} id="checkInDate-error" role="alert">
             {checkInValidationMessage || guestInfoErrors?.checkInDate}
@@ -67,29 +80,10 @@ export default function BookingStepStayDetails({
       </div>
 
       {/* Check-out Date (if overnight) */}
-      {selectedOffer?.type === 'OVERNIGHT' ? (
-        <div className={fieldClass}>
-          <label className={labelClass} htmlFor="checkOutDate">
-            Check-out Date
-          </label>
-          <input
-            id="checkOutDate"
-            type="date"
-            className={inputClass}
-            value={formData.checkOutDate}
-            min={addDaysToISODate(formData.checkInDate, 1)}
-            onChange={(e) => onChange('checkOutDate', e.target.value)}
-            aria-invalid={Boolean(endDateError || guestInfoErrors?.checkOutDate)}
-            aria-describedby={
-              endDateError || guestInfoErrors?.checkOutDate ? 'checkOutDate-error' : undefined
-            }
-          />
-          {endDateError || guestInfoErrors?.checkOutDate ? (
-            <p className={errorClass} id="checkOutDate-error" role="alert">
-              {endDateError || guestInfoErrors?.checkOutDate}
-            </p>
-          ) : null}
-        </div>
+      {selectedOffer?.type === 'OVERNIGHT' && (endDateError || guestInfoErrors?.checkOutDate) ? (
+        <p className={`${errorClass} col-span-full`} id="checkOutDate-error" role="alert">
+          {endDateError || guestInfoErrors?.checkOutDate}
+        </p>
       ) : null}
 
       {/* Number of Guests */}
