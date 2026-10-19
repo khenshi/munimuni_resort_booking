@@ -1,336 +1,198 @@
-# Customer Frontend Integration Plan
+# Booking site: current work and next steps
 
-Status: Proposed for review; audit and planning only
+Updated: 2026-10-18
 
-Updated: 2026-10-16
+## Where we are now
 
-## Objective
+The main booking and payment flow is implemented in the frontend, including timed
+checkout holds. The next work is letting customers manage an existing booking.
 
-Bring the customer booking SPA into parity with every customer-facing contract
-described in `docs/frontend-integration-guide.md`: catalog and quote freshness,
-payment accounts and proof flows, reference-only lookup, booking amendments and
-cancellations, fee-aware previews and settlements, customer status history, and
-transactional email expectations. Preserve backend-authoritative pricing,
-payment amounts, balances, inventory, idempotent retries, and customer privacy.
-This plan does not authorize frontend implementation yet.
+**All five features below already exist in the backend code. Their customer
+screens and frontend API connections still need to be built.** They are separate
+from the booking lookup, guest registration and balance-payment tools that already
+work on the site.
 
-## Evidence and confirmed contract
+| Feature                        | Backend     | Booking site |
+| ------------------------------ | ----------- | ------------ |
+| Email OTP access               | Implemented | Still needed |
+| Booking amendments             | Implemented | Still needed |
+| Cancellation requests          | Implemented | Still needed |
+| Request history and withdrawal | Implemented | Still needed |
+| Change and refund information  | Implemented | Still needed |
+| Cancel an active checkout hold | Implemented | Implemented  |
 
-- `docs/frontend-integration-guide.md` is the contract handoff. Its payment
-  account and reference-only lookup sections were corrected during this audit.
-- The deployed `/api/v1/docs-json` confirms `GET /public/payment-accounts`,
-  `externalReference` as a required field on both customer proof submissions,
-  and no guest-supplied payment method. It currently still documents
-  `BookingPaymentRequest.method: null`; the removal slice below intentionally
-  removes that field from the target contract. `PaymentSubmission.method`
-  remains a separate nullable field until staff classification.
-- The same deployed document confirms reference-only reads:
-  `{ reference }` for payment-request lookup and `{ bookingReference }` for
-  reservation, occupant, and payment-submission lookups.
-- Customer mutations still require email: initial checkout collects it,
-  occupant replacement sends it, and initial/balance proof submissions send it.
-  For restored reservations, use the email returned in `reservation.contact`.
-- The focused booking tests currently pass 18 of 19 tests. The remaining
-  failure is a stale test call that still supplies a payment method to the
-  method-independent reference validator.
-- The guide states that customer booking-management frontend work is separate
-  from the backend milestone. No customer OTP, fee-policy, preview, amendment,
-  cancellation, withdrawal, or request-history UI is present in the current
-  worktree.
+Backend code being present does not guarantee that these features work on a
+particular deployment. Booking changes must be enabled with
+`BOOKING_CHANGES_ENABLED`, and OTP email delivery through Resend must be configured
+and tested.
 
-## Existing worktree coverage to preserve
+## What the booking site already does
 
-The current uncommitted work already contains the payment-account API client,
-shared account-instruction UI, removal of active customer payment-method
-selectors, omission of `method` from initial and balance proof payloads, and
-required transaction-reference validation. Treat those changes as existing
-work; do not recreate or revert them.
+- Browse packages, select dates and guests, choose extras, and get backend prices.
+- Collect guest contact details and offer full payment or the required downpayment.
+- Start an inventory hold only when the customer clicks **Proceed to payment**.
+- Show the saved amount, payment accounts and server expiry countdown. Refreshing
+  restores the same hold without extending it.
+- Submit a receipt and transaction reference against that hold for staff review.
+  The backend decides whether the submission is accepted or rejected.
+- Recover interrupted submissions using the original retry key. Expired checkout
+  requires an explicit restart; it never silently starts another payment.
+- Show payment-request status, linked confirmed bookings, saved booking details,
+  guest registration, payment history and printable records.
+- Let eligible confirmed bookings submit proof for their exact remaining balance.
+- Block past booking dates and invalid guest counts. Expired saved search dates
+  reset to current dates in Manila.
 
-## Guide-derived customer feature inventory
+Staff approval creates the confirmed reservation and verified initial payment
+together. A downpayment can leave a balance, which must be settled before check-in.
+A rejected request or expired hold does not automatically refund a bank transfer.
 
-The implementation must account for all of these customer-public surfaces. The
-staff-only portions of the guide remain outside this plan unless they change a
-customer response or workflow.
+The temporary checkout countdown ends when proof is accepted for staff review.
+Inventory remains held during review; there is no automatic staff-review timeout.
+See [Checkout holds](./checkout-holds.md) for the full flow and recovery limits.
 
-- Public catalog browsing must tolerate package, accommodation-type, and
-  booking-extra responses being cached for up to 60 seconds. Do not add a
-  frontend cache layer; continue to obtain authoritative price, eligibility,
-  schedule, extras, and availability from quote and submission responses.
-- Initial booking checkout keeps the existing payment-first flow: active
-  extras, authoritative quote lines and schedule, full/downpayment choices,
-  proof upload, `PENDING_REVIEW`/`REQUIRES_RECONCILIATION`/approval/rejection
-  status handling, private proof expiry, and saved booking snapshots.
-- Customer payment instructions come from active public payment accounts,
-  including bank/e-wallet method labels, account names/numbers, instructions,
-  optional QR media, loading/retry/empty states, and no customer account
-  selection. Do not cache the no-store account response; preserve QR dimensions
-  and avoid cropping or lossy resizing. Payment-account availability must not
-  block proof submission.
-- Customer proof contracts omit guest-supplied payment method, require a
-  nonblank `externalReference`, and keep identical retry payloads under the
-  same idempotency key. Initial booking-payment request payloads and responses
-  have no method field. Later `PaymentSubmission` responses may retain a
-  nullable method until staff classification; that is a separate contract.
-- Public reads are reference-only. Payment-request lookup uses `reference`;
-  reservation, occupant, and payment-submission lookup use
-  `bookingReference`. Email is retained only for checkout and mutations that
-  require it, sourced from the returned reservation contact when appropriate.
-- Booking management uses email OTP verification followed by an in-memory,
-  short-lived management token. Customers can read fee policy, preview
-  amendments/cancellations, explicitly acknowledge server-calculated outcomes,
-  submit and retry requests, withdraw pending requests, and view safe request
-  history.
-- Amendment details cover package, dates, guest count, contact details, special
-  requests, and selected extras. The UI must show proposal, booking version,
-  expiry, revised charges/payable amount, balance due, maximum/net refund,
-  available payments, and fee metadata without browser-side authoritative
-  calculations.
-- Customer history must distinguish `PENDING`, `AWAITING_CONTACT`, `APPROVED`,
-  `REJECTED`, `WITHDRAWN`, and `SUPERSEDED`; show guest-safe messages and
-  settlement amounts; surface stale-version, open-case, inventory, and
-  settlement conflicts; and never expose internal reasons or private evidence.
-- Pending requests and revision holds can block check-in without changing the
-  reservation lifecycle. More expensive approved amendments can create a
-  balance due; cancellation/amendment refunds are obligations until staff
-  records an external payout. The frontend must not promise an automatic
-  refund, charge, payment, or settlement.
-- Customer-facing transactional email is part of the contract: request,
-  reconciliation, approval, rejection, supersession, direct change,
-  cancellation, refund/correction, confirmation/status, check-in, checkout,
-  payment, rental issuance/extension/added-rental-charge, and
-  contact-email-change events use the booking contact email.
-  Initial proof submission must not be presented as confirmation. The SPA has
-  no customer account inbox; provider delivery remains a backend concern.
-- Shared payment evidence remains private and short-lived. Render proof status,
-  rejection/replacement history, and expiring links without persisting storage
-  identifiers or treating signed URLs as permanent assets.
+## 1. Add email OTP access first
 
-## Implementation sequence
+This checks that the person requesting a booking change controls the booking's
+contact email. It does not require a customer account.
 
-### Part 0 — Remove `BookingPaymentRequest.method` from the contract
+The frontend needs to:
 
-Complete this backend/database and contract-cleanup slice before finalizing the
-public customer frontend. The development database is disposable, so do not
-add compatibility reads, writes, transforms, aliases, or fallback handling for
-the removed field.
+- Ask for the booking reference and contact email, then request a code.
+- Show a six-digit code field, resend control and clear expiry/error messages.
+- Verify the code and keep the returned management token in React memory only.
+  Do not put codes or tokens in URLs, browser storage, logs or analytics.
+- Ask for verification again when access expires.
+- Handle wrong codes, too many attempts, delivery problems, network errors and
+  booking changes being disabled.
 
-- Remove `method` completely from the Prisma model and database state for
-  `BookingPaymentRequest`. Recreate or reset the disposable development
-  database as needed; do not preserve an old column or an old-input API window.
-- Remove the field from booking-payment request input DTOs, output DTOs,
-  serializers, OpenAPI schemas/examples, controller/service mappings, response
-  fixtures, request fingerprints, idempotency comparisons, seed scripts, reset
-  scripts, and all related tests.
-- Ensure `POST /public/booking-payment-requests` neither accepts nor returns a
-  payment method. Its response must not contain `method: null` or any other
-  booking-request method field.
-- Keep payment methods where they remain authoritative: `Payment.method`,
-  `PaymentSubmission.method`, refund records, payment-account classification,
-  and immutable receiving-account snapshots. Do not remove or collapse those
-  contracts into the booking-request change.
-- Update frontend integration notes and examples to remove every reference to
-  `BookingPaymentRequest.method`. Keep `PaymentSubmission.method` documentation
-  separate and explicitly nullable where staff classification has not happened.
-- Regenerate and inspect the backend OpenAPI document and frontend response
-  fixtures after removal. Prove that initial booking-request payloads and
-  responses contain no method field while retained payment records still do.
+The current backend gives codes 10 minutes, requires 60 seconds between sends,
+limits sends and failed attempts, and issues a 15-minute management token. Use the
+backend's returned expiry and errors as the final authority. The code-request
+response is deliberately generic: it does not confirm that a booking exists or
+that an email was delivered.
 
-### Part 1 — Normalize the public lookup boundary
+## 2. Add booking amendments
 
-Update the API wrappers and `ManageBookingPage` so read requests send only the
-reference fields accepted by the backend:
+An amendment is a proposed change to an existing booking before check-in.
 
-- Payment-request status refresh uses `{ reference }`.
-- Reservation, occupant, and payment-history reads use `{ bookingReference }`.
-- The manage form asks for only the booking or payment-request reference.
-- After a reservation read succeeds, retain the returned contact email in
-  React memory only for the occupant-replacement and balance-proof mutation
-  payloads. If the contact email is absent, show a safe unavailable state and
-  do not submit a mutation that the backend will reject.
-- Keep the reference private: do not add it to URLs, storage, analytics, or
-  logs. Preserve generic not-found and throttling messages.
+Let customers change the package, dates, guest count, extras, contact details and
+special requests. Before submitting, show a backend preview of the proposed
+booking, availability, fees, revised total and remaining balance or refund estimate.
 
-Likely files: `src/api/booking-payment-requests.js`, `src/api/reservations.js`,
-`src/api/occupants.js`, `src/api/payment-submissions.js`,
-`src/pages/booking/ManageBookingPage.jsx`, and
-`src/pages/booking/BookingConfirmationPage.jsx`.
+Customers must acknowledge the fees and submit the proposal for staff approval.
+A preview does not hold inventory, and submitting a request does not immediately
+change the booking or take a payment.
 
-### Part 2 — Preserve the payment-account and proof flow
+If the preview expires or the booking, price or availability changes, load a fresh
+preview and ask the customer to review it again. Reuse the same request and retry
+key when the result of a submission is uncertain.
 
-Verify the existing customer changes against the deployed contract without
-expanding scope:
+## 3. Add cancellation requests
 
-- Keep the shared payment-instruction component on initial checkout and
-  remaining-balance proof submission.
-- Render loading, retryable error, empty-account, account-detail, instruction,
-  and QR states. Treat account availability as informational; it must not block
-  customers who already have a valid proof submission path.
-- Keep payment option and amount sourced from the quote, retain exact decimal
-  strings, require the full current balance for balance proofs, and preserve
-  identical retry keys.
-- Keep `method` out of initial booking-payment multipart requests and
-  `BookingPaymentRequest` response rendering entirely. Continue to tolerate
-  nullable `PaymentSubmission.method` in later balance-proof history. Do not
-  add customer account selection or staff approval behavior to this repository.
+Show the backend's cancellation fee and estimated refund before asking the customer
+to acknowledge the fees and submit the request.
 
-Likely files: the existing changes in `src/api/payment-accounts.js`,
-`src/components/booking/PaymentAccountInstructions.jsx`,
-`src/components/booking/sections/BookingStepPayment.jsx`,
-`src/features/booking/payment.js`, and the payment panel in
-`src/pages/booking/ManageBookingPage.jsx`.
+Make the distinction clear: **requesting cancellation does not cancel the booking**.
+Staff must approve it. Cancellation approval also does not mean a refund has been
+paid. The frontend must not calculate its own fees or refund amounts.
 
-### Part 3 — Align focused regression coverage
+## 4. Add request history and withdrawal
 
-Update tests and fixtures for the new boundary:
+Let verified customers see their booking-change and cancellation requests, including
+pending, awaiting-contact, approved, rejected, withdrawn and superseded requests.
 
-- Remove obsolete `paymentMethod` fixture fields and method-dependent validator
-  calls from `tests/booking-payments.test.mjs` and `tests/booking-extras.test.mjs`.
-- Assert the initial and balance multipart bodies contain
-  `externalReference` and do not contain `method` or `paymentMethod`.
-- Assert booking-payment request responses and examples contain no `method`,
-  while balance `PaymentSubmission` responses may contain nullable `method`.
-- Add mocked client coverage for the payment-account endpoint and the shared
-  loading/error/empty/account/QR rendering states where the existing test setup
-  can exercise them.
-- Add exact request-body coverage for reference-only payment-request,
-  reservation, occupant, and payment-history lookups, plus mutation coverage
-  proving the recovered reservation email is used only where required.
-- Keep regression coverage for changed quote totals, `409` refresh/review
-  blocking, pending/rejected proof states, and duplicate-submission protection.
+Show messages intended for customers, rather than internal staff notes. Offer
+withdrawal only when the backend allows it. Withdrawing an unresolved proposal
+leaves the existing booking in place; it does not cancel the reservation.
 
-### Part 4 — Browser and contract verification
+Refresh the list and booking details after an action. Respect the backend's rule
+that an unresolved request or staff revision hold can prevent another change.
 
-After implementation, run the focused tests and `npm run check`, inspect the
-final diff, and perform browser checks at desktop and narrow mobile widths for:
+## 5. Show change and refund information
 
-- initial checkout payment instructions and QR rendering;
-- payment-request confirmation refresh using only its reference;
-- reference-only manage-booking lookup;
-- confirmed reservation balance proof and occupant replacement using the
-  recovered contact email;
-- account endpoint loading, retry, empty, and unavailable states;
-- proof URLs remaining short-lived and no customer credentials entering URLs or
-  persistent storage.
+The reservation response already includes `bookingVersion` and `changeStatus`.
+Use them to show when a booking has changed, has a request under review, or needs
+the customer to contact the resort.
 
-Use the deployed OpenAPI document for request-shape proof. Do not execute
-approval, account-management, QR-upload, or other mutating staff routes during
-this customer audit unless separately authorized with disposable data.
+Show the backend's agreed refund, retained fees, amount already refunded and any
+amount still due. Use plain labels so customers can distinguish:
 
-### Part 5 — Add customer booking-management access
+- A request being reviewed.
+- An approved booking change or cancellation.
+- A refund that has been agreed but not yet paid.
+- A refund payment that has actually been recorded.
 
-Add the public booking-management client and customer route/surface described by
-the guide:
+Refresh the saved dates, package, extras, schedule and financial details after an
+approved change. Keep booking-change statuses separate from reservation and
+payment-review statuses.
 
-- Request an OTP with `{ bookingReference, email }` and show only the generic
-  `202` confirmation, without revealing whether a booking or delivery exists.
-- Verify a six-digit string OTP and retain only the returned management token in
-  React memory. Enforce the ten-minute OTP expiry, 60-second resend cooldown,
-  five-send/five-attempt limits, token expiry, logout/expiry reset, and generic
-  `400`, `401`, `429`, and `503` recovery states.
-- Send the token only in the required `Authorization` header. Never put the
-  token, OTP, email, or booking reference in storage, URLs, analytics, or logs.
-- Separate OTP credentials from the existing reference-only reservation and
-  payment lookup credentials; do not merge the two flows.
+## Cancel checkout
 
-Likely additions include a booking-management API module, a dedicated access
-and OTP UI, in-memory management state, and route-level error/retry handling.
+Customers can explicitly cancel an unpaid checkout. The site asks for confirmation,
+then sends the original hold creation key to the public cancellation endpoint.
+Only a successful server response confirms cancellation and releases the hold.
 
-### Part 6 — Implement fee-aware amendment and cancellation requests
+Leaving the page, refreshing, closing a tab or switching to a banking app does not
+cancel checkout. Returning resumes the original timer; the server expires unused
+holds automatically. A new checkout requires a new key and an availability check.
 
-Build the authenticated customer flow after OTP verification:
+Customers pay, attach their receipt and transaction reference, then submit directly
+for staff review. There is no separate transfer-confirmation step. Payment details
+hide cancellation, and saved proof keys keep it blocked after an uncertain submission.
+A failed or uncertain cancellation can
+be retried with the same original key. A payment already submitted for review cannot
+be cancelled through this action. Cancelling checkout does not reverse a transfer
+or cancel a confirmed reservation.
 
-- Read `fee-policy` before offering an action and display the fixed change and
-  cancellation fees, currency, and approval requirement.
-- Create cancellation previews without details. Create amendment previews
-  with the complete proposed package, dates, guest count, contact fields,
-  special requests, and canonical selected extras.
-- Render the server's proposal, `feeQuote`, `balanceDue`, `maximumRefund`,
-  booking version, available payments, and preview expiry. Require a deliberate
-  `acknowledgeFees: true`; never infer acknowledgement or calculate fee,
-  refund, revised payable, or balance values in the browser.
-- Submit requests with a fresh UUID per intended submission and preserve the
-  same payload/key for uncertain retries. Support pending-request withdrawal and
-  paginated request history.
-- Allow only one unresolved request or revision hold per booking, and allow
-  these requests only before check-in. Do not let a new request overwrite a
-  pending or held case.
-- Handle expired previews, changed payment obligations/details, stale booking
-  versions, unavailable inventory, open unresolved cases, and settlement
-  conflicts with a fresh-preview/retry path. Do not silently edit a stale
-  proposal.
-- Do not assess a fee or initiate an automatic payment/refund at submission;
-  approval and external settlement remain backend/staff decisions.
+## What still needs live verification
 
-Likely files include a booking-management API client, fee-policy/preview/request
-components, an amendment form that reuses package/extras data, and shared
-server-money/status/error presentation utilities.
+Frontend checks and simulated browser flows pass: `npm run check`, all 55 focused
+tests, and nineteen scenarios in `npm run test:browser`. Browser tests intercept API
+responses; they do not create real bookings or establish live backend readiness.
 
-### Part 7 — Present customer booking-change status and settlement history
+Controlled tests against the target deployment are still needed for:
 
-Extend restored-booking and request-history views to show the guide's safe
-customer contract:
+- OTP delivery, verification and management-token expiry.
+- Full/downpayment submission, real proof storage and staff approval/rejection.
+- Resulting booking references, remaining balances and balance settlement.
+- Simultaneous holds competing for the last room and release of held inventory.
+- Booking changes, cancellation fees, request withdrawal and refund information.
 
-- Present `PENDING`, `AWAITING_CONTACT`, `APPROVED`, `REJECTED`, `WITHDRAWN`,
-  and `SUPERSEDED` states with guest-safe copy and no internal staff reasons.
-- Read `changeStatus` and readiness-related blocking states so customers know
-  when an unresolved request or revision hold prevents check-in.
-- Show approved proposal effects, saved package/extras/schedule snapshots,
-  revised charges, balance due, maximum/net refund, settlement agreed amount,
-  retained fee, refunded amount, and remaining obligation when returned.
-- Surface server readiness blockers such as `REFUND_PAYOUT_DUE` when returned;
-  never imply that a promised refund has already been paid.
-- Keep initial booking payment requests, balance proofs, booking-change
-  requests, and historical settlements as separate concepts. Do not treat a
-  proof upload, approved request, or refund promise as money settled unless the
-  backend says so.
-- Provide replacement/retry affordances for rejected proofs and requests while
-  preserving private evidence links and idempotency rules.
+Arrange test data and cleanup before running those state-changing checks.
 
-### Part 8 — Integrate catalog freshness and customer notification expectations
+Two separate backend/setup issues also remain recorded:
 
-Finish the cross-cutting customer behavior from the guide:
+- Earlier availability and quote calls accepted past dates, and the inspected
+  submission path lacked a past-date check. Frontend guards are in place, but the
+  backend must enforce this too. No real past-date booking was submitted.
+- The seeded Demo GCash QR uses `example.invalid`. It needs a real configured
+  asset; the frontend now handles a failed QR image without a broken placeholder.
 
-- Do not cache public package, accommodation, or extra data in the SPA. Show a
-  recoverable stale/refresh path and always re-quote before submission.
-- Keep customer email/contact changes synchronized with the backend contract;
-  never claim that email delivery or provider acceptance means a booking,
-  payment, refund, or amendment is complete.
-- Align confirmation, request-status, lookup, amendment, cancellation, payment,
-  check-in, checkout, and refund UI copy with the corresponding transactional
-  email events. Do not build the staff inbox or provider worker in this repo.
-- Keep a clear no-email path for walk-ins while preserving normal customer
-  booking contact-email requirements.
+## API reference for implementation
 
-## Acceptance criteria
+All routes below are under `/api/v1/public/booking-management`.
 
-- Every customer read request matches the deployed reference-only DTO exactly.
-- Only checkout and customer mutations carry email; lookup UI no longer asks for
-  email solely to read a record.
-- Customer multipart requests contain no guest payment method and always include
-  a nonblank transaction reference.
-- `BookingPaymentRequest.method` is absent from the Prisma/database contract,
-  DTOs, API responses, examples, services, fingerprints, seeds, reset scripts,
-  fixtures, and tests, with no compatibility handling. Retained payment-method
-  fields remain covered by their own contracts.
-- Account instructions are shared by initial and balance-proof flows and fail
-  safely without blocking valid proof submission.
-- Backend-returned amounts, schedules, extras, statuses, nullable
-  `PaymentSubmission.method` values, and short-lived proof URLs remain
-  authoritative and correctly presented; initial booking-request responses
-  contain no method field.
-- Customers can complete OTP access, fee-aware preview/acknowledgement,
-  amendment/cancellation request, withdrawal, history, and settlement-status
-  flows without exposing staff-only data or persistent credentials.
-- Customer-facing notification expectations and catalog freshness behavior are
-  represented without adding a customer account inbox or client-side authority.
-- Focused tests pass, `npm run check` passes, and browser verification covers
-  the flows above without changing unrelated worktree files.
+| Route                         | Purpose                                               |
+| ----------------------------- | ----------------------------------------------------- |
+| `POST /otp`                   | Request an email code                                 |
+| `POST /otp/verify`            | Verify the code and get temporary access              |
+| `GET /fee-policy`             | Read change and cancellation fees                     |
+| `POST /preview`               | Preview a change or cancellation and its costs        |
+| `POST /requests`              | Submit a proposal with `acknowledgeFees: true`        |
+| `GET /requests`               | Read customer-safe history and settlement information |
+| `POST /requests/:id/withdraw` | Withdraw an eligible unresolved request               |
 
-## Out of scope and stop condition
+After OTP verification, send the management token in the required Bearer
+Authorization header to the protected public management routes. Ordinary
+reference-only booking lookup remains separate.
 
-Do not modify the backend contract, staff/admin frontend, staff inbox,
-payment-account management, approval routes, provider worker, or add
-dependencies. Walk-in creation, staff password recovery, revenue reports,
-housekeeping, and internal settlement approval remain staff/backend concerns;
-only their customer-visible status or email contract is represented here. Stop
-after Part 8 for review before further payment or booking-management changes.
+The backend source of truth is
+`src/booking-management/booking-management.controller.ts`, its DTO and service,
+and `src/reservations/dto/reservations.dto.ts`. Check those contracts before
+implementation, including preview expiry, booking version and conflict handling.
+
+Keep backend prices, availability, eligibility, fees, payments and refunds
+backend-controlled. Use only public customer endpoints. Backend changes, staff
+screens, payment-account setup and recording refund payouts are outside this
+frontend plan.

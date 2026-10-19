@@ -28,14 +28,14 @@ export default function PackageOfferCard({
           <span className="inline-flex w-fit rounded-full bg-ocean/[.08] px-3 py-1 text-xs font-semibold text-ocean">
             {offerType === 'overnight' ? 'Overnight Stay' : 'Day Tour'}
           </span>
-          <h3 className="mt-3 font-display text-[25px] leading-tight font-medium text-ink">
+          <h3 className="mt-3 font-display text-[25px] leading-tight font-medium text-ink max-[1099px]:text-[23px]">
             {title}
           </h3>
-          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink/75">
+          <p className="mt-3 line-clamp-3 max-w-[52ch] text-[13px] leading-6 text-ink/65">
             {offer.description}
           </p>
           {offer.paxLabel ? (
-            <p className="mt-4 flex items-center gap-2 text-xs font-medium text-ink/75">
+            <p className="mt-3 mb-2 flex items-center gap-2 text-xs font-medium text-ink/70">
               <svg
                 width="18"
                 height="18"
@@ -51,12 +51,27 @@ export default function PackageOfferCard({
               {offer.paxLabel}
             </p>
           ) : null}
+          {to ? (
+            <Link
+              to={to}
+              className="mt-4 inline-flex min-h-11 items-center rounded-sm text-xs font-medium text-ocean underline decoration-ocean/30 underline-offset-4 hover:decoration-ocean focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+              aria-label={`View details for ${title}`}
+            >
+              View details{' '}
+              <span aria-hidden="true" className="ml-2">
+                ↗
+              </span>
+            </Link>
+          ) : null}
         </div>
       </div>
       <div className="package-card-actions">
-        <p className="package-card-price font-display text-[23px] leading-snug font-semibold text-ink">
-          {offer.priceLabel}
-        </p>
+        <div className="package-card-price">
+          <p className="mb-1 text-xs text-ink/60">Package rate</p>
+          <p className="font-body text-[18px] leading-snug font-semibold text-ink">
+            {offer.priceLabel}
+          </p>
+        </div>
         <div className="package-card-buttons">
           {bookingTo ? (
             <Link
@@ -66,16 +81,10 @@ export default function PackageOfferCard({
               className="ui-button ui-button-primary w-full text-center"
               aria-label={`Book ${title}`}
             >
-              Book now
-            </Link>
-          ) : null}
-          {to ? (
-            <Link
-              to={to}
-              className="ui-button ui-button-secondary w-full text-center"
-              aria-label={`View details for ${title}`}
-            >
-              View details
+              Book now{' '}
+              <span aria-hidden="true" className="ml-2">
+                →
+              </span>
             </Link>
           ) : null}
         </div>

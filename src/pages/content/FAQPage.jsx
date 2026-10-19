@@ -1,125 +1,126 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { LandingFooter } from '../../components/landing'
 import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
 
 const FAQ_GROUPS = [
   {
     label: 'Bookings',
-    title: 'Booking questions',
-    copy: 'Common questions about reserving a stay, editing dates, and checking availability.',
     items: [
       {
         question: 'How do I confirm a booking?',
         answer:
-          'Submit your reservation details and full-payment proof together. The resort holds inventory while an eligible request is reviewed, and the booking is confirmed only after staff approval. You will then receive a booking reference.',
+          'Review your booking and choose full payment or downpayment, then proceed to payment to start a timed inventory hold. Transfer the displayed amount and submit your receipt before the window ends. Staff approval confirms your booking and issues a booking reference.',
       },
       {
         question: 'Can I change my booking date?',
         answer:
-          'Date changes depend on availability and the booking window. If your stay is still editable, update it from your booking record before the cutoff period.',
+          'Contact the resort before check-in to request a date change. Changes depend on availability, any applicable fees, and staff approval.',
       },
       {
         question: 'What information do I need before booking?',
         answer:
-          'Prepare the guest name, check-in and check-out dates, guest count, and your preferred room or package so you can finish the reservation quickly.',
+          'Prepare your dates, guest count, contact details, and preferred package. You will also need your payment reference and receipt image.',
       },
     ],
   },
   {
     label: 'Payments',
-    title: 'Payment questions',
-    copy: 'Guidance on accepted payment methods, confirmations, and payment timing.',
     items: [
       {
         question: 'What payment methods are accepted?',
         answer:
-          'The resort supports common payment options used throughout the system, including cash settlement, e-wallet transfers, and bank transfer where applicable.',
+          'Use the bank or e-wallet accounts displayed at checkout. Upload your transaction reference and receipt for staff review. Remaining balances can also be settled at the front desk before check-in.',
       },
       {
         question: 'When is payment due?',
         answer:
-          'New online bookings require the full quoted amount when the booking and payment proof are submitted for review. Historical bookings continue to follow their saved payment terms.',
+          'Transfer the displayed full payment or downpayment and submit your receipt before the checkout countdown ends. Refreshing does not extend the window. If it expires after you paid, contact the resort before paying again. Any remaining booking balance must be settled before check-in.',
       },
       {
         question: 'Where can I check my payment status?',
         answer:
-          'Use your payment-request reference on the guest self-service page. It will show whether the request is under review, needs reconciliation, was approved, or was rejected.',
+          'Use your payment-request reference on the guest self-service page. It will show whether the request is under review, was approved, or was rejected, with any reason provided.',
       },
     ],
   },
   {
     label: 'Cancellations',
-    title: 'Cancellation questions',
-    copy: 'What happens if plans change before your stay.',
     items: [
       {
         question: 'How do I cancel a booking?',
         answer:
-          'Cancellation is handled through the current booking record or by following the resort support process in your reservation instructions.',
+          'Contact the resort before check-in with your booking reference. Staff will review eligibility, fees, and any refund before approving a cancellation.',
       },
       {
         question: 'Will I be charged for cancelling?',
         answer:
-          'Some bookings allow free cancellation before a cutoff time, while others may charge a fee depending on the package or promotional terms.',
+          'A cancellation fee may apply. Ask the resort to confirm the applicable fee and any remaining refund before proceeding.',
       },
       {
-        question: 'Can I cancel the same day?',
+        question: 'Does a cancellation request cancel my booking?',
         answer:
-          'Same-day cancellations may be restricted. Review the booking terms, since late cancellations often fall under non-refundable rules.',
+          'No. Your booking changes only after staff approves the cancellation. Sending a request alone does not cancel it or issue a refund.',
       },
     ],
   },
   {
     label: 'Refunds',
-    title: 'Refund questions',
-    copy: 'Refund timing, eligibility, and how refunds are processed.',
     items: [
       {
         question: 'When is a refund available?',
         answer:
-          'Refunds depend on the package terms, cancellation timing, and the payment method used. Approved refunds follow the resort’s refund policy.',
+          'The resort reviews verified payments, applicable fees, and the approved change or cancellation to determine any refund. A rejected payment request does not automatically issue a refund.',
       },
       {
         question: 'How long does a refund take?',
         answer:
-          'Processing time depends on the original payment channel. Cash, card, and online transfer refunds can have different release schedules.',
+          'Contact the resort for the status of an agreed refund. A refund approval is separate from the actual payout; this site does not guarantee a processing time.',
       },
       {
-        question: 'How are refunds confirmed?',
+        question: 'Does approval mean my refund has been paid?',
         answer:
-          'Refunded transactions are handled through the resort support process and confirmed through the original payment channel.',
+          'No. An agreed refund remains outstanding until the resort records the payout. Ask the resort to confirm the amount paid and any amount still due.',
       },
     ],
   },
 ]
 
 function AccordionCard({ group }) {
-  const [openIndex, setOpenIndex] = useState(0)
+  const [openIndex, setOpenIndex] = useState(-1)
 
   return (
     <section
-      className="rounded-[18px] border border-slate-200 bg-white px-[1.15rem] py-[1.1rem]"
-      aria-label={group.title}
+      id={group.label.toLowerCase()}
+      className="min-w-0 self-start overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white shadow-[0_12px_36px_rgba(22,32,51,.06)]"
+      aria-labelledby={`${group.label.toLowerCase()}-title`}
     >
-      <h3 className="mb-[.65rem] text-[1.05rem] text-slate-900">{group.title}</h3>
-      <p className="mt-[.45rem] leading-[1.6] text-slate-600">{group.copy}</p>
-      <div className="grid">
+      <h2
+        id={`${group.label.toLowerCase()}-title`}
+        className="m-0 px-6 pt-6 pb-4 font-display text-[23px] font-medium tracking-[-.025em] text-ink sm:px-7 sm:pt-7 sm:text-[25px]"
+      >
+        {group.label}
+      </h2>
+      <div className="px-6 pb-2 sm:px-7 sm:pb-3">
         {group.items.map((item, index) => {
           const isOpen = openIndex === index
           const panelId = `${group.label.toLowerCase()}-faq-${index}`
 
           return (
-            <div className="border-t border-slate-200 first:border-t-0" key={item.question}>
+            <div className="border-t border-ink/[0.07]" key={item.question}>
               <button
                 type="button"
-                className="flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-white px-[1.15rem] py-4 text-left text-slate-900 hover:bg-slate-50"
+                id={`${panelId}-trigger`}
+                className="group flex min-h-16 w-full cursor-pointer items-center justify-between gap-4 rounded-sm border-0 bg-transparent py-4 text-left text-ink transition-colors duration-150 hover:text-ocean focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => setOpenIndex(isOpen ? -1 : index)}
               >
-                <span className="text-base font-bold leading-[1.45]">{item.question}</span>
+                <span className="font-body text-[13px] font-medium leading-6 sm:text-sm">
+                  {item.question}
+                </span>
                 <span
-                  className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[1.1rem] font-bold ${isOpen ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-900'}`}
+                  className={`inline-flex size-6 shrink-0 items-center justify-center text-xl font-normal ${isOpen ? 'text-ocean' : 'text-cyan'}`}
                   aria-hidden="true"
                 >
                   {isOpen ? '−' : '+'}
@@ -128,7 +129,9 @@ function AccordionCard({ group }) {
               {isOpen ? (
                 <div
                   id={panelId}
-                  className="bg-white px-[1.15rem] pb-4 leading-[1.7] text-slate-600"
+                  role="region"
+                  aria-labelledby={`${panelId}-trigger`}
+                  className="pr-8 pb-5 font-body text-[13px] leading-[1.75] text-ink/70"
                 >
                   <p>{item.answer}</p>
                 </div>
@@ -143,65 +146,40 @@ function AccordionCard({ group }) {
 
 export default function FAQPage() {
   return (
-    <div className="inner-page-shell">
+    <div className="inner-page-shell" id="top">
       <InnerPageHeader brandLabel="Return to MuniMuni home" contentClassName="justify-between">
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 no-underline transition hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 no-underline transition-colors duration-150 hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
           >
             <span aria-hidden="true">←</span> Resort home
           </Link>
           <Link
             to="/packages"
-            className="inline-flex min-h-9 items-center justify-center rounded-full bg-cyan px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-white no-underline transition hover:bg-cyan/90"
+            className="inline-flex min-h-9 items-center justify-center rounded-full bg-cyan px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-white no-underline transition-colors duration-150 hover:bg-cyan/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ocean"
           >
             Book here
           </Link>
         </div>
       </InnerPageHeader>
 
-      <main className="inner-page-container pt-28 pb-12 max-[860px]:pt-[96px]">
-        <section className="grid gap-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_64px_rgba(15,23,42,.08)]">
-          <header className="grid gap-4 border-b border-slate-200 bg-[radial-gradient(circle_at_top_right,rgba(14,165,233,.08),transparent_36%),#f8fafc] p-8 max-[760px]:p-[1.35rem]">
-            <div>
-              <p className="text-[.82rem] tracking-[.12em] text-slate-700 uppercase">
-                Guest Support
-              </p>
-              <h1 className="m-0 text-[clamp(2rem,3vw,2.8rem)] leading-[1.08] text-slate-900">
-                Frequently Asked Questions
-              </h1>
-              <p className="max-w-[760px] leading-[1.75] text-slate-600">
-                Find quick answers to the most common questions about bookings, payments,
-                cancellations, and refunds in a clean, easy-to-scan format.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-[.7rem]" aria-label="FAQ topics">
-              {FAQ_GROUPS.map((group) => (
-                <span
-                  key={group.label}
-                  className="inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-[.45rem] text-[.9rem] font-semibold text-slate-900"
-                >
-                  {group.label}
-                </span>
-              ))}
-            </div>
+      <main className="inner-page-container pt-28 pb-16 sm:pb-20 max-[860px]:pt-24">
+        <div className="mx-auto max-w-[1040px]">
+          <header className="mx-auto mb-10 text-center sm:mb-12">
+            <h1 className="m-0 font-display text-[clamp(32px,3.8vw,46px)] leading-[1.18] font-medium tracking-[-.025em] text-ink">
+              Frequently asked <span className="text-cyan">questions</span>
+            </h1>
           </header>
 
-          <div className="grid gap-4 px-8 pb-8 max-[760px]:px-4 max-[760px]:pb-4">
-            <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
-              {FAQ_GROUPS.slice(0, 2).map((group) => (
-                <AccordionCard key={group.label} group={group} />
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
-              {FAQ_GROUPS.slice(2).map((group) => (
-                <AccordionCard key={group.label} group={group} />
-              ))}
-            </div>
+          <div className="grid items-start gap-5 md:grid-cols-2 sm:gap-6">
+            {FAQ_GROUPS.map((group) => (
+              <AccordionCard key={group.label} group={group} />
+            ))}
           </div>
-        </section>
+        </div>
       </main>
+      <LandingFooter />
     </div>
   )
 }

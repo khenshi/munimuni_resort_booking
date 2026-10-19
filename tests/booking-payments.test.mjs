@@ -21,16 +21,15 @@ after(async () => {
 })
 const {
   buildBookingPaymentPayload,
+  buildCheckoutHoldPayload,
   getInitialPayment,
   getBalancePaymentState,
   getPaymentReferenceError,
   getPaymentProofError,
 } = await server.ssrLoadModule('/src/features/booking/payment.js')
+const { startCheckoutHold } = await server.ssrLoadModule('/src/api/checkout-holds.js')
 const { submitBookingPaymentRequest } = await server.ssrLoadModule(
   '/src/api/booking-payment-requests.js',
-)
-const { getSubmissionAttempt } = await server.ssrLoadModule(
-  '/src/components/booking/utils/booking-request-utils.js',
 )
 const { default: BookingStepPayment } = await server.ssrLoadModule(
   '/src/components/booking/sections/BookingStepPayment.jsx',
@@ -38,7 +37,9 @@ const { default: BookingStepPayment } = await server.ssrLoadModule(
 const { default: BookingReservationSummary } = await server.ssrLoadModule(
   '/src/components/booking/layout/BookingReservationSummary.jsx',
 )
-const { PaymentProofPanel } = await server.ssrLoadModule('/src/pages/booking/ManageBookingPage.jsx')
+const { PaymentProofPanel, OccupantsPanel } = await server.ssrLoadModule(
+  '/src/pages/booking/ManageBookingPage.jsx',
+)
 const { default: PaymentRequestSummary } = await server.ssrLoadModule(
   '/src/features/booking/PaymentRequestSummary.jsx',
 )
@@ -98,7 +99,7 @@ test('payment choices preserve exact server strings and configured percentage', 
   }
 })
 
-test('checkout submits the chosen server amount, full quote total, and canonical extras', async (t) => {
+test('checkout freezes booking details in a hold, then submits only the held amount and proof', async (t) => {
   const previousWindow = globalThis.window
   globalThis.window = { setTimeout, clearTimeout }
   t.after(() => {
@@ -115,30 +116,39 @@ test('checkout submits the chosen server amount, full quote total, and canonical
     ['FULL', '1234.57'],
     ['DOWNPAYMENT', '456.79'],
   ]) {
-    const payload = buildBookingPaymentPayload(input, { ...form, paymentOption }, quote)
+    const holdPayload = buildCheckoutHoldPayload(input, { ...form, paymentOption }, quote)
     fetchMock.mock.mockImplementation(async (_url, options) => {
-      assert.equal(options.body.get('paymentOption'), paymentOption)
+      const body = JSON.parse(options.body)
+      assert.equal(body.paymentOption, paymentOption)
+      assert.equal(body.email, 'guest@example.com')
+      assert.deepEqual(body.selectedExtras, input.selectedExtras)
+      assert.equal(body.quotedTotalAmount, undefined)
+      return Response.json({ reference: 'HOLD-0123456789ABCDEF', requiredInitialAmount: amount })
+    })
+    const hold = await startCheckoutHold({ ...holdPayload, idempotencyKey: 'hold-key' })
+    const payload = buildBookingPaymentPayload(hold, form)
+    fetchMock.mock.mockImplementation(async (_url, options) => {
+      assert.equal(options.body.get('holdReference'), 'HOLD-0123456789ABCDEF')
+      assert.equal(options.body.get('paymentOption'), null)
       assert.equal(options.body.get('amount'), amount)
-      assert.equal(options.body.get('quotedTotalAmount'), '1234.57')
-      assert.equal(options.body.get('email'), 'guest@example.com')
+      assert.equal(options.body.get('quotedTotalAmount'), null)
+      assert.equal(options.body.get('email'), null)
       assert.equal(options.body.get('externalReference'), 'TEST-REFERENCE')
-      assert.deepEqual(JSON.parse(options.body.get('selectedExtras')), input.selectedExtras)
+      assert.equal(options.body.get('selectedExtras'), null)
+      assert.deepEqual([...options.body.keys()].sort(), [
+        'amount',
+        'externalReference',
+        'file',
+        'holdReference',
+        'idempotencyKey',
+      ])
       assert.equal(options.headers['Content-Type'], undefined)
       return Response.json({ status: 'PENDING_REVIEW' })
     })
     await submitBookingPaymentRequest({ ...payload, idempotencyKey: 'test-key' })
   }
-  assert.throws(() => buildBookingPaymentPayload(input, form, null), /Refresh the quote/)
-})
-
-test('retry identity includes payment option even when two options have identical amounts', () => {
-  const payload = { amount: '100.00', paymentOption: 'FULL', file: form.paymentProof }
-  const attempt = getSubmissionAttempt(null, payload)
-  assert.equal(getSubmissionAttempt(attempt, { ...payload }), attempt)
-  assert.notEqual(
-    getSubmissionAttempt(attempt, { ...payload, paymentOption: 'DOWNPAYMENT' }).key,
-    attempt.key,
-  )
+  assert.throws(() => buildCheckoutHoldPayload(input, form, null), /Refresh the quote/)
+  assert.throws(() => buildBookingPaymentPayload(null, form), /Load the checkout hold/)
 })
 
 test('verified downpayments allow exact balance settlement and rejected proofs can be replaced', () => {
@@ -155,28 +165,22 @@ test('verified downpayments allow exact balance settlement and rejected proofs c
     assert.equal(getBalancePaymentState({ ...reservation, status }).disabled, true)
   assert.equal(getBalancePaymentState({ ...reservation, paymentSummary: {} }).disabled, true)
   assert.equal(getBalancePaymentState({ ...reservation, status: 'PENDING' }).disabled, true)
-  const pending = {
-    ...reservation,
-    status: 'PENDING',
-    deposit: { paymentDeadline: '2026-12-01T00:00:00Z' },
-  }
+  // A legacy deadline must never reopen uploads for a removed reservation status.
   assert.equal(
-    getBalancePaymentState(pending, [], Date.parse('2026-11-30T00:00:00Z')).disabled,
-    false,
-  )
-  assert.equal(
-    getBalancePaymentState(pending, [], Date.parse('2026-12-01T00:00:00Z')).disabled,
+    getBalancePaymentState({
+      ...reservation,
+      status: 'PENDING',
+      deposit: { paymentDeadline: '2099-12-01T00:00:00Z' },
+    }).disabled,
     true,
   )
 })
 
 test('online methods require a nonblank reference and proof constraints remain enforced', () => {
-  for (const method of ['E_WALLET', 'BANK_TRANSFER', 'CARD', 'OTHER']) {
-    assert.match(getPaymentReferenceError(method, '  '), /transaction reference/)
-    assert.equal(getPaymentReferenceError(method, ' TEST '), '')
-  }
-  assert.equal(getPaymentReferenceError('CASH', ''), '')
+  assert.match(getPaymentReferenceError('  '), /transaction reference/)
+  assert.equal(getPaymentReferenceError(' TEST '), '')
   assert.match(getPaymentProofError(null), /Choose/)
+  assert.match(getPaymentProofError(new File([], 'empty.png', { type: 'image/png' })), /empty/)
   assert.match(getPaymentProofError({ type: 'application/pdf', size: 10 }), /JPEG/)
   assert.equal(getPaymentProofError({ type: 'image/png', size: 5 * 1024 * 1024 }), '')
   assert.match(getPaymentProofError({ type: 'image/png', size: 5 * 1024 * 1024 + 1 }), /5 MB/)
@@ -197,7 +201,8 @@ test('checkout and sidebar distinguish total from initial downpayment', () => {
   const selectedRadio = html.match(/<input[^>]*value="DOWNPAYMENT"[^>]*>/)?.[0]
   assert.match(selectedRadio, /checked=""/)
   assert.doesNotMatch(html, /Full payment required/)
-  assert.match(html, /id="externalReference"[^>]*required/)
+  assert.doesNotMatch(html, /id="externalReference"/)
+  assert.match(html, /Proceed to payment/)
   const summary = renderToStaticMarkup(
     createElement(
       MemoryRouter,
@@ -213,6 +218,32 @@ test('checkout and sidebar distinguish total from initial downpayment', () => {
   assert.match(summary, /₱1,234\.57/)
   assert.match(summary, /Downpayment due now/)
   assert.match(summary, /₱456\.79/)
+})
+
+test('booking summary distinguishes overnight endpoints from a single day-tour visit date', () => {
+  const render = (type, checkInDate = '2026-11-20', checkOutDate = '2026-11-22') =>
+    renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(BookingReservationSummary, {
+          formData: { ...form, checkInDate, checkOutDate, guests: '2' },
+          selectedOffer: { title: 'Test stay', type },
+          detailsTo: '/packages',
+        }),
+      ),
+    )
+  const overnight = render('OVERNIGHT')
+  assert.match(overnight, /Check-in/)
+  assert.match(overnight, /Check-out/)
+  assert.match(overnight, /dateTime="2026-11-20"/)
+  assert.match(overnight, /dateTime="2026-11-22"/)
+  assert.match(overnight, /Nov 20, 2026/)
+  const dayTour = render('DAY_TOUR')
+  assert.match(dayTour, /Visit date/)
+  assert.equal((dayTour.match(/<time /g) || []).length, 1)
+  assert.doesNotMatch(dayTour, /Check-out/)
+  assert.match(render('OVERNIGHT', 'bad-date', ''), /Select date/)
 })
 
 test('balance panel shows exact amount with no editable amount and preserves proof status history', () => {
@@ -361,7 +392,7 @@ test('legacy summaries tolerate missing snapshots and fall back to calendar date
 })
 
 test('all request statuses show saved totals separately from downpayment with no invented current balance', () => {
-  for (const status of ['PENDING_REVIEW', 'APPROVED', 'REJECTED', 'REQUIRES_RECONCILIATION']) {
+  for (const status of ['PENDING_REVIEW', 'APPROVED', 'REJECTED']) {
     const html = renderToStaticMarkup(
       createElement(PaymentRequestSummary, {
         request: {
@@ -435,18 +466,6 @@ test('reservation summary renders actual payment state and initial requirement w
   }
 })
 
-test('booking lookup form requires only a reference', async () => {
-  const { default: ManageBookingPage } = await server.ssrLoadModule(
-    '/src/pages/booking/ManageBookingPage.jsx',
-  )
-  const markup = renderToStaticMarkup(
-    createElement(MemoryRouter, null, createElement(ManageBookingPage)),
-  )
-  assert.match(markup, /Booking or payment-request reference/)
-  assert.doesNotMatch(markup, /type="email"/)
-  assert.match(markup, /required=""/)
-})
-
 test('print acknowledgment includes the complete public request details without leaking proof URLs', async () => {
   const { paymentRequestFixture } = await import('./fixtures/payment-request.mjs')
   const { default: Receipt } = await server.ssrLoadModule(
@@ -478,7 +497,7 @@ test('print acknowledgment includes the complete public request details without 
   ])
     assert.ok(html.includes(text), text)
   assert.doesNotMatch(html, /token=PRIVATE|href="https:\/\/example.com/)
-  for (const status of ['APPROVED', 'REJECTED', 'REQUIRES_RECONCILIATION']) {
+  for (const status of ['APPROVED', 'REJECTED']) {
     const result = renderToStaticMarkup(
       createElement(Receipt, {
         request: {
@@ -487,13 +506,11 @@ test('print acknowledgment includes the complete public request details without 
           bookingReference: status === 'APPROVED' ? 'MUNI-ABCD1234EF567890' : null,
           reviewedAt: '2026-10-03T03:00:00.000Z',
           rejectionReason: status === 'REJECTED' ? 'Unreadable proof' : null,
-          conflict: status === 'REQUIRES_RECONCILIATION' ? 'AMOUNT_MISMATCH' : null,
         },
       }),
     )
     if (status === 'APPROVED') assert.match(result, /MUNI-ABCD1234EF567890/)
     if (status === 'REJECTED') assert.match(result, /Unreadable proof/)
-    if (status === 'REQUIRES_RECONCILIATION') assert.match(result, /Submitted amount differs/)
   }
   assert.doesNotThrow(() =>
     renderToStaticMarkup(createElement(Receipt, { request: { status: 'PENDING_REVIEW' } })),
@@ -562,4 +579,105 @@ test('booking print record includes current finances, guest registration, and pr
   ])
     assert.ok(html.includes(text), text)
   assert.doesNotMatch(html, /token=PRIVATE/)
+})
+
+test('public occupants are editable only before check-in with a contact email', () => {
+  for (const status of [
+    'CONFIRMED',
+    'CHECKED_IN',
+    'CHECKED_OUT',
+    'CANCELLED',
+    'PENDING',
+    'REJECTED',
+  ]) {
+    const html = renderToStaticMarkup(
+      createElement(OccupantsPanel, {
+        credentials: { email: 'guest@example.com' },
+        reservation: { status, stay: { guestCount: 2 } },
+        registration: { occupants: [], registeredCount: 0, expectedCount: 2 },
+      }),
+    )
+    if (status === 'CONFIRMED') assert.match(html, /Save complete guest list/)
+    else {
+      assert.doesNotMatch(html, /Save complete guest list|Add guest/)
+      assert.match(html, /read-only/)
+    }
+  }
+})
+
+test('missing contact email never offers payment or occupant mutations', () => {
+  const html = renderToStaticMarkup(
+    createElement(PaymentProofPanel, {
+      reservation,
+      credentials: { email: null },
+      submissions: [],
+      refresh: async () => {},
+    }),
+  )
+  assert.doesNotMatch(html, /Submit for review|type="file"/)
+  assert.match(html, /requires a contact email/)
+})
+
+test('returning to payment retains a receipt without requiring a second native file selection', () => {
+  const render = (paymentProof) =>
+    renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(BookingStepPayment, {
+          formData: { ...form, paymentProof },
+          quote,
+          checkout: {
+            hold: { expiresAt: '2027-01-01T00:00:00Z', requiredInitialAmount: '1234.57' },
+            active: true,
+            now: Date.now(),
+            storageAvailable: true,
+          },
+        }),
+      ),
+    )
+  const retained = render(form.paymentProof).match(/<input[^>]*id="paymentProof"[^>]*>/)[0]
+  assert.doesNotMatch(retained, /required/)
+  assert.match(render(null).match(/<input[^>]*id="paymentProof"[^>]*>/)[0], /required/)
+})
+
+test('lookup references route to their own public record type', async () => {
+  const { getBookingReferenceKind } = await server.ssrLoadModule(
+    '/src/features/booking/reference.js',
+  )
+  assert.equal(getBookingReferenceKind('PAYREQ-A1B2C3D4E5F60708'), 'request')
+  assert.equal(getBookingReferenceKind('MUNI-A1B2C3D4E5F60708'), 'reservation')
+  for (const value of ['', 'MUNI-', 'PAYREQ-XYZ', 'STAFF-A1B2C3D4E5F60708'])
+    assert.equal(getBookingReferenceKind(value), null)
+})
+
+test('checkout accepts backend-supported international contact data and enforces contract limits', async () => {
+  const {
+    getGuestInfoErrors,
+    sanitizePhoneInput,
+    getGuestValidationMessage,
+    sanitizeGuestCountInput,
+  } = await server.ssrLoadModule('/src/components/booking/utils/booking-form-utils.js')
+  const guest = {
+    firstName: '李',
+    lastName: 'Dela Peña',
+    phone: '+14155552671',
+    email: 'guest@example.com',
+  }
+  assert.ok(Object.values(getGuestInfoErrors(guest)).every((value) => !value))
+  assert.equal(sanitizePhoneInput('+1 (415) 555-2671'), '+14155552671')
+  assert.equal(sanitizePhoneInput('+123456789012345'), '+123456789012345')
+  assert.ok(getGuestInfoErrors({ ...guest, firstName: 'x'.repeat(101) }).firstName)
+  assert.ok(getGuestInfoErrors({ ...guest, phone: '+123' }).phone)
+  assert.equal(sanitizeGuestCountInput('1000', 1000), '1000')
+  assert.ok(getGuestValidationMessage('1.5', 1000))
+})
+
+test('malformed checkout dates are blocked before requesting a quote', async () => {
+  const { getCheckInValidationMessage } = await server.ssrLoadModule(
+    '/src/components/booking/utils/booking-validation-utils.js',
+  )
+  for (const date of ['2026-02-30', 'not-a-date', '2026-1-2'])
+    assert.match(getCheckInValidationMessage(date, '2026-01-01'), /valid/)
+  assert.equal(getCheckInValidationMessage('2026-11-20', '2026-10-16'), '')
 })

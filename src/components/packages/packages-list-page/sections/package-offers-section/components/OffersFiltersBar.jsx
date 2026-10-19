@@ -1,3 +1,4 @@
+import GuestCounter from '../../../../../shared/inputs/GuestCounter'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getOfferInfoContent } from '../../../../../../features/offers/utils/offer-catalog'
@@ -11,6 +12,7 @@ export default function OffersFiltersBar({
   requiresStayDates,
   minCheckInDate,
   isPastOrTodaySelected,
+  selectionError,
   activeTab,
   allAvailableCount,
   overnightAvailableCount,
@@ -28,9 +30,9 @@ export default function OffersFiltersBar({
   const [showReminders, setShowReminders] = useState(false)
   const infoContent = getOfferInfoContent(activeTab)
 
-  const fieldGroupClass = 'flex min-w-0 flex-col gap-1.5'
+  const fieldGroupClass = 'flex min-w-0 flex-col justify-center gap-1'
   const fieldClass =
-    'box-border min-h-[46px] w-full rounded-[10px] border border-ink/20 bg-white px-3.5 py-2.5 font-body text-sm text-ink transition-[border-color,box-shadow,background-color] duration-200 motion-reduce:transition-none placeholder:text-ink/40 focus-visible:border-cyan focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/15 disabled:cursor-not-allowed disabled:bg-ink/5 read-only:bg-ink/[.03] read-only:text-ink/75'
+    'box-border min-h-8 min-w-0 w-full rounded-sm border-0 bg-transparent p-0 font-body text-base font-semibold text-ink placeholder:text-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan disabled:cursor-not-allowed disabled:text-ink/40'
 
   const noticeMessage = (() => {
     if (requiresStayDates && isPastOrTodaySelected) {
@@ -83,28 +85,18 @@ export default function OffersFiltersBar({
 
   return (
     <section
-      className="package-search mb-5 overflow-hidden rounded-2xl border border-ink/10 bg-white p-4 md:p-5"
+      className="package-search mb-6 overflow-hidden rounded-[22px] border border-white/60 bg-white/90 shadow-[0_24px_70px_rgba(7,28,34,.28),0_4px_16px_rgba(0,0,0,.06)] backdrop-blur-xl max-[700px]:rounded-[18px]"
       aria-labelledby="availability-filters-heading"
     >
-      <div>
-        <h2
-          className="m-0 font-display text-[22px] font-semibold leading-tight text-ink md:text-2xl"
-          id="availability-filters-heading"
-        >
-          {requiresStayDates ? 'Check availability' : 'Browse add-ons'}
-        </h2>
-        <p className="mt-1 text-xs text-ink/65 md:text-sm">
-          {requiresStayDates
-            ? 'Choose your visit date and group size to bring available stays forward.'
-            : 'Filter and browse available rental items and resort add-ons.'}
-        </p>
-      </div>
+      <h2 className="sr-only" id="availability-filters-heading">
+        {requiresStayDates ? 'Check availability' : 'Browse add-ons'}
+      </h2>
 
       {requiresStayDates ? (
-        <div className="package-search-fields mt-4 grid gap-3">
+        <div className="package-search-fields grid">
           <div className={fieldGroupClass}>
-            <label htmlFor="offers-checkin" className="ui-label text-xs font-semibold text-ink/80">
-              Check-in / visit date
+            <label htmlFor="offers-checkin" className="font-body text-xs font-medium text-ink/60">
+              {activeTab === 'daytour' ? 'Visit date' : 'Check-in'}
             </label>
             <input
               id="offers-checkin"
@@ -117,7 +109,7 @@ export default function OffersFiltersBar({
           </div>
 
           <div className={fieldGroupClass}>
-            <label htmlFor="offers-checkout" className="ui-label text-xs font-semibold text-ink/80">
+            <label htmlFor="offers-checkout" className="font-body text-xs font-medium text-ink/60">
               Check-out
             </label>
             <input
@@ -125,115 +117,52 @@ export default function OffersFiltersBar({
               type="date"
               className={fieldClass}
               value={checkOutDate}
-              min={checkInDate ? addDaysToISODate(checkInDate, 1) : undefined}
+              min={
+                checkInDate && checkInDate >= minCheckInDate
+                  ? addDaysToISODate(checkInDate, 1)
+                  : addDaysToISODate(minCheckInDate, 1)
+              }
               disabled={(activeTab !== 'overnight' && activeTab !== 'all') || !checkInDate}
               onChange={(event) => onCheckOutDateChange?.(event.target.value)}
             />
           </div>
 
           <div className={`${fieldGroupClass} package-search-guests`}>
-            <label htmlFor="offers-guests" className="ui-label text-xs font-semibold text-ink/80">
+            <label htmlFor="offers-guests" className="font-body text-xs font-medium text-ink/60">
               Guests
             </label>
-            <input
+            <GuestCounter
               id="offers-guests"
-              type="number"
-              min="1"
-              className={fieldClass}
-              placeholder="e.g. 2"
               value={paxValue}
-              onChange={(event) => onPaxValueChange(event.target.value)}
+              required={false}
+              placeholder="Any"
+              onChange={onPaxValueChange}
             />
           </div>
         </div>
       ) : null}
 
-      {/* Controls / Filter Chips & Sort Row */}
-      <div
-        className={`flex flex-wrap items-center justify-between gap-3 ${
-          requiresStayDates ? 'mt-4 border-t border-ink/10 pt-3' : 'mt-4'
-        }`}
-      >
-        {hasActiveFilters ? (
-          <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
-            <span className="text-xs font-semibold text-ink/55">Selected</span>
-            {activeFilterChips.map((chip) => (
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full border border-ocean/20 bg-ocean/[.06] px-3 py-1 font-body text-xs font-medium text-ocean"
-                key={chip.key}
-              >
-                <span>{chip.label}</span>
-                <button
-                  type="button"
-                  className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-ocean/60 transition hover:bg-black/10 hover:text-ocean"
-                  aria-label={`Remove filter: ${chip.label}`}
-                  onClick={() => onRemoveFilter?.(chip.key)}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-3.5">
-            {noticeMessage ? (
-              <p
-                className={`m-0 text-xs ${
-                  noticeMessage.isWarning ? 'font-medium text-amber-800' : 'text-ink/65'
-                }`}
-              >
-                {noticeMessage.text}
-              </p>
-            ) : null}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-ink/8 bg-sand-soft/40 px-6 py-1 max-[700px]:gap-x-3 max-[700px]:px-4">
+        <button
+          type="button"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm bg-transparent text-xs font-medium text-ink/65 transition-colors duration-150 hover:text-ocean focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+          aria-expanded={showReminders}
+          aria-controls="resort-reminders"
+          onClick={() => setShowReminders((previous) => !previous)}
+        >
+          Resort details
+          <span aria-hidden="true" className="text-base text-cyan">
+            {showReminders ? '−' : '+'}
+          </span>
+        </button>
 
-            <button
-              type="button"
-              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-body text-xs font-semibold shadow-xs transition-all hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70 ${
-                showReminders
-                  ? 'border-cyan bg-cyan text-white shadow-[0_4px_12px_rgba(0,169,216,.25)]'
-                  : 'border-cyan/35 bg-cyan/[.09] text-[#0e6f94] hover:border-cyan hover:bg-cyan/[.16] hover:text-[#0b536e]'
-              }`}
-              aria-expanded={showReminders}
-              onClick={() => setShowReminders((prev) => !prev)}
-            >
-              <svg
-                className={`size-3.5 shrink-0 ${showReminders ? 'text-white' : 'text-cyan'}`}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 16v-4" />
-                <path d="M12 8h.01" />
-              </svg>
-              <span>
-                {showReminders
-                  ? 'Hide resort reminders & details'
-                  : 'Review resort reminders & details'}
-              </span>
-              <span
-                className={`text-[10px] leading-none transition-transform duration-200 ${
-                  showReminders ? 'rotate-180 text-white' : 'text-cyan'
-                }`}
-                aria-hidden="true"
-              >
-                ▾
-              </span>
-            </button>
-          </div>
-        )}
-
-        <div className="flex items-center gap-2">
-          <label htmlFor="offers-sort" className="text-xs font-medium text-ink/60">
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          <label htmlFor="offers-sort" className="text-[11px] text-ink/55 max-[400px]:sr-only">
             Sort by
           </label>
           <select
             id="offers-sort"
-            className="min-h-11 cursor-pointer rounded-[10px] border border-ink/20 bg-white px-3 py-1.5 font-body text-xs font-medium text-ink transition focus-visible:border-cyan/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cyan/15"
+            className="min-h-11 min-w-0 max-w-[160px] cursor-pointer rounded-sm border-0 bg-transparent py-1 pr-1 font-body text-xs font-medium text-ink/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
             value={sortBy}
             onChange={(event) => onSortChange(event.target.value)}
           >
@@ -245,79 +174,55 @@ export default function OffersFiltersBar({
           </select>
         </div>
       </div>
-
-      {/* Sub-row when hasActiveFilters: Notices, Reminders Toggle & Clear all */}
-      {hasActiveFilters && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-ink/5 pt-3">
-          <div className="flex flex-wrap items-center gap-3.5">
-            {noticeMessage ? (
-              <p
-                className={`m-0 text-xs ${
-                  noticeMessage.isWarning ? 'font-medium text-amber-800' : 'text-ink/65'
-                }`}
-              >
-                {noticeMessage.text}
-              </p>
-            ) : null}
-
-            <button
-              type="button"
-              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-body text-xs font-semibold shadow-xs transition-all hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70 ${
-                showReminders
-                  ? 'border-cyan bg-cyan text-white shadow-[0_4px_12px_rgba(0,169,216,.25)]'
-                  : 'border-cyan/35 bg-cyan/[.09] text-[#0e6f94] hover:border-cyan hover:bg-cyan/[.16] hover:text-[#0b536e]'
-              }`}
-              aria-expanded={showReminders}
-              onClick={() => setShowReminders((prev) => !prev)}
+      {hasActiveFilters ? (
+        <div
+          className="flex flex-wrap gap-2 px-6 pt-2 pb-4 max-[700px]:px-4"
+          aria-label="Active filters"
+        >
+          {activeFilterChips.map((chip) => (
+            <span
+              key={chip.key}
+              className="inline-flex items-center gap-1 rounded-full bg-sand-soft py-1 pr-1 pl-3 text-xs text-ink/70"
             >
-              <svg
-                className={`size-3.5 shrink-0 ${showReminders ? 'text-white' : 'text-cyan'}`}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+              {chip.label}
+              <button
+                type="button"
+                onClick={() => onRemoveFilter?.(chip.key)}
+                aria-label={`Remove filter: ${chip.label}`}
+                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-base hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-cyan"
               >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 16v-4" />
-                <path d="M12 8h.01" />
-              </svg>
-              <span>
-                {showReminders
-                  ? 'Hide resort reminders & details'
-                  : 'Review resort reminders & details'}
-              </span>
-              <span
-                className={`text-[10px] leading-none transition-transform duration-200 ${
-                  showReminders ? 'rotate-180 text-white' : 'text-cyan'
-                }`}
-                aria-hidden="true"
-              >
-                ▾
-              </span>
-            </button>
-          </div>
-
+                ×
+              </button>
+            </span>
+          ))}
           <button
             type="button"
-            className="cursor-pointer border-0 bg-transparent p-0 font-body text-xs font-semibold text-ink/65 transition hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/70"
             onClick={onClearAll}
+            className="ml-auto min-h-10 cursor-pointer rounded-sm text-xs font-medium text-ink/60 underline decoration-ink/20 underline-offset-4 hover:text-ocean focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
           >
-            Clear all
+            Reset filters
           </button>
         </div>
-      )}
+      ) : null}
+      {selectionError ? (
+        <p role="alert" className="px-6 py-3 text-xs text-red-700">
+          {selectionError}
+        </p>
+      ) : null}
+      {!selectionError && noticeMessage ? (
+        <p
+          role="status"
+          className={`px-6 pt-2 pb-4 text-xs leading-relaxed max-[700px]:px-4 ${noticeMessage.isWarning ? 'text-amber-800' : 'text-ink/65'}`}
+        >
+          {noticeMessage.text}
+        </p>
+      ) : null}
 
       {/* Expandable Resort Reminders Panel inside Search Card */}
       {showReminders && (
-        <div className="mt-4 border-t border-ink/5 pt-4">
+        <div id="resort-reminders" className="border-t border-ink/5 p-6 max-[700px]:p-4">
           <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-2">
             <article className="rounded-[14px] border border-amber-200/60 bg-[#fffdf9] p-4">
-              <p className="ui-eyebrow text-[11px] font-semibold tracking-wider text-amber-800">
-                Good to Know
-              </p>
               <h3 className="mt-1 mb-2.5 font-display text-base font-semibold text-ink">
                 Resort reminders
               </h3>
@@ -335,9 +240,6 @@ export default function OffersFiltersBar({
             </article>
 
             <article className="rounded-[14px] border border-cyan/20 bg-[#f4fafc] p-4">
-              <p className="ui-eyebrow text-[11px] font-semibold tracking-wider text-cyan">
-                What to Expect
-              </p>
               <h3 className="mt-1 mb-2.5 font-display text-base font-semibold text-ink">
                 General details
               </h3>

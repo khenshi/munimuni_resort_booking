@@ -44,61 +44,63 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
 
   return (
     <section aria-labelledby={headingId}>
-      <div className="flex items-end justify-between gap-5">
-        <div>
-          <p className="ui-eyebrow">Gallery</p>
-          <h2 className="mt-1.5 font-display text-[30px] font-semibold text-ink" id={headingId}>
-            Explore the experience
-          </h2>
-        </div>
-        <p className="mb-1 shrink-0 text-xs font-medium text-ink/50">
-          {galleryImages.length} {galleryImages.length === 1 ? 'photo' : 'photos'}
-        </p>
-      </div>
+      <h2 className="sr-only" id={headingId}>
+        Package photos
+      </h2>
 
       <div
-        className="relative mt-4"
+        className="relative"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        {galleryImages.length > 1 ? (
-          <>
-            <button
-              type="button"
-              className="absolute top-1/2 left-4 z-10 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-ink/55 text-2xl leading-none text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-cyan/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan max-[560px]:left-2"
-              onClick={goToPrevious}
-              aria-label="Show previous package image"
-            >
-              <span aria-hidden="true">‹</span>
-            </button>
-            <button
-              type="button"
-              className="absolute top-1/2 right-4 z-10 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-ink/55 text-2xl leading-none text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-cyan/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan max-[560px]:right-2"
-              onClick={goToNext}
-              aria-label="Show next package image"
-            >
-              <span aria-hidden="true">›</span>
-            </button>
-          </>
-        ) : null}
+        <div className="relative">
+          {galleryImages.length > 1 ? (
+            <>
+              <button
+                type="button"
+                className="absolute top-1/2 left-4 z-10 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-black/10 bg-white/90 text-2xl leading-none text-ink shadow-sm backdrop-blur-md transition-colors duration-150 hover:bg-white hover:text-ocean focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan max-[560px]:left-2"
+                onClick={goToPrevious}
+                aria-label="Show previous package image"
+              >
+                <span aria-hidden="true">‹</span>
+              </button>
+              <button
+                type="button"
+                className="absolute top-1/2 right-4 z-10 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-black/10 bg-white/90 text-2xl leading-none text-ink shadow-sm backdrop-blur-md transition-colors duration-150 hover:bg-white hover:text-ocean focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan max-[560px]:right-2"
+                onClick={goToNext}
+                aria-label="Show next package image"
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+            </>
+          ) : null}
 
-        <figure
-          className="m-0 overflow-hidden rounded-[24px] border border-ink/10 bg-ink shadow-[0_20px_50px_rgba(22,32,51,.14)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
-          tabIndex={galleryImages.length > 1 ? 0 : undefined}
-          onKeyDown={handleGalleryKeyDown}
-          aria-label={
-            galleryImages.length > 1
-              ? 'Package image gallery. Use the left and right arrow keys to change images.'
-              : 'Package image'
-          }
-        >
-          <img
-            className="block aspect-[16/10] w-full object-cover max-[560px]:aspect-[4/3]"
-            src={galleryImages[activeIndex]}
-            alt={`Package view ${activeIndex + 1} of ${galleryImages.length}`}
-          />
-        </figure>
+          <figure
+            className="m-0 overflow-hidden rounded-[20px] bg-sand outline outline-black/10 -outline-offset-1 shadow-[0_6px_24px_rgba(22,32,51,.04)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
+            tabIndex={galleryImages.length > 1 ? 0 : undefined}
+            onKeyDown={handleGalleryKeyDown}
+            aria-label={
+              galleryImages.length > 1
+                ? 'Package image gallery. Use the left and right arrow keys to change images.'
+                : 'Package image'
+            }
+          >
+            <img
+              className="block aspect-[16/10] w-full object-cover max-[560px]:aspect-[4/3]"
+              src={galleryImages[activeIndex]}
+              alt={`Package view ${activeIndex + 1} of ${galleryImages.length}`}
+            />
+          </figure>
+          <span
+            className="absolute top-3 right-3 rounded-full border border-black/10 bg-white/90 px-2.5 py-1.5 text-[11px] font-semibold text-ink shadow-sm backdrop-blur-md"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <span className="sr-only">Photo </span>
+            {activeIndex + 1} / {galleryImages.length}
+          </span>
+        </div>
 
         {galleryImages.length > 1 ? (
           <div
@@ -109,7 +111,7 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
             {galleryImages.map((imageSrc, index) => (
               <button
                 type="button"
-                className={`w-[116px] shrink-0 snap-start cursor-pointer overflow-hidden rounded-[12px] border-2 bg-transparent p-0 transition max-[560px]:w-[92px] ${
+                className={`w-[116px] shrink-0 snap-start cursor-pointer overflow-hidden rounded-[10px] border-2 bg-transparent p-0 transition-[border-color,opacity,box-shadow] duration-150 max-[560px]:w-[92px] ${
                   activeIndex === index
                     ? 'border-cyan shadow-[0_4px_12px_rgba(0,169,216,.18)]'
                     : 'border-transparent opacity-70 hover:opacity-100'
@@ -131,20 +133,6 @@ export default function PackageOfferGallerySection({ headingId, galleryImages = 
             ))}
           </div>
         ) : null}
-
-        <div
-          className="mt-2 flex items-center justify-between gap-3 text-[11px] text-ink/50"
-          aria-live="polite"
-        >
-          <span className="font-semibold text-ink/75">
-            {activeIndex + 1} / {galleryImages.length}
-          </span>
-          <span>
-            {galleryImages.length > 1
-              ? 'Swipe, use arrows, or choose a thumbnail'
-              : 'Package photo'}
-          </span>
-        </div>
       </div>
     </section>
   )

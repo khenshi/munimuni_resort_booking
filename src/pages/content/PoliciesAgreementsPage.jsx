@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { LandingFooter } from '../../components/landing'
 import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
 
 const POLICY_GROUPS = [
@@ -6,18 +7,18 @@ const POLICY_GROUPS = [
     label: 'Booking policies',
     title: 'Booking policies',
     items: [
-      'Bookings are subject to availability and the selected package terms.',
-      'Guest details, dates, and room selections should be reviewed before final confirmation.',
-      'Special requests are noted when possible but are not guaranteed unless confirmed by the resort.',
+      'Availability checks and quotes do not reserve a stay. Proceeding to payment starts a timed inventory hold with a fixed booking and payment amount. Refreshing does not extend it.',
+      'Transfer the displayed full payment or downpayment and submit your receipt before the countdown ends. A timely matching request keeps inventory held during staff review. Approval confirms your booking; any remaining balance must be settled before check-in.',
+      'Review your dates, guests, and contact details before submitting. Special requests are subject to resort confirmation.',
     ],
   },
   {
     label: 'Cancellation and refund policy',
-    title: 'Cancellation & refund policy',
+    title: 'Changes, cancellations & refunds',
     items: [
-      'Cancellation eligibility depends on the package type and timing of the request.',
-      'Refunds are processed only for qualifying reservations and follow the original payment channel where possible.',
-      'Late cancellations, no-shows, and non-refundable packages may not receive a refund.',
+      'Contact the resort before check-in to request a change or cancellation. Eligibility, availability, applicable fees, and any refund require review and staff approval.',
+      'A request alone does not change or cancel a confirmed booking. Ask the resort to confirm the fees and financial outcome before proceeding.',
+      'An agreed refund is separate from a completed payout. Rejection or cancellation does not automatically issue a refund; contact the resort for settlement updates.',
     ],
   },
   {
@@ -25,8 +26,8 @@ const POLICY_GROUPS = [
     title: 'Terms and conditions',
     items: [
       'Guests agree to comply with resort rules, check-in requirements, and property policies during their stay.',
-      'The resort may update package details, service availability, or operating hours when needed for safety or service quality.',
-      'Misuse of booking or payment features may lead to cancellation or restricted access to guest services.',
+      'Prices and availability are rechecked when the checkout hold starts. Expired or mismatched payment submissions do not confirm a booking or automatically refund a transfer; contact the resort before paying again.',
+      'Payment receipts require staff verification. Uploading a receipt or sending a request does not by itself confirm a payment or booking.',
     ],
   },
   {
@@ -35,92 +36,72 @@ const POLICY_GROUPS = [
     items: [
       'Guest information is used to manage bookings, billing, communication, and support requests.',
       'Personal data is handled with care and shared only for operational needs, payment processing, or legal compliance.',
-      'Guests can expect booking and payment details to remain protected within the resort system.',
+      'Keep your booking and payment-request references private. Anyone with a reference can view its guest-service record; payment-proof links expire.',
     ],
   },
 ]
 
 export default function PoliciesAgreementsPage() {
   return (
-    <div className="inner-page-shell">
+    <div className="inner-page-shell" id="top">
       <InnerPageHeader brandLabel="Return to MuniMuni home" contentClassName="justify-between">
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 no-underline transition hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 no-underline transition-colors duration-150 hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
           >
             <span aria-hidden="true">←</span> Resort home
           </Link>
           <Link
             to="/packages"
-            className="inline-flex min-h-9 items-center justify-center rounded-full bg-cyan px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-white no-underline transition hover:bg-cyan/90"
+            className="inline-flex min-h-9 items-center justify-center rounded-full bg-cyan px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-white no-underline transition-colors duration-150 hover:bg-cyan/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ocean"
           >
             Book here
           </Link>
         </div>
       </InnerPageHeader>
 
-      <main className="inner-page-container pt-28 pb-12 max-[860px]:pt-[96px]">
-        <section className="grid gap-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_64px_rgba(15,23,42,.08)]">
-          <header className="grid gap-4 border-b border-slate-200 bg-[radial-gradient(circle_at_top_right,rgba(14,165,233,.08),transparent_36%),#f8fafc] p-8 max-[760px]:p-[1.35rem]">
-            <div>
-              <p className="text-[.82rem] tracking-[.12em] text-slate-700 uppercase">
-                Guest Guidelines
-              </p>
-              <h1 className="m-0 text-[clamp(2rem,3vw,2.8rem)] leading-[1.08] text-slate-900">
-                Policies & Agreements
-              </h1>
-              <p className="max-w-[760px] leading-[1.75] text-slate-600">
-                Review the resort&apos;s booking rules, refund conditions, terms, and privacy
-                expectations in one consistent reference page.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-[.7rem]" aria-label="Policy sections">
-              {POLICY_GROUPS.map((group) => (
-                <span
-                  key={group.label}
-                  className="inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-[.45rem] text-[.9rem] font-semibold text-slate-900"
-                >
-                  {group.label}
-                </span>
-              ))}
-            </div>
+      <main className="inner-page-container pt-28 pb-16 sm:pb-20 max-[860px]:pt-24">
+        <div className="mx-auto max-w-[1040px]">
+          <header className="mx-auto mb-10 text-center sm:mb-12">
+            <h1 className="m-0 font-display text-[clamp(32px,3.8vw,46px)] leading-[1.18] font-medium tracking-[-.025em] text-ink">
+              Policies & <span className="text-cyan">agreements</span>
+            </h1>
           </header>
 
-          <div className="grid gap-4 px-8 pb-8 max-[760px]:px-4 max-[760px]:pb-4">
-            <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
-              {POLICY_GROUPS.slice(0, 2).map((group) => (
-                <article
-                  key={group.label}
-                  className="rounded-[18px] border border-slate-200 bg-white px-[1.15rem] py-[1.1rem]"
+          <div className="grid items-start gap-5 sm:gap-6 md:grid-cols-2">
+            {POLICY_GROUPS.map((group, index) => (
+              <section
+                key={group.label}
+                aria-labelledby={`policy-${index}-title`}
+                className="min-w-0 overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white px-6 pt-6 pb-2 shadow-[0_12px_36px_rgba(22,32,51,.06)] sm:px-7 sm:pt-7 sm:pb-3"
+              >
+                <h2
+                  id={`policy-${index}-title`}
+                  className="m-0 pb-4 font-display text-[23px] font-medium tracking-[-.025em] text-ink sm:text-[25px]"
                 >
-                  <h3 className="mb-[.65rem] text-[1.05rem] text-slate-900">{group.title}</h3>
-                  <ul className="m-0 list-disc space-y-[.45rem] pl-[1.1rem] leading-[1.7] text-slate-600">
-                    {group.items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
-              {POLICY_GROUPS.slice(2).map((group) => (
-                <article
-                  key={group.label}
-                  className="rounded-[18px] border border-slate-200 bg-white px-[1.15rem] py-[1.1rem]"
-                >
-                  <h3 className="mb-[.65rem] text-[1.05rem] text-slate-900">{group.title}</h3>
-                  <ul className="m-0 list-disc space-y-[.45rem] pl-[1.1rem] leading-[1.7] text-slate-600">
-                    {group.items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
+                  {group.title}
+                </h2>
+                <ul className="m-0 list-none p-0">
+                  {group.items.map((item) => (
+                    <li
+                      key={item}
+                      className="flex gap-3 border-t border-ink/[0.07] py-4 font-body text-[13px] leading-[1.75] text-ink/70"
+                    >
+                      <span
+                        className="mt-2 size-1 shrink-0 rounded-full bg-cyan"
+                        aria-hidden="true"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
           </div>
-        </section>
+        </div>
       </main>
+      <LandingFooter />
     </div>
   )
 }

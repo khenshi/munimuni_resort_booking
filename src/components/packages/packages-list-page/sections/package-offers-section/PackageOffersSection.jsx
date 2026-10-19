@@ -1,10 +1,13 @@
+import useTodayISODate from '../../../../../features/offers/hooks/useTodayISODate'
 import { useEffect, useState } from 'react'
+import PackagesCatalogueIntro from '../PackagesCatalogueIntro'
 import { checkPackageAvailability } from '../../../../../api/packages'
 import { useOffers } from '../../../../../features/offers/hooks/useOffers'
 import {
   addDaysToISODate,
   getStayNightsByTab,
-  getTodayISODate,
+  getStayDateError,
+  isValidISODate,
 } from '../../../../../features/offers/utils/availability'
 import BookingGuardPopup from '../../feedback/BookingGuardPopup'
 import { OffersLoadingSkeleton } from '../../../../shared/loading/LoadingSkeletons'
@@ -23,11 +26,33 @@ import {
   sortItems,
 } from '../../../../../features/offers/utils/offer-list'
 
-export default function PackagesOffersSection({ activeTab }) {
+export default function PackagesOffersSection({ activeTab, onTabChange }) {
   const { dayTours, overnight, isLoading, error, retry } = useOffers()
-  const [availabilityResult, setAvailabilityResult] = useState({ key: '', data: {} })
+  const [availabilityRevision, setAvailabilityRevision] = useState(0)
+  const [availabilityResult, setAvailabilityResult] = useState({
+    key: '',
+    data: {},
+    status: 'idle',
+  })
 
-  const { activeFilters, updateActiveFilters, clearAllFilters } = usePackagesOfferFilters(activeTab)
+  const {
+    activeFilters,
+    updateActiveFilters: updateStoredFilters,
+    clearAllFilters: clearStoredFilters,
+  } = usePackagesOfferFilters(activeTab)
+  const invalidateAvailability = () => {
+    setAvailabilityResult({ key: '', data: {}, status: 'idle' })
+    setAvailabilityRevision((revision) => revision + 1)
+  }
+  const updateActiveFilters = (patch) => {
+    if (Object.keys(patch).some((key) => ['paxValue', 'checkInDate', 'checkOutDate'].includes(key)))
+      invalidateAvailability()
+    updateStoredFilters(patch)
+  }
+  const clearAllFilters = () => {
+    invalidateAvailability()
+    clearStoredFilters()
+  }
   const [popupState, setPopupState] = useState({
     isOpen: false,
     title: '',
@@ -38,25 +63,39 @@ export default function PackagesOffersSection({ activeTab }) {
 
   const requiresStayDates =
     activeTab === 'all' || activeTab === 'overnight' || activeTab === 'daytour'
-  const todayISODate = getTodayISODate()
+  const todayISODate = useTodayISODate()
   const minCheckInDate = todayISODate
   const isPastOrTodaySelected = Boolean(checkInDate) && checkInDate < todayISODate
   const stayNights = getStayNightsByTab(activeTab)
   const checkOutDate =
-    (activeTab === 'overnight' || activeTab === 'all') &&
-    storedCheckOutDate &&
-    storedCheckOutDate > checkInDate
+    (activeTab === 'overnight' || activeTab === 'all') && storedCheckOutDate
       ? storedCheckOutDate
       : checkInDate
         ? addDaysToISODate(checkInDate, stayNights)
         : ''
   const prefillGuestCount = paxValue.trim()
   const bookingPrefillState = getBookingPrefillState(checkInDate, checkOutDate, prefillGuestCount)
-  const availabilityKey = `${activeTab}|${checkInDate}|${checkOutDate}|${Number(paxValue) || 1}`
+  const guestCount = paxValue === '' ? 1 : Number(paxValue)
+  const guestError =
+    !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 1000
+      ? 'Enter between 1 and 1,000 guests.'
+      : ''
+  const dateError = checkInDate
+    ? getStayDateError({
+        checkInDate,
+        checkOutDate,
+        isOvernight: activeTab !== 'daytour',
+        today: todayISODate,
+      })
+    : ''
+  const selectionError = dateError || guestError
+  const canCheckFilters = Boolean(checkInDate && !selectionError)
+  const availabilityKey = `${activeTab}|${checkInDate}|${checkOutDate}|${guestCount}|${availabilityRevision}`
   const availabilityBySlug =
     availabilityResult.key === availabilityKey ? availabilityResult.data : {}
   const isCheckingFilters = Boolean(
-    checkInDate && !isPastOrTodaySelected && availabilityResult.key !== availabilityKey,
+    canCheckFilters &&
+    (availabilityResult.key !== availabilityKey || availabilityResult.status !== 'done'),
   )
 
   const buildDetailsToForFilters = (basePath) =>
@@ -65,7 +104,7 @@ export default function PackagesOffersSection({ activeTab }) {
     buildBookingTo(offerType, offerId, checkInDate, checkOutDate, prefillGuestCount)
 
   useEffect(() => {
-    if (!checkInDate || isPastOrTodaySelected) {
+    if (!canCheckFilters) {
       return
     }
     const offers =
@@ -76,27 +115,32 @@ export default function PackagesOffersSection({ activeTab }) {
           : dayTours
     if (!offers.length) return
     let active = true
-    Promise.allSettled(
-      offers.map(async (offer) => {
-        const isOvernight = offer.offerType === 'overnight' || offer.type === 'OVERNIGHT'
-        const result = await checkPackageAvailability(offer.slug, {
-          startDate: checkInDate,
-          endDate: isOvernight ? checkOutDate : undefined,
-          guestCount: Number(paxValue) || 1,
+    const timer = window.setTimeout(() => {
+      setAvailabilityResult({ key: availabilityKey, data: {}, status: 'pending' })
+      Promise.allSettled(
+        offers.map(async (offer) => {
+          const isOvernight = offer.offerType === 'overnight' || offer.type === 'OVERNIGHT'
+          const result = await checkPackageAvailability(offer.slug, {
+            startDate: checkInDate,
+            endDate: isOvernight ? checkOutDate : undefined,
+            guestCount,
+          })
+          return [offer.slug, result]
+        }),
+      ).then((results) => {
+        if (!active) return
+        setAvailabilityResult({
+          key: availabilityKey,
+          status: 'done',
+          data: Object.fromEntries(
+            results.filter((result) => result.status === 'fulfilled').map((result) => result.value),
+          ),
         })
-        return [offer.slug, result]
-      }),
-    ).then((results) => {
-      if (!active) return
-      setAvailabilityResult({
-        key: availabilityKey,
-        data: Object.fromEntries(
-          results.filter((result) => result.status === 'fulfilled').map((result) => result.value),
-        ),
       })
-    })
+    }, 350)
     return () => {
       active = false
+      window.clearTimeout(timer)
     }
   }, [
     activeTab,
@@ -107,6 +151,8 @@ export default function PackagesOffersSection({ activeTab }) {
     overnight,
     paxValue,
     isPastOrTodaySelected,
+    canCheckFilters,
+    guestCount,
   ])
 
   const applyAvailability = (offers) =>
@@ -175,7 +221,7 @@ export default function PackagesOffersSection({ activeTab }) {
     }))
   }
 
-  const handleBookNowClick = (offerTitle, isUnavailableForSelectedDate) => {
+  const handleBookNowClick = (offerTitle, isUnavailableForSelectedDate, slug) => {
     if (!checkInDate) {
       showBookingGuardPopup(
         'Select Date First',
@@ -184,8 +230,13 @@ export default function PackagesOffersSection({ activeTab }) {
       return false
     }
 
-    if (isPastOrTodaySelected) {
-      showBookingGuardPopup('Invalid Check-in Date', 'Check-in date cannot be in the past.')
+    const currentDateError = getStayDateError({
+      checkInDate,
+      checkOutDate,
+      isOvernight: activeTab !== 'daytour',
+    })
+    if (currentDateError || guestError) {
+      showBookingGuardPopup('Check your selection', currentDateError || guestError)
       return false
     }
 
@@ -205,6 +256,13 @@ export default function PackagesOffersSection({ activeTab }) {
       return false
     }
 
+    if (!availabilityBySlug[slug]?.available) {
+      showBookingGuardPopup(
+        'Availability not confirmed',
+        'Please retry the availability check before booking.',
+      )
+      return false
+    }
     return true
   }
 
@@ -250,6 +308,7 @@ export default function PackagesOffersSection({ activeTab }) {
           requiresStayDates={requiresStayDates}
           minCheckInDate={minCheckInDate}
           isPastOrTodaySelected={isPastOrTodaySelected}
+          selectionError={selectionError}
           activeTab={activeTab}
           allAvailableCount={allAvailableCount}
           overnightAvailableCount={overnightAvailableCount}
@@ -258,24 +317,64 @@ export default function PackagesOffersSection({ activeTab }) {
           hasActiveFilters={showActiveFilters}
           onSortChange={(value) => updateActiveFilters({ sortBy: value })}
           onPaxValueChange={(value) => updateActiveFilters({ paxValue: value })}
-          onCheckInDateChange={(value) => updateActiveFilters({ checkInDate: value })}
+          onCheckInDateChange={(value) =>
+            updateActiveFilters({
+              checkInDate: value,
+              ...(isValidISODate(value) && storedCheckOutDate && storedCheckOutDate <= value
+                ? { checkOutDate: '' }
+                : {}),
+            })
+          }
           onCheckOutDateChange={(value) => updateActiveFilters({ checkOutDate: value })}
           onRemoveFilter={handleRemoveFilter}
           onClearAll={clearAllFilters}
         />
       ) : null}
 
+      {canCheckFilters &&
+      !isCheckingFilters &&
+      availabilityResult.key === availabilityKey &&
+      (activeTab === 'all'
+        ? [...overnight, ...dayTours]
+        : activeTab === 'overnight'
+          ? overnight
+          : dayTours
+      ).some((offer) => !availabilityBySlug[offer.slug]) ? (
+        <div
+          className="mb-5 flex flex-wrap items-center gap-3 rounded-[14px] border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900"
+          role="status"
+        >
+          <p>Some availability checks could not be completed.</p>
+          <button
+            type="button"
+            className="ui-button ui-button-secondary"
+            onClick={() => setAvailabilityRevision((value) => value + 1)}
+          >
+            Retry availability
+          </button>
+        </div>
+      ) : null}
+      <PackagesCatalogueIntro
+        activeTab={activeTab}
+        onTabChange={(tab) => {
+          invalidateAvailability()
+          onTabChange(tab)
+        }}
+      />
+
       {!isLoading && !error ? (
-        <OffersCardsByTab
-          activeTab={activeTab}
-          sortedAllOffers={sortedAllOffers}
-          sortedOvernightOffers={sortedOvernightOffers}
-          sortedDayTourOffers={sortedDayTourOffers}
-          buildDetailsTo={buildDetailsToForFilters}
-          buildBookingTo={buildBookingToForFilters}
-          bookingPrefillState={bookingPrefillState}
-          onBookNowClick={handleBookNowClick}
-        />
+        <div className="package-catalogue-results">
+          <OffersCardsByTab
+            activeTab={activeTab}
+            sortedAllOffers={sortedAllOffers}
+            sortedOvernightOffers={sortedOvernightOffers}
+            sortedDayTourOffers={sortedDayTourOffers}
+            buildDetailsTo={buildDetailsToForFilters}
+            buildBookingTo={buildBookingToForFilters}
+            bookingPrefillState={bookingPrefillState}
+            onBookNowClick={handleBookNowClick}
+          />
+        </div>
       ) : null}
 
       <BookingGuardPopup

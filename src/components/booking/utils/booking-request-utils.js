@@ -1,6 +1,8 @@
+export const maxBookingExtras = 20
+
 /** Canonical API selections: no prices, duplicate IDs, or display-only fields. */
 export function canonicalSelectedExtras(selections = []) {
-  if (!Array.isArray(selections) || selections.length > 20)
+  if (!Array.isArray(selections) || selections.length > maxBookingExtras)
     throw new Error('Select at most 20 booking extras.')
   const ids = new Set()
   return selections

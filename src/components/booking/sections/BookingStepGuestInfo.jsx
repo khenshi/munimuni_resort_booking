@@ -1,17 +1,24 @@
-export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChange }) {
+export default function BookingStepGuestInfo({
+  formData,
+  guestInfoErrors,
+  onChange,
+  embedded = false,
+}) {
   const fieldClass = 'flex flex-col gap-1.5'
   const labelClass = 'text-[13px] font-semibold text-ink/75'
-  const inputClass = 'ui-field rounded-[12px]'
+  const inputClass = 'ui-field text-[13px]'
   const errorClass = 'ui-field-error'
 
   return (
     <div className="grid grid-cols-2 items-start gap-x-5 gap-y-4.5 max-[720px]:grid-cols-1">
-      <header className="col-span-full mb-1">
-        <h2 className="font-display text-[26px] text-ink">Who should we expect?</h2>
-        <p className="mt-1 text-sm leading-[1.6] text-ink/60">
-          Enter the primary guest’s contact information for reservation updates.
-        </p>
-      </header>
+      {!embedded ? (
+        <header className="col-span-full mb-1">
+          <h2 className="font-display text-[25px] text-ink">Guest details</h2>
+          <p className="mt-1 text-sm leading-[1.6] text-ink/60">
+            Contact information for your booking.
+          </p>
+        </header>
+      ) : null}
 
       {/* First Name */}
       <div className={fieldClass}>
@@ -23,6 +30,7 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
           type="text"
           className={inputClass}
           autoComplete="given-name"
+          maxLength={100}
           value={formData.firstName}
           onChange={(e) => onChange('firstName', e.target.value)}
           aria-invalid={Boolean(guestInfoErrors?.firstName)}
@@ -46,6 +54,7 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
           type="text"
           className={inputClass}
           autoComplete="family-name"
+          maxLength={100}
           value={formData.lastName}
           onChange={(e) => onChange('lastName', e.target.value)}
           aria-invalid={Boolean(guestInfoErrors?.lastName)}
@@ -59,10 +68,10 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
         ) : null}
       </div>
 
-      {/* Mobile Number */}
+      {/* Phone number */}
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="phone">
-          Mobile Number
+          Phone number
         </label>
         <input
           id="phone"
@@ -70,10 +79,10 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
           className={inputClass}
           inputMode="tel"
           autoComplete="tel"
-          maxLength={13}
+          maxLength={16}
           value={formData.phone}
           onChange={(e) => onChange('phone', e.target.value)}
-          placeholder="09XXXXXXXXX"
+          placeholder="e.g. +639171234567"
           aria-invalid={Boolean(guestInfoErrors?.phone)}
           aria-describedby={guestInfoErrors?.phone ? 'phone-error' : undefined}
           required
@@ -95,6 +104,7 @@ export default function BookingStepGuestInfo({ formData, guestInfoErrors, onChan
           type="email"
           className={inputClass}
           autoComplete="email"
+          maxLength={320}
           value={formData.email}
           onChange={(e) => onChange('email', e.target.value)}
           aria-invalid={Boolean(guestInfoErrors?.email)}

@@ -1,18 +1,29 @@
+import useTodayISODate from '../../../features/offers/hooks/useTodayISODate'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import useCheckoutHold from './useCheckoutHold'
+import {
+  formFromCheckoutHold,
+  isActiveCheckoutHold,
+  quoteFromCheckoutHold,
+} from '../../../features/booking/checkout-hold'
 import { listBookingExtras } from '../../../api/booking-extras'
 import { getPackage } from '../../../api/packages'
 import { quoteReservation } from '../../../api/reservations'
 import { submitBookingPaymentRequest } from '../../../api/booking-payment-requests'
 import { publicErrorMessage } from '../../../api/client'
-import { toOffer } from '../../../features/offers/utils/public-package'
-import { addDaysToISODate, getTodayISODate } from '../../../features/offers/utils/availability'
+import { formatMoney, toOffer } from '../../../features/offers/utils/public-package'
+import {
+  addDaysToISODate,
+  isValidISODate,
+  getTodayISODate,
+  getStayDateError,
+} from '../../../features/offers/utils/availability'
 import {
   createInitialBookingFormData,
   getGuestCapacityHint,
   getGuestInfoErrors,
   getGuestValidationMessage,
-  sanitizeGuestCountInput,
   sanitizePhoneInput,
 } from '../utils/booking-form-utils'
 import { getCheckInValidationMessage } from '../utils/booking-validation-utils'
@@ -24,6 +35,7 @@ import {
 import { reconcileSelectedExtras } from '../utils/booking-extras-utils'
 import {
   buildBookingPaymentPayload,
+  buildCheckoutHoldPayload,
   getInitialPayment,
   getPaymentProofError,
   getPaymentReferenceError,
@@ -31,7 +43,6 @@ import {
 
 export default function useBookingPageLogic() {
   const location = useLocation()
-  const navigate = useNavigate()
   const query = new URLSearchParams(location.search)
   const offerType = query.get('offerType') ?? ''
   const offerId = query.get('offerId') ?? ''
@@ -56,6 +67,7 @@ export default function useBookingPageLogic() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submissionKey = useRef(null)
   const submissionInFlight = useRef(false)
+  const loadedOfferId = useRef(null)
   const prefilledCheckInDate = query.get('checkInDate') ?? ''
   const prefilledCheckOutDate = query.get('checkOutDate') ?? ''
   const prefilledGuests = query.get('guests') ?? ''
@@ -68,14 +80,45 @@ export default function useBookingPageLogic() {
     }),
   )
 
+  const restoreHold = useCallback(
+    (hold) => {
+      loadedOfferId.current = offerId
+      const pkg = hold.booking.package
+      setSelectedOffer((previous) => ({
+        ...(previous?.apiId === pkg.id ? previous : {}),
+        ...pkg,
+        apiId: pkg.id,
+        slug: offerId,
+        title: pkg.name,
+        priceLabel: `${formatMoney(pkg.basePrice ?? pkg.entrancePricePerGuest)}${pkg.type === 'OVERNIGHT' ? ' / night' : pkg.pricingMode === 'PER_PERSON' ? ' / guest' : ''}`,
+        requirements: (pkg.accommodationRequirements || []).map((requirement) => ({
+          quantity: requirement.quantity,
+          accommodationType: { name: requirement.accommodationTypeName },
+        })),
+        offerType: pkg.type === 'OVERNIGHT' ? 'overnight' : 'daytour',
+      }))
+      setFormData((previous) => ({ ...previous, ...formFromCheckoutHold(hold) }))
+      setIsLoadingOffer(false)
+      setIsCheckingAvailability(false)
+      setIsLoadingExtras(false)
+      setStep(4)
+    },
+    [offerId],
+  )
+  const checkout = useCheckoutHold({ offerId, offerType, onRestore: restoreHold })
+  const { hold, isRestoring } = checkout
+
   useEffect(() => {
-    if (!offerId) return
+    if (!offerId || hold || isRestoring || checkout.error) return
     let active = true
     setSelectedOffer(null)
     setLoadError('')
     setQuoteRecord(null)
     submissionKey.current = null
-    setFormData((previous) => ({ ...previous, selectedExtras: [], termsAccepted: false }))
+    if (loadedOfferId.current !== offerId) {
+      loadedOfferId.current = offerId
+      setFormData((previous) => ({ ...previous, selectedExtras: [], termsAccepted: false }))
+    }
     setIsLoadingOffer(true)
     getPackage(offerId)
       .then((item) => {
@@ -91,19 +134,29 @@ export default function useBookingPageLogic() {
     return () => {
       active = false
     }
-  }, [offerId])
+  }, [offerId, hold, isRestoring, checkout.error])
 
-  const todayISODate = getTodayISODate()
+  const todayISODate = useTodayISODate()
   const minCheckInDate = todayISODate
   const maxAllowedGuests = selectedOffer?.maxGuests ?? 1000
   const checkInValidationMessage = getCheckInValidationMessage(formData.checkInDate, todayISODate)
   const guestValidationMessage = getGuestValidationMessage(formData.guests, maxAllowedGuests)
-  const guestInfoErrors = { ...getGuestInfoErrors(formData), ...quoteFieldErrors, ...fieldErrors }
-  const hasGuestInfoErrors = Object.values(guestInfoErrors).some(Boolean)
+  const guestInfoErrors = {
+    ...getGuestInfoErrors(formData),
+    ...Object.fromEntries(
+      Object.entries({ ...quoteFieldErrors, ...fieldErrors }).filter(([, message]) =>
+        Boolean(message),
+      ),
+    ),
+  }
+  const hasGuestInfoErrors = ['firstName', 'lastName', 'phone', 'email'].some((key) =>
+    Boolean(guestInfoErrors[key]),
+  )
   const isOvernight = selectedOffer?.type === 'OVERNIGHT'
   const packageType = selectedOffer?.type === 'DAY_TOUR' || isOvernight ? selectedOffer.type : null
   const endDateError =
-    isOvernight && (!formData.checkOutDate || formData.checkOutDate <= formData.checkInDate)
+    isOvernight &&
+    (!isValidISODate(formData.checkOutDate) || formData.checkOutDate <= formData.checkInDate)
       ? 'Check-out must be after check-in.'
       : ''
   const paymentProofError = formData.paymentProof ? getPaymentProofError(formData.paymentProof) : ''
@@ -134,11 +187,14 @@ export default function useBookingPageLogic() {
     ],
   )
   const quoteInputKey = JSON.stringify(quoteInput)
-  const quote =
-    selectedOffer?.slug === offerId ? currentQuote(quoteRecord, quoteInputKey, quoteRevision) : null
+  const quote = hold
+    ? quoteFromCheckoutHold(hold)
+    : selectedOffer?.slug === offerId
+      ? currentQuote(quoteRecord, quoteInputKey, quoteRevision)
+      : null
 
   useEffect(() => {
-    if (!packageType) return
+    if (!packageType || hold || isRestoring) return
     let active = true
     setIsLoadingExtras(true)
     setExtrasError('')
@@ -171,7 +227,7 @@ export default function useBookingPageLogic() {
     return () => {
       active = false
     }
-  }, [extrasReloadKey, packageType])
+  }, [extrasReloadKey, packageType, hold, isRestoring])
 
   const retryBookingExtras = useCallback(() => setExtrasReloadKey((current) => current + 1), [])
   const onExtraQuantityValidityChange = useCallback((valid) => {
@@ -179,6 +235,7 @@ export default function useBookingPageLogic() {
   }, [])
 
   useEffect(() => {
+    if (hold || isRestoring) return
     const guestCount = Number(formData.guests)
     if (
       !selectedOffer ||
@@ -186,6 +243,7 @@ export default function useBookingPageLogic() {
       !Number.isInteger(guestCount) ||
       guestCount < 1 ||
       checkInValidationMessage ||
+      guestValidationMessage ||
       endDateError
     ) {
       setQuoteRecord(null)
@@ -237,20 +295,24 @@ export default function useBookingPageLogic() {
     formData.checkOutDate,
     formData.guests,
     checkInValidationMessage,
+    guestValidationMessage,
     endDateError,
     isOvernight,
     quoteInput,
     quoteInputKey,
     quoteRevision,
+    hold,
+    isRestoring,
   ])
 
   const onChange = (key, value) => {
     if (submissionInFlight.current) return
+    if (hold && !['paymentProof', 'externalReference', 'termsAccepted'].includes(key)) return
     if (key === 'selectedExtras') value = canonicalSelectedExtras(value)
-    if (key === 'guests') value = sanitizeGuestCountInput(value, maxAllowedGuests)
+    if (key === 'guests') value = String(value)
     if (key === 'phone') value = sanitizePhoneInput(value)
     if (formData[key] === value) return
-    if (key !== 'termsAccepted' && formData[key] !== value) submissionKey.current = null
+    if (!hold && key !== 'termsAccepted' && formData[key] !== value) submissionKey.current = null
     if (['checkInDate', 'checkOutDate', 'guests', 'selectedExtras'].includes(key))
       setQuoteRecord(null)
     if (
@@ -272,10 +334,11 @@ export default function useBookingPageLogic() {
       'selectedExtras',
       'paymentOption',
     ].includes(key)
+    const errorKey = key === 'paymentProof' ? 'file' : key
     setFieldErrors((current) => {
-      if (!current[key]) return current
+      if (!current[errorKey]) return current
       const next = { ...current }
-      delete next[key]
+      delete next[errorKey]
       return next
     })
     setFormData((previous) => {
@@ -307,6 +370,18 @@ export default function useBookingPageLogic() {
   }
 
   const canProceed = useMemo(() => {
+    if (hold)
+      return Boolean(
+        step === 4 &&
+        !checkout.isBusy &&
+        !checkout.error &&
+        (checkout.active || checkout.recovery?.proofKey) &&
+        formData.termsAccepted &&
+        formData.paymentProof &&
+        !paymentProofError &&
+        !paymentReferenceError,
+      )
+    if (checkInValidationMessage || endDateError || guestValidationMessage) return false
     if (step === 1) {
       return Boolean(quote?.availability.available && !isCheckingAvailability)
     }
@@ -331,7 +406,6 @@ export default function useBookingPageLogic() {
       )
     }
     if (step === 4) {
-      const file = formData.paymentProof
       return Boolean(
         quote?.availability.available &&
         quote?.pricing?.totalAmount &&
@@ -341,15 +415,15 @@ export default function useBookingPageLogic() {
         !isLoadingExtras &&
         !extrasError &&
         areExtraQuantitiesValid &&
-        formData.termsAccepted &&
-        file &&
-        !paymentProofError &&
-        !paymentReferenceError,
+        !hasGuestInfoErrors,
       )
     }
     return false
   }, [
     step,
+    checkInValidationMessage,
+    endDateError,
+    guestValidationMessage,
     quote,
     isCheckingAvailability,
     formData,
@@ -361,28 +435,65 @@ export default function useBookingPageLogic() {
     isLoadingExtras,
     extrasError,
     areExtraQuantitiesValid,
+    hold,
+    checkout.isBusy,
+    checkout.error,
+    checkout.active,
+    checkout.recovery,
   ])
 
   const submitBooking = async (event) => {
     if (event?.preventDefault) event.preventDefault()
     if (step !== 4 || !canProceed || !selectedOffer || !quote || submissionInFlight.current) return
+    const dateError =
+      !hold &&
+      getStayDateError({
+        checkInDate: formData.checkInDate,
+        checkOutDate: formData.checkOutDate,
+        isOvernight,
+        today: getTodayISODate(),
+      })
+    if (dateError) {
+      setQuoteRecord(null)
+      setStep(1)
+      setSubmitError(dateError)
+      return
+    }
     submissionInFlight.current = true
     setSubmitError('')
     setFieldErrors({})
     setIsSubmitting(true)
-    const payload = buildBookingPaymentPayload(quoteInput, formData, quote)
-    submissionKey.current = getSubmissionAttempt(submissionKey.current, payload)
     try {
+      if (!hold) {
+        await checkout.start(buildCheckoutHoldPayload(quoteInput, formData, quote))
+        return
+      }
+      const latestHold = await checkout.refresh()
+      if (!latestHold) return
+      if (!isActiveCheckoutHold(latestHold) && !checkout.recovery?.proofKey) {
+        setSubmitError(
+          'Your payment window has ended. Do not send payment. Review your booking to start again.',
+        )
+        return
+      }
+      const payload = buildBookingPaymentPayload(latestHold, formData)
+      if (checkout.recovery?.proofKey) {
+        submissionKey.current = { key: checkout.recovery.proofKey }
+      } else {
+        submissionKey.current = getSubmissionAttempt(submissionKey.current, payload)
+        checkout.saveProofKey(submissionKey.current.key)
+      }
       const paymentRequest = await submitBookingPaymentRequest({
         ...payload,
         idempotencyKey: submissionKey.current.key,
       })
       submissionKey.current = null
-      navigate('/booking-confirmation', {
-        replace: true,
-        state: { paymentRequest, lookupEmail: payload.email },
-      })
+      checkout.complete(paymentRequest)
     } catch (error) {
+      if (hold && !checkout.recovery?.proofKey && [400, 413, 415, 422].includes(error?.status)) {
+        checkout.clearProofKey()
+        submissionKey.current = null
+      }
       const apiFields = error?.fieldErrors ?? {}
       setFieldErrors({
         firstName: apiFields.firstName,
@@ -404,6 +515,12 @@ export default function useBookingPageLogic() {
       })
       setSubmitError(publicErrorMessage(error, 'Your booking and payment could not be submitted.'))
       if (error?.status === 409) {
+        if (hold || checkout.recovery?.startKey) {
+          setSubmitError(
+            'This checkout could not be retried with those details. If you already submitted, retry with the original transaction reference and receipt, or contact the resort. Do not send another payment.',
+          )
+          return
+        }
         submissionKey.current = null
         setFormData((previous) => ({ ...previous, termsAccepted: false }))
         setQuoteRecord(null)
@@ -412,7 +529,12 @@ export default function useBookingPageLogic() {
       } else if (Object.keys(apiFields).some((key) => key.startsWith('selectedExtras'))) {
         setFormData((previous) => ({ ...previous, termsAccepted: false }))
         setStep(2)
-      } else if (apiFields.startDate || apiFields.endDate || apiFields.guestCount) {
+      } else if (
+        apiFields.startDate ||
+        apiFields.endDate ||
+        apiFields.guestCount ||
+        apiFields.specialRequests
+      ) {
         setStep(1)
       } else if (apiFields.firstName || apiFields.lastName || apiFields.email || apiFields.phone) {
         setFormData((previous) => ({ ...previous, termsAccepted: false }))
@@ -443,14 +565,16 @@ export default function useBookingPageLogic() {
     detailsTo: offerId ? `/packages/offers/${offerType}/${offerId}` : '/packages',
     pageHeading: 'Book Your Stay',
     selectedOffer,
-    isLoadingOffer,
+    isLoadingOffer: isLoadingOffer || isRestoring,
     loadError,
     prefilledCheckInDate,
     isMissingPrefilledDate: false,
     prefilledDateUnavailable: false,
     formData,
     step,
-    setStep,
+    setStep: (nextStep) => {
+      if (!hold && !isRestoring && !checkout.isBusy) setStep(nextStep)
+    },
     submitBooking,
     canProceed,
     onChange,
@@ -461,7 +585,8 @@ export default function useBookingPageLogic() {
     paymentErrors: {
       amount: fieldErrors.amount,
       paymentOption: fieldErrors.paymentOption,
-      externalReference: fieldErrors.externalReference || paymentReferenceError,
+      externalReference:
+        fieldErrors.externalReference || (formData.externalReference ? paymentReferenceError : ''),
       file: fieldErrors.file || paymentProofError,
     },
     guestCapacityHint: getGuestCapacityHint(selectedOffer, formData.checkInDate, maxAllowedGuests),
@@ -471,6 +596,8 @@ export default function useBookingPageLogic() {
     isLoadingExtras,
     extrasError,
     retryBookingExtras,
+    retryQuote: () => setQuoteRevision((revision) => revision + 1),
+    quoteError,
     onExtraQuantityValidityChange,
     extrasFieldError: quoteFieldErrors.selectedExtras || fieldErrors.selectedExtras,
     activeDateUnavailable: quote?.availability.available === false,
@@ -479,6 +606,29 @@ export default function useBookingPageLogic() {
     isCheckingAvailability,
     endDateError,
     submitError,
-    isSubmitting,
+    isSubmitting: isSubmitting || checkout.isBusy,
+    checkout: {
+      ...checkout,
+      canCancel: checkout.canCancel && !formData.paymentProof && !formData.externalReference.trim(),
+    },
+    restartCheckout: async () => {
+      if (submissionInFlight.current || checkout.isBusy || checkout.hasSubmission) return false
+      if (hold && !checkout.cancelled) {
+        if (!(await checkout.resetExpired())) return false
+      } else checkout.reset()
+      submissionKey.current = null
+      setSubmitError('')
+      setFieldErrors({})
+      setQuoteRecord(null)
+      setQuoteRevision((revision) => revision + 1)
+      setFormData((previous) => ({
+        ...previous,
+        paymentProof: null,
+        externalReference: '',
+        termsAccepted: false,
+      }))
+      setStep(1)
+      return true
+    },
   }
 }

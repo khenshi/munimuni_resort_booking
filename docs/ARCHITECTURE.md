@@ -18,17 +18,32 @@ Single-page React application hosted as static assets. The browser calls the res
 ```text
 public package API -> catalogue/details
 package + dates + guests + extras -> availability/quote API -> estimated total/full payment/downpayment
-contact + selection + payment proof -> booking payment request -> request reference/review state
+contact + selection + payment option -> timed checkout hold -> frozen snapshot/amount/expiry
+hold reference + payment proof -> booking payment request -> request reference/review state
 request reference -> request lookup -> approved booking reference when available
 booking reference -> reservation, occupants, and compatible legacy proof submissions
 occupant/balance-proof mutation -> refresh reservation lookup data
 ```
 
-Form data stays in React memory until submission. The backend owns active packages, capacity, pricing, inventory holds, payment review, and reservation creation. Quote calls do not hold inventory; the combined booking/payment request rechecks price and availability transactionally. Historical reservations keep their saved deposit and deadline rules.
+Form data stays in React memory. A bounded session recovery record stores only checkout/request references, retry UUIDs, the offer slug/type, a timestamp and cancellation progress; no contact details, transfer references, receipts or proof URLs are persisted. The backend owns active packages, capacity, pricing, inventory holds, payment review, and reservation creation. Quote calls do not hold inventory; proceeding to payment creates a server-timed hold that transactionally rechecks price and availability and freezes the booking snapshot. Hold refresh does not extend expiry. Explicit cancellation sends the original creation key as a body-only credential; navigation and unload preserve the hold. Payment instructions and receipt inputs appear together, without a transfer marker. Payment details hide cancellation locally; proof/request keys protect submitted or uncertain payments across refreshes. Legacy transfer markers are ignored. Failed cancellation retains the original key for retry; a converted-hold conflict directs customers to lookup/support. Proof submission references that hold rather than resending booking details. Reservations have only CONFIRMED, CHECKED_IN, CHECKED_OUT and CANCELLED lifecycle states. Payment requests retain PENDING_REVIEW, APPROVED and REJECTED; review holds have no automatic expiry. Only confirmed reservations accept online balance proofs, and public occupant edits close at check-in. Lookup routes are chosen from the source-specific reference, and request versions prevent stale results from replacing a newer lookup.
 
-`src/features/booking/payment.js` selects server-provided full/downpayment amounts and validates proof/reference inputs. Checkout sends the full quoted total separately from the chosen initial amount. Balance uploads use the exact current `paymentSummary.balanceDue`, preserve identical retry keys, refresh after conflicts, and require receipt review when that balance changes. Pending proofs and failed conflict refreshes block another upload until authoritative status is available.
+`src/features/booking/payment.js` selects server-provided full/downpayment amounts and validates proof/reference inputs. Checkout selects full/downpayment before starting the hold, then submits its exact required initial amount. Active holds suppress new quote/catalog reconciliation and lock booking edits. Expiry blocks normal proof input; a deliberate restart requotes and uses a new key. An uncertain previous proof submission can be retried with its saved key, original transfer reference and receipt, including after conversion or expiry, to recover an existing response. First-upload validation failures clear that attempt; validation failures on an uncertain retry retain the original recovery key. See `docs/checkout-holds.md` for recovery limits. Balance uploads use the exact current `paymentSummary.balanceDue`, preserve identical retry keys, refresh after conflicts, and require receipt review when that balance changes. Pending proofs and failed conflict refreshes block another upload until authoritative status is available.
 
 `SavedBookingDetails.jsx` shares snapshot-extra and effective-schedule presentation between request receipts and reservation lookup. Saved names, quantities, unit prices, subtotals, and schedule timestamps come directly from each booking response, never from the current extras catalog or browser arithmetic. Timestamps render in Asia/Manila; older records fall back to saved dates/clocks and tolerate absent extras. Request amounts are historical submissions, not a source for the current reservation balance.
+
+Overnight details use a single range picker. Calendar navigation and partial selections make no API requests; the editor debounces availability for the complete selected range and guest count. Responses are tied to that selection, and errors require explicit retry. The calendar does not infer per-day availability from a failed request or mark unqueried dates as available.
+
+Booking date limits share `useTodayISODate`, which refreshes at Manila midnight
+and tab focus/visibility changes. Date-only arithmetic uses UTC calendar days;
+selection and submission guards reject past/malformed dates and non-increasing
+overnight ranges. Guest inputs share `GuestCounter` with editable values and
+bounded −/+ buttons. Catalogue availability is debounced and keyed to selection
+revisions, exposes retry after failed checks and never authorizes booking from
+unknown/stale results. Restored catalogue filters replace expired or malformed saved
+date ranges with today/next day in Manila (today for day tours), preserving future
+ranges and other preferences. Open tabs also refresh expired searches when the Manila
+day changes; explicit URL dates retain normal validation. These UX guards do not replace backend validation; the
+currently observed server past-date gap is recorded in PROJECT_STATE.
 
 ## Identity and Authorization
 

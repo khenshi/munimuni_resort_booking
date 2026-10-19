@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { formatMoney } from '../../../features/offers/utils/public-package'
+import { maxBookingExtras } from '../utils/booking-request-utils'
 import {
   areSelectedExtraQuantitiesValid,
   getExtraQuantityError,
@@ -36,6 +37,7 @@ function getExtraImage(extra) {
 }
 
 export default function BookingStepExtras({
+  embedded = false,
   bookingExtras = [],
   formData,
   onChange = noop,
@@ -117,6 +119,7 @@ export default function BookingStepExtras({
 
   const toggleExtra = (extra) => {
     const selected = selectedById.has(extra.id)
+    if (!selected && selectedCount >= maxBookingExtras) return
     const next = selectedExtras.filter((selection) => selection.extraId !== extra.id)
     if (!selected) {
       next.push({ extraId: extra.id, ...(isQuantityExtra(extra) ? { quantity: 1 } : {}) })
@@ -147,15 +150,22 @@ export default function BookingStepExtras({
 
   return (
     <div className="w-full">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-ink/10 pb-5">
+      {selectedCount >= maxBookingExtras ? (
+        <p className="mb-3 text-sm text-ink/65" role="status">
+          You can select up to {maxBookingExtras} extras. Remove one to choose another.
+        </p>
+      ) : null}
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-[26px] text-ink">Enhance your stay</h2>
-          <p className="mt-1 text-sm leading-[1.6] text-ink/60">
-            Select optional add-ons to customize your stay, or skip ahead if you prefer.
+          {!embedded ? (
+            <h2 className="font-display text-[25px] text-ink">Make it your stay</h2>
+          ) : null}
+          <p className={`${embedded ? 'mt-0' : 'mt-1'} text-sm leading-[1.6] text-ink/60`}>
+            Optional extras for your visit.
           </p>
         </div>
         {selectedCount > 0 ? (
-          <span className="self-center rounded-full border border-cyan/20 bg-cyan/[.08] px-3.5 py-1 text-xs font-semibold text-cyan">
+          <span className="self-center text-xs font-medium text-ocean">
             {selectedCount} {selectedCount === 1 ? 'add-on' : 'add-ons'} selected
             {quote?.pricing?.extrasSubtotal
               ? ` · ${formatMoney(quote.pricing.extrasSubtotal)}`
@@ -168,19 +178,15 @@ export default function BookingStepExtras({
       {categories.length > 2 ? (
         <div className="mb-5 flex flex-wrap gap-2">
           {categories.map((cat) => {
-            const label =
-              cat === 'ALL'
-                ? 'All Add-ons'
-                : cat === 'ACTIVITIES'
-                  ? 'Water Sports & Activities'
-                  : 'Dining & Amenities'
+            const label = cat === 'ALL' ? 'All' : cat === 'ACTIVITIES' ? 'Activities' : 'Amenities'
             const isActive = activeCategory === cat
             return (
               <button
+                aria-pressed={isActive}
                 key={cat}
                 type="button"
                 onClick={() => setActiveCategory(cat)}
-                className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
+                className={`min-h-11 cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition-colors duration-150 ${
                   isActive
                     ? 'bg-cyan text-white shadow-sm'
                     : 'border border-ink/15 bg-white text-ink/70 hover:border-cyan/40 hover:text-ink'
@@ -194,7 +200,7 @@ export default function BookingStepExtras({
       ) : null}
 
       {isLoadingExtras ? (
-        <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
+        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
           <div className="h-32 rounded-[18px] border border-ink/10 bg-sand-soft/50 animate-pulse" />
           <div className="h-32 rounded-[18px] border border-ink/10 bg-sand-soft/50 animate-pulse" />
         </div>
@@ -220,7 +226,7 @@ export default function BookingStepExtras({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
+        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
           {filteredExtras.map((extra) => {
             const isSelected = selectedById.has(extra.id)
             const isQuantity = isQuantityExtra(extra)
@@ -232,51 +238,50 @@ export default function BookingStepExtras({
             return (
               <article
                 key={extra.id}
-                className={`flex flex-col justify-between rounded-[18px] border p-4.5 transition-all duration-200 ${
+                className={`flex min-w-0 flex-col gap-3 rounded-[14px] border p-4 transition-colors duration-150 ${
                   isSelected
-                    ? 'border-cyan/45 bg-cyan/[.04] shadow-[0_4px_16px_rgba(0,169,216,0.08)]'
-                    : 'border-ink/10 bg-white hover:border-ink/20 hover:shadow-sm'
+                    ? 'border-cyan/45 bg-cyan/[.025]'
+                    : 'border-ink/10 bg-white hover:border-ink/20'
                 }`}
               >
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-3">
                   {imageSrc ? (
                     <img
                       src={imageSrc}
                       alt={extra.name}
-                      className="size-16 rounded-[14px] object-cover shrink-0 border border-ink/10"
+                      className="size-14 rounded-[10px] object-cover shrink-0 outline outline-1 -outline-offset-1 outline-black/10"
                     />
                   ) : null}
                   <div className="min-w-0 flex-1">
-                    <h4 className="font-display text-base leading-tight text-ink font-medium">
+                    <h4 className="text-[15px] leading-snug text-ink font-semibold">
                       {extra.name}
                     </h4>
-                    <p className="mt-1 text-xs font-semibold text-cyan">
+                    <p className="mt-1.5 text-sm font-medium text-ink">
                       {formatMoney(extra.price)}{' '}
-                      <span className="font-normal text-ink/50">
+                      <span className="text-[11px] font-normal text-ink/50">
                         · {pricingModeCopy[extra.pricingMode] || 'Per stay'}
                       </span>
                     </p>
-                    {extra.description ? (
-                      <p className="mt-1.5 text-xs leading-relaxed text-ink/60 line-clamp-2">
-                        {extra.description}
-                      </p>
-                    ) : null}
-                    {extra.effect === 'EARLY_CHECK_IN' && extra.earlyCheckInTime ? (
-                      <p className="mt-1.5 text-[11px] font-medium text-cyan/90">
-                        Early check-in from {extra.earlyCheckInTime}
-                      </p>
-                    ) : null}
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-ink/10 pt-3.5">
+                {extra.description ? (
+                  <p className="text-xs leading-relaxed text-ink/60">{extra.description}</p>
+                ) : null}
+                {extra.effect === 'EARLY_CHECK_IN' && extra.earlyCheckInTime ? (
+                  <p className="text-[11px] font-medium text-cyan/90">
+                    Early check-in from {extra.earlyCheckInTime}
+                  </p>
+                ) : null}
+
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-ink/[.08] pt-3">
                   {isSelected ? (
                     <>
                       {isQuantity ? (
                         <div className="flex flex-col gap-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-medium text-ink/60">Qty:</span>
-                            <div className="flex items-center rounded-full border border-ink/20 bg-white p-0.5 shadow-sm">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="sr-only">Quantity:</span>
+                            <div className="flex items-center rounded-[10px] border border-ink/15 bg-white p-0.5">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -287,7 +292,7 @@ export default function BookingStepExtras({
                                     updateQuantity(extra, currentVal - 1)
                                   }
                                 }}
-                                className="flex size-7 items-center justify-center rounded-full text-xs font-bold text-ink/70 hover:bg-sand-soft hover:text-ink transition cursor-pointer"
+                                className="flex size-11 items-center justify-center rounded-lg text-sm font-medium text-ink/70 hover:bg-sand-soft hover:text-ink transition-colors duration-150 cursor-pointer"
                                 aria-label={`Decrease ${extra.name} quantity`}
                               >
                                 −
@@ -298,7 +303,7 @@ export default function BookingStepExtras({
                                 max={extra.maxQuantity ?? undefined}
                                 value={quantity}
                                 onChange={(e) => updateQuantity(extra, e.target.value)}
-                                className="w-9 text-center text-xs font-bold text-ink border-0 bg-transparent p-0 focus:outline-none"
+                                className="w-9 rounded-sm border-0 bg-transparent p-0 text-center text-sm font-medium text-ink [appearance:textfield] focus-visible:outline-2 focus-visible:outline-cyan [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
                                 aria-label={`${extra.name} quantity`}
                               />
                               <button
@@ -316,18 +321,16 @@ export default function BookingStepExtras({
                                     updateQuantity(extra, currentVal + 1)
                                   }
                                 }}
-                                className="flex size-7 items-center justify-center rounded-full text-xs font-bold text-ink/70 hover:bg-sand-soft hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                                className="flex size-11 items-center justify-center rounded-lg text-sm font-medium text-ink/70 hover:bg-sand-soft hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-150 cursor-pointer"
                                 aria-label={`Increase ${extra.name} quantity`}
                               >
                                 +
                               </button>
                             </div>
-                            {extra.maxQuantity ? (
-                              <span className="text-[11px] text-ink/40">
-                                (Max {extra.maxQuantity})
-                              </span>
-                            ) : null}
                           </div>
+                          {extra.maxQuantity ? (
+                            <span className="text-[10px] text-ink/45">Max {extra.maxQuantity}</span>
+                          ) : null}
                           {quantityError ? (
                             <p className="ui-field-error text-[11px]" role="alert">
                               {quantityError}
@@ -342,17 +345,19 @@ export default function BookingStepExtras({
                       <button
                         type="button"
                         onClick={() => toggleExtra(extra)}
-                        className="cursor-pointer rounded-full border border-ink/15 bg-white px-3 py-1 text-xs font-medium text-ink/65 hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition"
+                        aria-label={`Remove ${extra.name}`}
+                        className="min-h-11 cursor-pointer rounded-lg px-3 py-2 text-xs font-medium text-ink/55 transition-colors duration-150 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-cyan"
                       >
                         Remove
                       </button>
                     </>
                   ) : (
-                    <div className="ml-auto">
+                    <div className="w-full">
                       <button
                         type="button"
                         onClick={() => toggleExtra(extra)}
-                        className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-cyan/40 bg-cyan/[.08] px-4 py-1.5 text-xs font-semibold text-cyan hover:bg-cyan hover:text-white transition-all shadow-sm"
+                        disabled={selectedCount >= maxBookingExtras}
+                        className="ui-button ui-button-secondary w-full gap-1.5 text-xs"
                       >
                         <span>+</span> Add to stay
                       </button>

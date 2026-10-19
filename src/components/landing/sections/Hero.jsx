@@ -1,16 +1,23 @@
+import GuestCounter from '../../shared/inputs/GuestCounter'
+import useTodayISODate from '../../../features/offers/hooks/useTodayISODate'
 import { useState } from 'react'
 import { Link as ScrollLink } from 'react-scroll'
 import { useNavigate } from 'react-router-dom'
 import resortImage from '../../../assets/resort_sectionbg.jpg'
-import { addDaysToISODate, getTodayISODate } from '../../../features/offers/utils/availability'
+import {
+  addDaysToISODate,
+  getTodayISODate,
+  getStayDateError,
+} from '../../../features/offers/utils/availability'
 
 export default function Hero() {
   const navigate = useNavigate()
-  const today = getTodayISODate()
+  const today = useTodayISODate()
   const [stayType, setStayType] = useState('overnight')
   const [checkIn, setCheckIn] = useState('')
   const [checkOut, setCheckOut] = useState('')
-  const [guests, setGuests] = useState(2)
+  const [guests, setGuests] = useState('2')
+  const [searchError, setSearchError] = useState('')
 
   const handleStayTypeChange = (type) => {
     setStayType(type)
@@ -25,41 +32,40 @@ export default function Hero() {
 
   const updateCheckIn = (value) => {
     setCheckIn(value)
-    if (stayType === 'daytour') {
-      setCheckOut(value)
-    } else if (checkOut) {
-      if (checkOut === value) {
-        setStayType('daytour')
-      } else if (checkOut < value) {
-        setCheckOut('')
-      }
-    }
+    setSearchError('')
+    if (stayType === 'daytour') setCheckOut(value)
+    else if (checkOut && checkOut <= value) setCheckOut('')
   }
 
   const updateCheckOut = (value) => {
     setCheckOut(value)
-    if (checkIn && value === checkIn) {
-      setStayType('daytour')
-    } else if (checkIn && value > checkIn) {
-      setStayType('overnight')
-    }
+    setSearchError('')
   }
 
   const submitSearch = (event) => {
     event.preventDefault()
     const params = new URLSearchParams()
-    const isDayTour = stayType === 'daytour' || (checkIn && checkOut && checkIn === checkOut)
+    const isDayTour = stayType === 'daytour'
     const effectiveType = isDayTour ? 'daytour' : 'overnight'
 
-    const effectiveCheckIn = checkIn || today
+    const effectiveCheckIn = checkIn || getTodayISODate()
     let effectiveCheckOut = checkOut
 
     if (effectiveType === 'daytour') {
       effectiveCheckOut = effectiveCheckIn
-    } else if (!effectiveCheckOut || effectiveCheckOut <= effectiveCheckIn) {
+    } else if (!effectiveCheckOut) {
       effectiveCheckOut = addDaysToISODate(effectiveCheckIn, 1)
     }
 
+    const dateError = getStayDateError({
+      checkInDate: effectiveCheckIn,
+      checkOutDate: effectiveCheckOut,
+      isOvernight: !isDayTour,
+    })
+    if (dateError) return setSearchError(dateError)
+    if (!Number.isInteger(Number(guests)) || Number(guests) < 1 || Number(guests) > 1000)
+      return setSearchError('Enter between 1 and 1,000 guests.')
+    setSearchError('')
     params.set('checkIn', effectiveCheckIn)
     params.set('checkOut', effectiveCheckOut)
     params.set('guests', String(guests))
@@ -232,7 +238,11 @@ export default function Hero() {
               <input
                 className="min-h-7 min-w-0 border-0 bg-transparent p-0 font-body text-[14px] font-medium text-ink outline-none disabled:cursor-not-allowed disabled:opacity-45"
                 type="date"
-                min={checkIn || today}
+                min={
+                  checkIn && checkIn >= today
+                    ? addDaysToISODate(checkIn, 1)
+                    : addDaysToISODate(today, 1)
+                }
                 disabled={!checkIn}
                 value={checkOut}
                 onChange={(event) => updateCheckOut(event.target.value)}
@@ -250,32 +260,19 @@ export default function Hero() {
             </div>
           )}
 
-          <div className="flex min-w-0 flex-col justify-center border-r border-ink/10 px-6 py-4.5 max-[820px]:border-b-0 max-[700px]:px-4 max-[700px]:py-3.5">
+          <div className="flex min-w-0 flex-col justify-center border-r border-ink/10 px-4 py-4.5 max-[820px]:border-b-0 max-[700px]:px-4 max-[700px]:py-3.5">
             <span className="mb-1 font-body text-[11px] font-semibold tracking-[.05em] text-ink/55">
               Guests
             </span>
-            <div className="flex min-h-8 items-center gap-3">
-              <button
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-ink/20 bg-white text-lg leading-none text-ink transition-[border-color,background-color,color] hover:border-cyan hover:bg-cyan/10 disabled:cursor-not-allowed disabled:opacity-35"
-                type="button"
-                aria-label="Remove one guest"
-                disabled={guests <= 1}
-                onClick={() => setGuests((count) => Math.max(1, count - 1))}
-              >
-                −
-              </button>
-              <output className="min-w-4 text-center font-body text-sm font-semibold text-ink">
-                {guests}
-              </output>
-              <button
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-ink/20 bg-white text-lg leading-none text-ink transition-[border-color,background-color,color] hover:border-cyan hover:bg-cyan/10"
-                type="button"
-                aria-label="Add one guest"
-                onClick={() => setGuests((count) => count + 1)}
-              >
-                +
-              </button>
-            </div>
+            <GuestCounter
+              id="hero-guests"
+              aria-label="Guests"
+              value={guests}
+              onChange={(value) => {
+                setGuests(value)
+                setSearchError('')
+              }}
+            />
           </div>
 
           <div className="flex items-center p-3.5 max-[820px]:p-3">
@@ -287,6 +284,11 @@ export default function Hero() {
             </button>
           </div>
         </div>
+        {searchError ? (
+          <p className="border-t border-ink/10 px-4 py-3 text-xs text-red-700" role="alert">
+            {searchError}
+          </p>
+        ) : null}
       </form>
     </section>
   )

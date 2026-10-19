@@ -35,12 +35,13 @@ export function getPaymentReferenceError(reference) {
 
 export function getPaymentProofError(file) {
   if (!file) return 'Choose a payment-proof image.'
+  if (file.size === 0) return 'The image is empty. Choose another receipt.'
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
     return 'Use a JPEG, PNG, or WebP image.'
   return file.size > 5 * 1024 * 1024 ? 'The image must be 5 MB or smaller.' : ''
 }
 
-export function buildBookingPaymentPayload(quoteInput, formData, quote) {
+export function buildCheckoutHoldPayload(quoteInput, formData, quote) {
   const payment = getInitialPayment(quote, formData.paymentOption)
   if (!payment.amount) throw new Error('Refresh the quote before submitting payment.')
   return {
@@ -50,32 +51,29 @@ export function buildBookingPaymentPayload(quoteInput, formData, quote) {
     email: formData.email.trim().toLowerCase(),
     phone: formData.phone.trim(),
     specialRequests: formData.specialRequest.trim() || null,
-    quotedTotalAmount: quote.pricing.totalAmount,
     paymentOption: payment.option,
-    amount: payment.amount,
+  }
+}
+
+export function buildBookingPaymentPayload(hold, formData) {
+  if (!/^HOLD-[A-F0-9]{16}$/.test(hold?.reference) || !isPositiveMoney(hold.requiredInitialAmount))
+    throw new Error('Load the checkout hold before submitting payment.')
+  return {
+    holdReference: hold.reference,
+    amount: hold.requiredInitialAmount,
     externalReference: formData.externalReference.trim(),
     file: formData.paymentProof,
   }
 }
 
 /** A satisfied initial deposit can still leave a payable reservation balance. */
-export function getBalancePaymentState(reservation, submissions = [], now = Date.now()) {
+export function getBalancePaymentState(reservation, submissions = []) {
   const amount = reservation.paymentSummary?.balanceDue
-  if (!['PENDING', 'CONFIRMED'].includes(reservation.status))
+  if (reservation.status !== 'CONFIRMED')
     return {
       amount,
       disabled: true,
       message: 'Payment uploads are closed for this booking status.',
-    }
-  if (
-    reservation.status === 'PENDING' &&
-    (!reservation.deposit?.paymentDeadline ||
-      new Date(reservation.deposit.paymentDeadline).getTime() <= now)
-  )
-    return {
-      amount,
-      disabled: true,
-      message: 'The payment deadline has passed. Refresh this booking for its latest status.',
     }
   if (amount === '0.00')
     return { amount, disabled: true, message: 'This booking has no outstanding balance.' }

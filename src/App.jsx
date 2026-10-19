@@ -1,4 +1,6 @@
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
+import { useCallback, useState } from 'react'
+import CheckoutNavigationReminder from './components/booking/CheckoutNavigationReminder'
 import LandingPage from './pages/landing/LandingPage'
 import BookingPage from './pages/booking/BookingPage'
 import PackagesPage from './pages/packages/PackagesPage'
@@ -11,11 +13,23 @@ import BookingConfirmationPage from './pages/booking/BookingConfirmationPage'
 import ManageBookingPage from './pages/booking/ManageBookingPage'
 
 export default function App() {
+  const [checkoutReminder, setCheckoutReminder] = useState(null)
+  const dismissCheckoutReminder = useCallback(() => setCheckoutReminder(null), [])
+
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/booking" element={<BookingPage />} />
+        <Route
+          path="/booking"
+          element={
+            <BookingPage
+              onCheckoutNavigation={(expiresAt) =>
+                setCheckoutReminder({ expiresAt, createdAt: Date.now() })
+              }
+            />
+          }
+        />
         <Route path="/booking-confirmation" element={<BookingConfirmationPage />} />
         <Route path="/manage-booking" element={<ManageBookingPage />} />
         <Route path="/payment" element={<Navigate to="/manage-booking" replace />} />
@@ -27,6 +41,13 @@ export default function App() {
         <Route path="/faq" element={<FAQPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      {checkoutReminder ? (
+        <CheckoutNavigationReminder
+          key={checkoutReminder.createdAt}
+          expiresAt={checkoutReminder.expiresAt}
+          onDismiss={dismissCheckoutReminder}
+        />
+      ) : null}
     </BrowserRouter>
   )
 }

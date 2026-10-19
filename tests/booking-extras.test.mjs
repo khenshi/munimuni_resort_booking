@@ -6,7 +6,6 @@ import { join } from 'node:path'
 import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { MemoryRouter } from 'react-router-dom'
 
 // Vite loads the actual browser modules, including import.meta.env in the shared client.
 const cacheDir = mkdtempSync(join(tmpdir(), 'munimuni-extras-test-'))
@@ -31,46 +30,80 @@ after(async () => {
   rmSync(cacheDir, { recursive: true, force: true })
 })
 
-test('Extras and Payment receive the authoritative quote through the booking flow', async () => {
-  const { default: BookingPageFlow } = await server.ssrLoadModule(
-    '/src/components/booking/sections/BookingPageFlow.jsx',
+const { default: BookingStepStayDetails } = await server.ssrLoadModule(
+  '/src/components/booking/sections/BookingStepStayDetails.jsx',
+)
+
+function findElement(element, predicate) {
+  if (!element || typeof element !== 'object') return null
+  if (predicate(element)) return element
+  for (const child of [element.props?.children].flat(Infinity)) {
+    const found = findElement(child, predicate)
+    if (found) return found
+  }
+  return null
+}
+
+const stayProps = {
+  formData: {
+    checkInDate: '2026-11-29',
+    checkOutDate: '2026-12-02',
+    guests: '2',
+    specialRequest: '',
+  },
+  selectedOffer: { type: 'OVERNIGHT' },
+  minCheckInDate: '2026-10-16',
+  maxAllowedGuests: 8,
+  guestInfoErrors: {},
+}
+
+test('booking forwards both range endpoints including cleared checkout to form state', () => {
+  const changes = []
+  const element = BookingStepStayDetails({
+    ...stayProps,
+    onChange: (key, value) => changes.push([key, value]),
+  })
+  const calendar = findElement(
+    element,
+    (node) => node.type?.name === 'OvernightAvailabilityCalendar',
   )
-  const props = {
-    selectedOffer: { title: 'Test package', type: 'DAY_TOUR' },
-    formData: {
-      firstName: 'Test',
-      lastName: 'Guest',
-      phone: '',
-      email: '',
-      guests: '2',
-      checkInDate: '2026-12-01',
-      termsAccepted: false,
-      selectedExtras: [],
-      paymentMethod: 'E_WALLET',
-      externalReference: '',
-      paymentProof: null,
-    },
-    quote: {
-      stay: { numberOfNights: 0 },
-      availability: { available: true },
-      pricing: { totalAmount: '1500.00' },
-      payment: { requiredAmount: '1500.00' },
-    },
-    guestInfoErrors: {},
-  }
-  for (const step of [2, 4]) {
-    const html = renderToStaticMarkup(
-      createElement(MemoryRouter, null, createElement(BookingPageFlow, { ...props, step })),
-    )
-    const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'))
-    if (step === 4) {
-      assert.doesNotMatch(form, /Review your reservation/)
-      assert.match(form, /Payment details/)
-      assert.match(form, /₱1,500\.00/)
-      assert.doesNotMatch(form, /0917 123 4567|0012 3456 7890|BDO Unibank/)
-    }
-    if (step === 2) assert.match(form, /Enhance your stay/)
-  }
+  assert.ok(calendar)
+  assert.equal(calendar.props.checkInDate, '2026-11-29')
+  assert.equal(calendar.props.checkOutDate, '2026-12-02')
+  calendar.props.onChange({ checkInDate: '2026-12-03', checkOutDate: '' })
+  calendar.props.onChange({ checkInDate: '2026-12-03', checkOutDate: '2026-12-07' })
+  assert.deepEqual(changes, [
+    ['checkInDate', '2026-12-03'],
+    ['checkOutDate', ''],
+    ['checkInDate', '2026-12-03'],
+    ['checkOutDate', '2026-12-07'],
+  ])
+})
+
+test('stay fields retain day-tour date limits, capacity and errors with a single overnight picker', () => {
+  const overnight = renderToStaticMarkup(
+    createElement(BookingStepStayDetails, {
+      ...stayProps,
+      endDateError: 'Check-out must be after check-in.',
+    }),
+  )
+  assert.match(overnight, /Choose check-in and check-out dates/)
+  assert.doesNotMatch(overnight, /type="date"/)
+  assert.match(overnight, /Check-out must be after check-in/)
+  const dayTour = renderToStaticMarkup(
+    createElement(BookingStepStayDetails, {
+      ...stayProps,
+      selectedOffer: { type: 'DAY_TOUR' },
+      guestValidationMessage: 'Group is too large.',
+      guestCapacityHint: '8 resort slots available on selected date.',
+    }),
+  )
+  assert.match(dayTour, /type="date"[^>]*min="2026-10-16"/)
+  assert.match(dayTour, /max="8"/)
+  assert.match(dayTour, /aria-invalid="true"/)
+  assert.match(dayTour, /Group is too large/)
+  assert.match(dayTour, /8 resort slots available/)
+  assert.doesNotMatch(dayTour, /Choose check-in and check-out dates/)
 })
 
 test('extras discovery preserves server data and shared client error handling', async (t) => {
@@ -124,23 +157,27 @@ test('extras discovery preserves server data and shared client error handling', 
     return Response.json({ pricing: { totalAmount: '1500.00' } })
   })
   await quoteReservation(input)
+  const { startCheckoutHold } = await server.ssrLoadModule('/src/api/checkout-holds.js')
+  fetchMock.mock.mockImplementation(async (_url, options) => {
+    assert.deepEqual(JSON.parse(options.body).selectedExtras, quotedSelections)
+    return Response.json({ reference: 'HOLD-0123456789ABCDEF' })
+  })
+  await startCheckoutHold({ ...input, paymentOption: 'FULL', idempotencyKey: 'hold-key' })
   fetchMock.mock.mockImplementation(async (_url, options) => {
     assert.ok(options.body instanceof FormData)
-    assert.deepEqual(JSON.parse(options.body.get('selectedExtras')), quotedSelections)
+    assert.equal(options.body.get('holdReference'), 'HOLD-0123456789ABCDEF')
+    assert.equal(options.body.get('selectedExtras'), null)
+    assert.equal(options.body.get('quotedTotalAmount'), null)
     assert.equal(options.headers['Content-Type'], undefined)
-    assert.equal(options.body.get('quotedTotalAmount'), '1500.00')
     return Response.json({ status: 'PENDING_REVIEW' })
   })
   await submitBookingPaymentRequest({
-    ...input,
-    quotedTotalAmount: '1500.00',
+    holdReference: 'HOLD-0123456789ABCDEF',
+    amount: '1500.00',
+    externalReference: 'test',
+    idempotencyKey: 'proof-key',
     file: new Blob(['proof']),
   })
-  fetchMock.mock.mockImplementation(async (_url, options) => {
-    assert.equal(options.body.get('selectedExtras'), '[]')
-    return Response.json({ status: 'PENDING_REVIEW' })
-  })
-  await submitBookingPaymentRequest({ file: new Blob(['proof']) })
 })
 
 test('selection changes and conflict refreshes cannot reuse an old quote', () => {

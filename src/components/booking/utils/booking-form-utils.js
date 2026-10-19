@@ -14,7 +14,7 @@ export function createInitialBookingFormData({
     checkOutDate:
       prefilledCheckOutDate ||
       (prefilledCheckInDate ? resolveAutoCheckOutDate(prefilledCheckInDate, stayTab) : ''),
-    guests: prefilledGuests,
+    guests: prefilledGuests || '1',
     selectedExtras: [],
     specialRequest: '',
     firstName: '',
@@ -32,7 +32,7 @@ export function createInitialBookingFormData({
 export function sanitizeGuestCountInput(rawValue, maxAllowedGuests) {
   const digitsOnly = String(rawValue ?? '')
     .replace(/\D/g, '')
-    .slice(0, 3)
+    .slice(0, 4)
   if (!digitsOnly) return ''
 
   let nextGuestCount = Number.parseInt(digitsOnly, 10)
@@ -46,20 +46,20 @@ export function sanitizeGuestCountInput(rawValue, maxAllowedGuests) {
 export function sanitizePhoneInput(rawValue) {
   const normalizedValue = String(rawValue ?? '')
   if (normalizedValue.startsWith('+')) {
-    const digitsAfterPlus = normalizedValue.slice(1).replace(/\D/g, '').slice(0, 12)
+    const digitsAfterPlus = normalizedValue.slice(1).replace(/\D/g, '').slice(0, 15)
     return `+${digitsAfterPlus}`
   }
 
-  return normalizedValue.replace(/\D/g, '').slice(0, 11)
+  return normalizedValue.replace(/\D/g, '').slice(0, 15)
 }
 
 export function getGuestValidationMessage(guests, maxAllowedGuests) {
   const guestValue = String(guests ?? '').trim()
   if (!guestValue) return ''
 
-  const guestCount = Number.parseInt(guestValue, 10)
-  if (!Number.isFinite(guestCount) || guestCount <= 0) {
-    return 'Number of guests must be greater than 0.'
+  const guestCount = Number(guestValue)
+  if (!Number.isInteger(guestCount) || guestCount <= 0) {
+    return 'Enter a whole number of guests greater than 0.'
   }
 
   if (maxAllowedGuests === 0) {
@@ -81,27 +81,21 @@ export function getGuestInfoErrors({ firstName, lastName, phone, email }) {
     email: '',
   }
 
-  const firstNameValue = String(firstName ?? '').trim()
-  if (firstNameValue && firstNameValue.length < 2) {
-    errors.firstName = 'First name must be at least 2 characters.'
-  } else if (firstNameValue && !/^[a-zA-Z .'-]+$/.test(firstNameValue)) {
-    errors.firstName = 'First name contains invalid characters.'
-  }
-
-  const lastNameValue = String(lastName ?? '').trim()
-  if (lastNameValue && lastNameValue.length < 2) {
-    errors.lastName = 'Last name must be at least 2 characters.'
-  } else if (lastNameValue && !/^[a-zA-Z .'-]+$/.test(lastNameValue)) {
-    errors.lastName = 'Last name contains invalid characters.'
+  for (const [key, label] of [
+    ['firstName', 'First name'],
+    ['lastName', 'Last name'],
+  ]) {
+    const value = String((key === 'firstName' ? firstName : lastName) ?? '').trim()
+    if (value.length > 100) errors[key] = `${label} must be 100 characters or fewer.`
   }
 
   const phoneValue = String(phone ?? '').trim()
-  if (phoneValue && !/^(09\d{9}|\+639\d{9})$/.test(phoneValue)) {
-    errors.phone = 'Use 11 digits (09XXXXXXXXX) or +639XXXXXXXXX.'
+  if (phoneValue && !/^\+?\d{7,15}$/.test(phoneValue)) {
+    errors.phone = 'Use a phone number with 7 to 15 digits, optionally starting with +.'
   }
 
   const emailValue = String(email ?? '').trim()
-  if (emailValue && !EMAIL_REGEX.test(emailValue)) {
+  if (emailValue && (!EMAIL_REGEX.test(emailValue) || emailValue.length > 320)) {
     errors.email = 'Enter a valid email address.'
   }
 
