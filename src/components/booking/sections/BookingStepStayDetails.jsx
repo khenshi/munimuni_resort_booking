@@ -55,11 +55,21 @@ export default function BookingStepStayDetails({
         </header>
       ) : null}
 
+      <p className="col-span-full text-xs text-ink/60">
+        <span className="text-red-700" aria-hidden="true">
+          *
+        </span>{' '}
+        Required fields
+      </p>
+
       {/* Check-in Date */}
       <div className={fieldClass}>
         {selectedOffer?.type !== 'OVERNIGHT' ? (
           <label className={labelClass} htmlFor="checkInDate">
-            Visit date
+            Visit date{' '}
+            <span className="text-red-700" aria-hidden="true">
+              *
+            </span>
           </label>
         ) : null}
         {selectedOffer?.type === 'OVERNIGHT' ? (
@@ -79,7 +89,10 @@ export default function BookingStepStayDetails({
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan [&::-webkit-details-marker]:hidden">
               <span className="flex-1">
                 <span className="mb-1.5 block text-[13px] font-semibold text-ink/75">
-                  Stay dates
+                  Stay dates{' '}
+                  <span className="text-red-700" aria-hidden="true">
+                    *
+                  </span>
                 </span>
                 <span className="ui-field flex items-center justify-between gap-3 text-[13px]">
                   <span>
@@ -151,7 +164,10 @@ export default function BookingStepStayDetails({
         <div className={fieldClass}>
           <div className="flex items-center justify-between">
             <label className={labelClass} htmlFor="guests">
-              Guests
+              Guests{' '}
+              <span className="text-red-700" aria-hidden="true">
+                *
+              </span>
             </label>
             {maxGuests ? (
               <span className="text-xs font-medium text-ink/45">Max {maxGuests}</span>
