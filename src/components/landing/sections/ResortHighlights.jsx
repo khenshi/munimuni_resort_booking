@@ -58,7 +58,7 @@ export default function ResortHighlights() {
                 aria-hidden="true"
                 className="inline-block size-9 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.06)] sm:size-11"
               />
-              <span className="font-bold text-cyan">MuniMuni</span>
+              <span className="font-bold text-cyan">Muni-Muni</span>
             </span>
           </h2>
           <p className="mt-5 mb-0 font-body text-[15px] leading-[1.75] text-ink/75 sm:text-[16px]">

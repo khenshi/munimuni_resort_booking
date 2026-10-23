@@ -696,11 +696,6 @@ export default function ManageBookingPage() {
                   View confirmed booking and guest details
                 </button>
               ) : null}
-              {paymentRequest.status === 'REJECTED' ? (
-                <Link className="ui-button ui-button-secondary justify-self-start" to="/packages">
-                  Start a new request
-                </Link>
-              ) : null}
             </div>
           ) : null}
           {!loading && reservation && registration ? (
@@ -725,7 +720,12 @@ export default function ManageBookingPage() {
             </div>
           ) : null}
           {paymentRequest || (reservation && registration) ? (
-            <div className="mt-5 flex justify-start">
+            <div className="mt-5 flex items-center justify-start gap-3">
+              {!loading && paymentRequest?.status === 'REJECTED' ? (
+                <Link className="ui-button ui-button-secondary" to="/packages">
+                  Start a new request
+                </Link>
+              ) : null}
               <button
                 type="button"
                 className="ui-button ui-button-secondary"

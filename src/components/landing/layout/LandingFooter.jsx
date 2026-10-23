@@ -31,7 +31,7 @@ export default function LandingFooter() {
                 id="footer-brand-heading"
                 className="font-display text-2xl font-medium tracking-[-0.025em] text-white"
               >
-                MuniMuni <span className="font-light text-sand-soft">Resort</span>
+                Muni-Muni <span className="font-light text-sand-soft">Beach Resort</span>
               </span>
             </a>
 
@@ -220,7 +220,7 @@ export default function LandingFooter() {
               </li>
               <li>
                 <a
-                  href="mailto:munimunibeachresort@gmail.com"
+                  href="mailto:munimuni.resort@gmail.com"
                   className="inline-flex max-w-full items-center gap-2.5 text-white/85 no-underline transition-colors hover:text-sand-soft hover:underline"
                 >
                   <svg
@@ -234,7 +234,7 @@ export default function LandingFooter() {
                     <rect x="3.5" y="5" width="17" height="14" rx="2" />
                     <path d="m4 7 8 6 8-6" />
                   </svg>
-                  <span className="truncate">munimunibeachresort@gmail.com</span>
+                  <span className="truncate">munimuni.resort@gmail.com</span>
                 </a>
               </li>
               <li className="flex items-start gap-2.5 text-[13.5px] leading-snug text-white/85">
@@ -264,7 +264,7 @@ export default function LandingFooter() {
         {/* Bottom copyright & attribution */}
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-white/15 pt-8 font-body text-xs text-white/70 sm:flex-row">
           <p className="m-0 text-center sm:text-left">
-            © {currentYear} MuniMuni Beach Resort. All rights reserved.
+            © {currentYear} Muni-Muni Beach Resort. All rights reserved.
           </p>
           <p className="m-0 text-center sm:text-right text-white/60">
             Island Garden City of Samal, Davao del Norte
