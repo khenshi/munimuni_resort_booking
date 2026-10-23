@@ -597,16 +597,16 @@ export default function ManageBookingPage() {
       <InnerPageHeader brandLabel="Return to MuniMuni home" contentClassName="justify-between">
         <nav className="flex items-center gap-2" aria-label="Booking navigation">
           <Link
-            to="/"
+            to="/packages"
             className="px-2 py-2 text-xs font-medium text-ink/65 no-underline hover:text-cyan max-[520px]:hidden"
           >
-            Resort home
+            All packages
           </Link>
           <Link
-            to="/packages"
+            to="/"
             className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 no-underline transition hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
           >
-            <span aria-hidden="true">←</span> All packages
+            <span aria-hidden="true">←</span> Resort home
           </Link>
         </nav>
       </InnerPageHeader>
