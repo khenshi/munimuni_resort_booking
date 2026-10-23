@@ -12,8 +12,8 @@
   --color-ocean: #1470af;
   --color-code-bg: #f1e8d7;
 
-  --font-display: 'Playfair Display', serif;
-  --font-body: 'Montserrat', sans-serif;
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body: 'Montserrat', Arial, Helvetica, sans-serif;
 }
 
 @layer base {
