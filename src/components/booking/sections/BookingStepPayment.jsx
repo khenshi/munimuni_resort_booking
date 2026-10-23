@@ -75,7 +75,10 @@ export default function BookingStepPayment({
       {!hold ? (
         <fieldset className="min-w-0 border-0 p-0">
           <legend className="mb-3 text-[15px] font-semibold text-ink">
-            Choose how much to pay
+            Choose how much to pay{' '}
+            <span className="text-red-700" aria-hidden="true">
+              *
+            </span>
           </legend>
           <div
             className={`grid gap-3 ${payment.options.length > 1 ? 'min-[560px]:grid-cols-2' : ''}`}
@@ -158,7 +161,10 @@ export default function BookingStepPayment({
             {/* Transaction reference */}
             <div className="flex min-w-0 flex-col gap-1.5">
               <label className={labelClass} htmlFor="externalReference">
-                Transaction reference
+                Transaction reference{' '}
+                <span className="text-red-700" aria-hidden="true">
+                  *
+                </span>
               </label>
               <input
                 id="externalReference"
@@ -180,7 +186,10 @@ export default function BookingStepPayment({
             {/* Payment receipt upload */}
             <div className="flex min-w-0 flex-col gap-1.5">
               <label className={labelClass} htmlFor="paymentProof">
-                Receipt image
+                Receipt image{' '}
+                <span className="text-red-700" aria-hidden="true">
+                  *
+                </span>
               </label>
               <input
                 id="paymentProof"
@@ -230,7 +239,10 @@ export default function BookingStepPayment({
                 >
                   booking and cancellation policy
                 </Link>
-                .
+                .{' '}
+                <span className="text-red-700" aria-hidden="true">
+                  *
+                </span>
               </span>
             </label>
           </div>

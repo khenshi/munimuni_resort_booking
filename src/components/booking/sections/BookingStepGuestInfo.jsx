@@ -23,7 +23,10 @@ export default function BookingStepGuestInfo({
       {/* First Name */}
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="firstName">
-          First Name
+          First Name{' '}
+          <span className="text-red-700" aria-hidden="true">
+            *
+          </span>
         </label>
         <input
           id="firstName"
@@ -47,7 +50,10 @@ export default function BookingStepGuestInfo({
       {/* Last Name */}
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="lastName">
-          Last Name
+          Last Name{' '}
+          <span className="text-red-700" aria-hidden="true">
+            *
+          </span>
         </label>
         <input
           id="lastName"
@@ -71,7 +77,10 @@ export default function BookingStepGuestInfo({
       {/* Phone number */}
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="phone">
-          Phone number
+          Phone number{' '}
+          <span className="text-red-700" aria-hidden="true">
+            *
+          </span>
         </label>
         <input
           id="phone"
@@ -97,7 +106,10 @@ export default function BookingStepGuestInfo({
       {/* Email Address */}
       <div className={fieldClass}>
         <label className={labelClass} htmlFor="email">
-          Email Address
+          Email Address{' '}
+          <span className="text-red-700" aria-hidden="true">
+            *
+          </span>
         </label>
         <input
           id="email"
@@ -121,7 +133,7 @@ export default function BookingStepGuestInfo({
       {/* Address */}
       <div className={`${fieldClass} col-span-full`}>
         <label className={labelClass} htmlFor="address">
-          Address <span className="font-normal text-ink/45">(optional)</span>
+          Address
         </label>
         <input
           id="address"

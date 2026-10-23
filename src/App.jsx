@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
 import { useCallback, useState } from 'react'
+import ScrollToTop from './components/shared/ScrollToTop'
 import CheckoutNavigationReminder from './components/booking/CheckoutNavigationReminder'
 import LandingPage from './pages/landing/LandingPage'
 import BookingPage from './pages/booking/BookingPage'
@@ -18,6 +19,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route

@@ -38,7 +38,10 @@ export default function PaymentRequestSummary({ request }) {
   const bookingReference = getApprovedBookingReference(request)
   const amount = request.amount
   const submittedAt = request.submittedAt ?? request.createdAt
-  const rejectionReason = paymentRejectionMessages[request.rejectionCode] ?? request.rejectionReason
+  const rejectionReason =
+    request.rejectionReason?.trim() ||
+    request.review?.rejectionReason?.trim() ||
+    paymentRejectionMessages[request.rejectionCode]
   const proof = request.proof
   const booking = request.booking
   const total = booking?.pricing?.totalAmount ?? request.totalAmount
@@ -73,7 +76,10 @@ export default function PaymentRequestSummary({ request }) {
         ) : null}
 
         {request.status === 'REJECTED' && rejectionReason ? (
-          <p className="ui-field-error rounded-lg bg-red-50 p-3">{rejectionReason}</p>
+          <p className="ui-field-error rounded-lg bg-red-50 p-3 whitespace-pre-wrap break-words">
+            <strong>Reason for rejection: </strong>
+            {rejectionReason}
+          </p>
         ) : null}
       </div>
       <section className="mt-5 border-t border-ink/10 pt-5">

@@ -1,12 +1,18 @@
 # Project State
 
-Last updated: 2026-10-18
+Last updated: 2026-10-23
 
 ## Status
 
 The customer booking SPA implements server-timed checkout holds followed by payment-proof submission with full payment or a backend-configured downpayment and one private proof image for staff review. Confirmed customers can submit the exact outstanding balance online or settle at the front desk before check-in. Reservations use CONFIRMED, CHECKED_IN, CHECKED_OUT and CANCELLED; only confirmed reservations accept online balance proofs, and public occupant edits close at check-in. Payment requests retain their separate review lifecycle without automatic expiry.
 
 ## Completed
+
+- Manage Booking now matches the Packages page with its resort-image banner, centered display heading, cream background, rounded navigation links and overlapping lookup card. Desktop (1440 px) and mobile (375 px) renders and reference validation were checked; changed-file lint, typecheck and production build pass. The repository check still stops on existing formatting issues in 45 unrelated files.
+
+- Email booking links prefill Manage Booking from a validated `#reference=` fragment, then remove it with history replacement. Guests select View status to load details. Both MUNI and PAYREQ references are supported; malformed/duplicate values are ignored, and existing in-app navigation lookup remains intact. Requires the paired backend email-link change; no API or database changes.
+
+  Verification: 57 frontend tests, typecheck, production build and six local desktop/mobile browser scenarios pass. `npm run test:email-link` reruns the isolated link scenarios with intercepted API reads. Full `npm run check` remains blocked by formatting in 45 untouched files and unrelated lint errors in existing application and local Impeccable skill files; the changed app/test files pass lint and formatting. Live email click-through is unverified.
 
 - Simplified checkout: account instructions and receipt/reference fields appear together as soon as the hold starts. Customers pay, attach their receipt and submit for review directly; the extra “I’ve made the transfer” step and saved transfer marker are removed. Legacy markers are ignored so they cannot trap returning customers. Proof keys still protect pending/uncertain submissions. Expired checkout restart checks server expiry/inventory again before clearing recovery and creating a new key; customers who already sent money are directed to support.
 

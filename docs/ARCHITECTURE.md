@@ -54,5 +54,5 @@ There are no customer accounts or JWTs. Public restoration requires only the ref
 - Only `VITE_API_BASE_URL` is public frontend configuration; it must end in `/api/v1`.
 - JSON requests use the shared client; proof uploads use browser-generated multipart boundaries and idempotency keys.
 - Money remains a backend decimal string until display formatting. Booking dates use `YYYY-MM-DD`; displayed timestamps use `Asia/Manila`.
-- Customer email and booking credentials stay out of URLs, persistent storage, logs, and analytics.
+- Customer email and booking credentials stay out of query strings, persistent storage, logs, and analytics. Email links may carry a validated reference in a URL fragment for prefilling; Manage Booking immediately removes it with history replacement. It stays in component memory, and guests select View status to load details. Fragments are not sent to HTTP servers or Referer headers; forwarded links still reveal the reference to their recipient.
 - Proof URLs are private, short-lived, and must not be treated as permanent assets.

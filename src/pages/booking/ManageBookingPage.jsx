@@ -2,8 +2,9 @@ import useTodayISODate from '../../features/offers/hooks/useTodayISODate'
 import { getTodayISODate, isValidISODate } from '../../features/offers/utils/availability'
 import { LandingFooter } from '../../components/landing'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
+import resortImage from '../../assets/resort_sectionbg.jpg'
 import { publicErrorMessage } from '../../api/client'
 import {
   getApprovedBookingReference,
@@ -18,6 +19,7 @@ import BookingReceipt from '../../features/booking/BookingReceipt'
 import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
 import PaymentAccountInstructions from '../../components/booking/PaymentAccountInstructions'
 import { getBookingReferenceKind } from '../../features/booking/reference'
+import { getEmailBookingReference } from '../../features/booking/email-reference'
 import { formatManilaDateTime } from '../../features/booking/format'
 import { formatMoney } from '../../features/offers/utils/public-package'
 import {
@@ -475,7 +477,11 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
 
 export default function ManageBookingPage() {
   const location = useLocation()
-  const initial = location.state?.credentials ?? { bookingReference: '' }
+  const navigate = useNavigate()
+  const [emailReference] = useState(() => getEmailBookingReference(location.hash))
+  const initial = emailReference
+    ? { bookingReference: emailReference }
+    : (location.state?.credentials ?? { bookingReference: '' })
   const [credentials, setCredentials] = useState(initial)
   const [activeCredentials, setActiveCredentials] = useState(null)
   const [reservation, setReservation] = useState(null)
@@ -568,52 +574,86 @@ export default function ManageBookingPage() {
   }
 
   useEffect(() => {
-    if (initial.bookingReference) lookup()
+    if (!emailReference && initial.bookingReference) {
+      const timer = window.setTimeout(() => void lookup(), 0)
+      return () => window.clearTimeout(timer)
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (new URLSearchParams(location.hash.slice(1)).has('reference')) {
+      navigate(
+        { pathname: location.pathname, search: location.search, hash: '' },
+        { replace: true, state: location.state },
+      )
+    }
+  }, [location.hash, location.pathname, location.search, location.state, navigate])
 
   return (
     <div
-      className={`inner-page-shell flex flex-col bg-[#fafbfc]${paymentRequest || (reservation && registration) ? ' payment-request-document-page' : ''}`}
+      className={`inner-page-shell flex flex-col${paymentRequest || (reservation && registration) ? ' payment-request-document-page' : ''}`}
       id="top"
     >
-      <InnerPageHeader contentClassName="justify-between">
-        <Link to="/packages" className="ui-button ui-button-secondary min-h-9">
-          Packages
-        </Link>
+      <InnerPageHeader brandLabel="Return to MuniMuni home" contentClassName="justify-between">
+        <nav className="flex items-center gap-2" aria-label="Booking navigation">
+          <Link
+            to="/packages"
+            className="px-2 py-2 text-xs font-medium text-ink/65 no-underline hover:text-cyan max-[520px]:hidden"
+          >
+            All packages
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 no-underline transition hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
+          >
+            <span aria-hidden="true">←</span> Resort home
+          </Link>
+        </nav>
       </InnerPageHeader>
-      <main className="inner-page-container flex-1 pt-28 pb-16 max-[860px]:pt-24">
-        <div className="mx-auto max-w-[1040px]">
-          <header className="mb-5">
-            <h1 className="m-0 font-body text-[clamp(26px,3.5vw,36px)] leading-tight font-medium tracking-tight text-ink">
+      <main className="flex-1 pt-[68px] max-[860px]:pt-[60px]">
+        <header className="relative isolate flex h-[240px] items-center overflow-hidden bg-ocean pb-12 max-[600px]:h-[180px]">
+          <img
+            src={resortImage}
+            alt=""
+            className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_55%]"
+            fetchPriority="high"
+          />
+          <div className="absolute inset-0 -z-10 bg-black/50" aria-hidden="true" />
+          <div className="inner-page-container text-center">
+            <h1 className="m-0 font-display text-[clamp(36px,4vw,52px)] leading-tight font-medium tracking-[-.025em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,.35)]">
               Manage your booking
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-ink/65">
+          </div>
+        </header>
+        <div className="inner-page-container relative -mt-12 pb-12 sm:pb-16">
+          <div className="mb-5 rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_6px_24px_rgba(22,32,51,.04)] sm:p-6">
+            <p className="mb-5 text-sm leading-relaxed text-ink/65">
               Check your booking or payment request using your reference.
             </p>
-          </header>
-          <form
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 rounded-[20px] border border-ink/10 bg-white p-5 sm:p-6 max-[640px]:grid-cols-1"
-            onSubmit={lookup}
-          >
-            <label className="ui-label">
-              Booking or payment-request reference
-              <input
-                className="ui-field mt-2 uppercase"
-                placeholder="Enter your reference"
-                aria-invalid={Boolean(fieldErrors.bookingReference)}
-                required
-                autoComplete="off"
-                value={credentials.bookingReference}
-                onChange={(event) =>
-                  setCredentials({ ...credentials, bookingReference: event.target.value })
-                }
-              />
-              <ErrorText errors={fieldErrors} path="bookingReference" />
-            </label>
-            <button className="ui-button ui-button-primary" disabled={loading}>
-              {loading ? 'Looking up…' : 'View status'}
-            </button>
-          </form>
+            <form
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 max-[640px]:grid-cols-1"
+              onSubmit={lookup}
+            >
+              <label className="ui-label">
+                Booking or payment-request reference
+                <input
+                  className="ui-field mt-2 uppercase"
+                  placeholder="Enter your reference"
+                  aria-invalid={Boolean(fieldErrors.bookingReference)}
+                  required
+                  autoComplete="off"
+                  value={credentials.bookingReference}
+                  onChange={(event) =>
+                    setCredentials({ ...credentials, bookingReference: event.target.value })
+                  }
+                />
+                <ErrorText errors={fieldErrors} path="bookingReference" />
+              </label>
+              <button className="ui-button ui-button-primary" disabled={loading}>
+                {loading ? 'Looking up…' : 'View status'}
+              </button>
+            </form>
+          </div>
           {error ? (
             <p className="ui-field-error mt-3" role="alert">
               {error}
@@ -656,11 +696,6 @@ export default function ManageBookingPage() {
                   View confirmed booking and guest details
                 </button>
               ) : null}
-              {paymentRequest.status === 'REJECTED' ? (
-                <Link className="ui-button ui-button-secondary justify-self-start" to="/packages">
-                  Start a new request
-                </Link>
-              ) : null}
             </div>
           ) : null}
           {!loading && reservation && registration ? (
@@ -685,7 +720,12 @@ export default function ManageBookingPage() {
             </div>
           ) : null}
           {paymentRequest || (reservation && registration) ? (
-            <div className="mt-5 flex justify-start">
+            <div className="mt-5 flex items-center justify-start gap-3">
+              {!loading && paymentRequest?.status === 'REJECTED' ? (
+                <Link className="ui-button ui-button-secondary" to="/packages">
+                  Start a new request
+                </Link>
+              ) : null}
               <button
                 type="button"
                 className="ui-button ui-button-secondary"
