@@ -1,4 +1,8 @@
 import { apiRequest } from './client'
+import {
+  parseGuestBookingChange,
+  parseGuestBookingChangeList,
+} from './booking-management-validation'
 
 export function requestBookingOtp(identity) {
   return apiRequest('/public/booking-management/otp', {
@@ -28,7 +32,7 @@ export function previewBookingAmendment(managementToken, details) {
   })
 }
 
-export function submitBookingAmendment(managementToken, request) {
+export function submitBookingChangeRequest(managementToken, request) {
   return apiRequest('/public/booking-management/requests', {
     method: 'POST',
     headers: { Authorization: `Bearer ${managementToken}` },
@@ -41,4 +45,30 @@ export function listOpenBookingRequests(managementToken, status) {
   return apiRequest(`/public/booking-management/requests?${query}`, {
     headers: { Authorization: `Bearer ${managementToken}` },
   })
+}
+
+export function previewBookingCancellation(managementToken) {
+  return apiRequest('/public/booking-management/preview', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${managementToken}` },
+    body: JSON.stringify({ kind: 'CANCELLATION' }),
+  })
+}
+
+export async function listBookingChanges(managementToken, page = 1) {
+  const query = new URLSearchParams({ page: String(page), limit: '100' })
+  return parseGuestBookingChangeList(
+    await apiRequest(`/public/booking-management/requests?${query}`, {
+      headers: { Authorization: `Bearer ${managementToken}` },
+    }),
+  )
+}
+
+export async function withdrawBookingChange(managementToken, id) {
+  return parseGuestBookingChange(
+    await apiRequest(`/public/booking-management/requests/${encodeURIComponent(id)}/withdraw`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${managementToken}` },
+    }),
+  )
 }

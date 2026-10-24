@@ -25,6 +25,10 @@ export default function BookingAccessPanel({
   contactEmail,
   reservation,
   refresh,
+  session,
+  setSession,
+  uncertainKind,
+  onUncertainChange,
 }) {
   const email = contactEmail?.trim().toLowerCase() ?? ''
   const at = email.lastIndexOf('@')
@@ -33,7 +37,6 @@ export default function BookingAccessPanel({
   const [requested, setRequested] = useState(false)
   const [resendAt, setResendAt] = useState(0)
   const [now, setNow] = useState(Date.now)
-  const [session, setSession] = useState(null)
   const [policy, setPolicy] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -67,7 +70,7 @@ export default function BookingAccessPanel({
       window.removeEventListener('focus', tick)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [session])
+  }, [session, setSession])
 
   useEffect(
     () => () => {
@@ -144,7 +147,7 @@ export default function BookingAccessPanel({
         !(Date.parse(result?.expiresAt) > Date.now())
       )
         throw new Error('Invalid management access response')
-      setSession(result)
+      setSession({ ...result, bookingReference, contactEmail: email })
       setOtp('')
       setMessage('')
       await loadPolicy(result.managementToken, isCurrent)
@@ -300,24 +303,30 @@ export default function BookingAccessPanel({
           )}
         </div>
       )}
-      {reservation ? (
-        <BookingAmendmentPanel
-          reservation={reservation}
-          session={session}
-          refresh={refresh}
-          onUnauthorized={() => {
-            generation.current += 1
-            inFlight.current = false
-            setBusy(false)
-            setSession(null)
-            setPolicy(null)
-            setRequested(false)
-            setOtp('')
-            setError('')
-            setMessage('Please verify your email again to continue.')
-          }}
-        />
-      ) : null}
+      {reservation
+        ? ['AMENDMENT', 'CANCELLATION'].map((kind) => (
+            <BookingAmendmentPanel
+              key={kind}
+              kind={kind}
+              uncertainKind={uncertainKind}
+              onUncertainChange={onUncertainChange}
+              reservation={reservation}
+              session={session}
+              refresh={refresh}
+              onUnauthorized={() => {
+                generation.current += 1
+                inFlight.current = false
+                setBusy(false)
+                setSession(null)
+                setPolicy(null)
+                setRequested(false)
+                setOtp('')
+                setError('')
+                setMessage('Please verify your email again to continue.')
+              }}
+            />
+          ))
+        : null}
       {message ? (
         <p className="mt-3 text-sm text-ink/65" role="status">
           {message}

@@ -62,6 +62,8 @@ try {
           bookingCancellationFee: '500.00',
           approvalRequired: true,
         }
+      } else if (url.pathname.endsWith('/booking-management/requests')) {
+        payload = { data: [], total: 0, page: 1, limit: 100 }
       } else if (url.pathname.endsWith('/occupants/lookup')) {
         payload = { occupants: [], registeredCount: 0, expectedCount: 2 }
       } else if (url.pathname.endsWith('/payment-submissions/lookup')) {

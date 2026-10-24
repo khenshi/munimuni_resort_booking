@@ -76,19 +76,21 @@ export function amendmentFieldErrors(error) {
 }
 
 /** Refuse incomplete financial previews instead of displaying missing money as zero. */
-export function isAmendmentPreview(result) {
+export function isBookingChangePreview(result, kind = 'AMENDMENT') {
   const money = (value) => typeof value === 'string' && /^(?:0|[1-9]\d*)\.\d{2}$/.test(value)
   return (
-    result?.kind === 'AMENDMENT' &&
+    result?.kind === kind &&
     /^[a-f0-9]{64}$/.test(result.previewToken) &&
     Date.parse(result.expiresAt) > Date.now() &&
     Number.isInteger(result.bookingVersion) &&
-    Boolean(
-      result.proposal?.package?.name &&
-      result.proposal?.stay?.startDate &&
-      result.proposal?.contact,
-    ) &&
-    money(result.proposal?.pricing?.totalAmount) &&
+    (kind === 'CANCELLATION'
+      ? result.proposal === null
+      : Boolean(
+          result.proposal?.package?.name &&
+          result.proposal?.stay?.startDate &&
+          result.proposal?.contact &&
+          money(result.proposal?.pricing?.totalAmount),
+        )) &&
     money(result.balanceDue) &&
     money(result.maximumRefund) &&
     [
@@ -103,3 +105,5 @@ export function isAmendmentPreview(result) {
     ].every((field) => money(result.feeQuote?.[field]))
   )
 }
+
+export const isAmendmentPreview = (result) => isBookingChangePreview(result)

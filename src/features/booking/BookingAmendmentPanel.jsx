@@ -5,7 +5,8 @@ import { listBookingExtras } from '../../api/booking-extras'
 import {
   listOpenBookingRequests,
   previewBookingAmendment,
-  submitBookingAmendment,
+  previewBookingCancellation,
+  submitBookingChangeRequest,
 } from '../../api/booking-management'
 import GuestCounter from '../../components/shared/inputs/GuestCounter'
 import useTodayISODate from '../offers/hooks/useTodayISODate'
@@ -17,7 +18,7 @@ import {
   amendmentDraft,
   amendmentErrors,
   amendmentFieldErrors,
-  isAmendmentPreview,
+  isBookingChangePreview,
 } from './amendment'
 
 function requestError(error) {
@@ -31,7 +32,21 @@ function requestError(error) {
   return 'We could not finish this request. Check your connection and try again.'
 }
 
-export default function BookingAmendmentPanel({ reservation, session, onUnauthorized, refresh }) {
+export default function BookingAmendmentPanel({
+  reservation,
+  session,
+  onUnauthorized,
+  refresh,
+  kind = 'AMENDMENT',
+  uncertainKind,
+  onUncertainChange,
+}) {
+  const cancellation = kind === 'CANCELLATION'
+  const launchLabel = cancellation ? 'Request cancellation' : 'Request a booking change'
+  const saveAttempt = (value) => {
+    setAttempt(value)
+    onUncertainChange(value ? kind : null)
+  }
   const [draft, setDraft] = useState(() => amendmentDraft(reservation))
   const [packages, setPackages] = useState([])
   const [extras, setExtras] = useState({ type: '', data: [] })
@@ -71,8 +86,8 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
     {
       PENDING: 'Request sent for staff review',
       AWAITING_CONTACT: 'Please contact the resort about your request',
-      APPROVED: 'Booking change approved',
-      REJECTED: 'Booking change not approved',
+      APPROVED: cancellation ? 'Cancellation approved' : 'Booking change approved',
+      REJECTED: 'Request not approved',
       WITHDRAWN: 'Request withdrawn',
       SUPERSEDED: 'Request replaced by a newer change',
     }[submitted?.status] ?? 'Request received'
@@ -166,6 +181,7 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
       setCatalogReady(false)
       const [items, unresolved] = await Promise.all([
         (async () => {
+          if (cancellation) return []
           const all = []
           let page = 1
           let pages = 1
@@ -184,10 +200,19 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
       setPackages(items)
       setPending(unresolved)
       setCatalogReady(true)
-      await loadExtras(packageType)
+      if (!cancellation) await loadExtras(packageType)
     })
 
   const open = () => {
+    if (submitted) {
+      setSubmitted(null)
+      setPreview(null)
+      setAcknowledged(false)
+      setReason('')
+      setDraft(amendmentDraft(reservation))
+      setRefreshFailed(false)
+      loadCatalog()
+    }
     dialog.current.showModal()
     if (!preview && !attempt && !submitted) loadCatalog()
   }
@@ -214,20 +239,23 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
 
   const review = (event) => {
     event.preventDefault()
-    if (extrasBusy || extras.type !== packageType || !catalogReady || blocked) return
-    const validation = amendmentErrors(draft, packageType, reservation)
-    if (!reason.trim()) validation.reason = 'Tell the resort why you are requesting a change.'
+    if ((!cancellation && (extrasBusy || extras.type !== packageType)) || !catalogReady || blocked)
+      return
+    const validation = cancellation ? {} : amendmentErrors(draft, packageType, reservation)
+    if (!reason.trim()) validation.reason = 'Tell the resort why you are making this request.'
     if (Object.keys(validation).length) {
       setErrors(validation)
       return
     }
     void run('preview', async (current) => {
-      const result = await previewBookingAmendment(
-        session.managementToken,
-        amendmentDetails(draft, packageType),
-      )
+      const result = cancellation
+        ? await previewBookingCancellation(session.managementToken)
+        : await previewBookingAmendment(
+            session.managementToken,
+            amendmentDetails(draft, packageType),
+          )
       if (!current()) return
-      if (!isAmendmentPreview(result)) throw new Error('Invalid preview response')
+      if (!isBookingChangePreview(result, kind)) throw new Error('Invalid preview response')
       setPreview(result)
       setNow(Date.now())
       setAcknowledged(false)
@@ -256,20 +284,19 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
       idempotencyKey: crypto.randomUUID(),
     }
     void run('submit', async (current) => {
-      setAttempt(payload)
+      saveAttempt(payload)
       try {
-        const result = await submitBookingAmendment(session.managementToken, payload)
+        const result = await submitBookingChangeRequest(session.managementToken, payload)
         if (!current()) return
-        if (!result?.id || result.kind !== 'AMENDMENT')
-          throw new Error('Invalid submission response')
+        if (!result?.id || result.kind !== kind) throw new Error('Invalid submission response')
         setSubmitted(result)
-        setAttempt(null)
+        saveAttempt(null)
         await refreshBooking(current)
       } catch (failure) {
         if (!current()) return
         // Uncertain responses retain the exact payload, even after preview/token expiry.
         if ([400, 404, 409, 422].includes(failure?.status)) {
-          setAttempt(null)
+          saveAttempt(null)
           setPreview(null)
           setAcknowledged(false)
           if (failure.status === 409) {
@@ -326,11 +353,14 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
       {session ? (
         <button
           type="button"
-          className="ui-button ui-button-primary mt-5 w-full"
+          className={`ui-button w-full ${cancellation ? 'ui-button-secondary mt-3' : 'ui-button-primary mt-5'}`}
           onClick={open}
-          disabled={!reservation.package.id}
+          disabled={
+            (!cancellation && !reservation.package.id) ||
+            Boolean(uncertainKind && uncertainKind !== kind)
+          }
         >
-          Request a booking change
+          {launchLabel}
         </button>
       ) : null}
       {createPortal(
@@ -342,14 +372,14 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
           <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-ink/10 bg-white p-5 sm:px-7">
             <div>
               <h2 id={titleId} className="m-0 font-body text-xl font-medium">
-                Request a booking change
+                {launchLabel}
               </h2>
               <p className="mt-1 text-xs break-all text-ink/55">{reservation.bookingReference}</p>
             </div>
             <button
               type="button"
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-xl hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-cyan"
-              aria-label="Close booking change"
+              aria-label={cancellation ? 'Close cancellation request' : 'Close booking change'}
               onClick={() => dialog.current.close()}
             >
               ×
@@ -372,7 +402,7 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
                 </h3>
                 <p className="text-sm text-ink/70">
                   {submitted.status === 'APPROVED'
-                    ? 'Your booking details have been updated. Check the latest booking summary.'
+                    ? 'Check the latest booking summary for the approved result.'
                     : 'Your booking stays unchanged unless staff approves the request. Submitting a request does not take a payment.'}
                 </p>
                 {submitted.guestMessage ? (
@@ -381,8 +411,8 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
               </div>
             ) : blocked && !attempt ? (
               <p role="status" className="text-sm text-ink/70">
-                A booking request is already waiting for review or contact from the resort. Contact
-                the resort before requesting another change.
+                A booking request is already waiting for review or contact from the resort. View
+                request history below to check its status or withdraw an eligible request.
               </p>
             ) : preview ? (
               <section aria-label="Review proposed changes">
@@ -391,53 +421,68 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
                   tabIndex={-1}
                   className="text-lg font-semibold outline-none"
                 >
-                  Review your changes
+                  {cancellation ? 'Review cancellation fees and refund' : 'Review your changes'}
                 </h3>
-                <p className="mt-1 text-sm text-ink/65">
-                  Availability was checked for this proposal. It is not reserved until staff
-                  approves.
-                </p>
-                <dl className="mt-5 grid grid-cols-2 gap-4 text-sm max-[480px]:grid-cols-1">
-                  <div>
-                    <dt className="text-xs text-ink/55">Package</dt>
-                    <dd className="mt-1 font-medium">{preview.proposal.package.name}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-ink/55">Guests</dt>
-                    <dd className="mt-1 font-medium">{preview.proposal.stay.guestCount}</dd>
-                  </div>
-                  <SavedBookingSchedule booking={preview.proposal} />
-                  <div>
-                    <dt className="text-xs text-ink/55">Contact name</dt>
-                    <dd className="mt-1">
-                      {preview.proposal.contact.firstName} {preview.proposal.contact.lastName}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-ink/55">Email</dt>
-                    <dd className="mt-1 break-all">{preview.proposal.contact.email}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-ink/55">Phone</dt>
-                    <dd className="mt-1">{preview.proposal.contact.phone}</dd>
-                  </div>
-                </dl>
-                {preview.proposal.specialRequests ? (
-                  <p className="mt-4 whitespace-pre-wrap break-words text-sm">
-                    Special requests: {preview.proposal.specialRequests}
+                {cancellation ? (
+                  <p className="mt-2 text-sm text-ink/65">
+                    Your booking stays confirmed until staff approves cancellation.
                   </p>
-                ) : null}
-                <SavedBookingExtras booking={preview.proposal} title="Proposed extras" />
+                ) : (
+                  <>
+                    <p className="mt-1 text-sm text-ink/65">
+                      Availability was checked for this proposal. It is not reserved until staff
+                      approves.
+                    </p>
+                    <dl className="mt-5 grid grid-cols-2 gap-4 text-sm max-[480px]:grid-cols-1">
+                      <div>
+                        <dt className="text-xs text-ink/55">Package</dt>
+                        <dd className="mt-1 font-medium">{preview.proposal.package.name}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-ink/55">Guests</dt>
+                        <dd className="mt-1 font-medium">{preview.proposal.stay.guestCount}</dd>
+                      </div>
+                      <SavedBookingSchedule booking={preview.proposal} />
+                      <div>
+                        <dt className="text-xs text-ink/55">Contact name</dt>
+                        <dd className="mt-1">
+                          {preview.proposal.contact.firstName} {preview.proposal.contact.lastName}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-ink/55">Email</dt>
+                        <dd className="mt-1 break-all">{preview.proposal.contact.email}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-ink/55">Phone</dt>
+                        <dd className="mt-1">{preview.proposal.contact.phone}</dd>
+                      </div>
+                    </dl>
+                    {preview.proposal.specialRequests ? (
+                      <p className="mt-4 whitespace-pre-wrap break-words text-sm">
+                        Special requests: {preview.proposal.specialRequests}
+                      </p>
+                    ) : null}
+                    <SavedBookingExtras booking={preview.proposal} title="Proposed extras" />
+                  </>
+                )}
                 <dl className="mt-5 grid grid-cols-2 gap-4 rounded-xl bg-ink/3 p-4 text-sm">
-                  {[
-                    ['Current booking total', reservation.pricing.totalAmount],
-                    ['Revised booking charges', preview.feeQuote.revisedCharges],
-                    ['Change fee', preview.feeQuote.appliedFee],
-                    ['Revised total including fee', preview.feeQuote.revisedPayable],
-                    ['Available verified payments', preview.feeQuote.availablePayments],
-                    ['Remaining balance', preview.balanceDue],
-                    ['Estimated refund', preview.maximumRefund],
-                  ].map(([label, amount]) => (
+                  {(cancellation
+                    ? [
+                        ['Available verified payments', preview.feeQuote.availablePayments],
+                        ['Cancellation fee', preview.feeQuote.appliedFee],
+                        ['Estimated refund', preview.maximumRefund],
+                      ]
+                    : [
+                        ['Current booking total', reservation.pricing.totalAmount],
+                        ['Revised booking charges', preview.feeQuote.revisedCharges],
+                        ['Change fee', preview.feeQuote.appliedFee],
+                        ['Revised total including fee', preview.feeQuote.revisedPayable],
+                        ['Available verified payments', preview.feeQuote.availablePayments],
+                        ['Remaining balance', preview.balanceDue],
+                        ['Estimated refund', preview.maximumRefund],
+                      ]
+                  ).map(([label, amount]) => (
                     <div key={label}>
                       <dt className="text-xs text-ink/55">{label}</dt>
                       <dd className="mt-1 font-semibold">{formatMoney(amount)}</dd>
@@ -445,8 +490,9 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
                   ))}
                 </dl>
                 <p className="mt-3 text-xs text-ink/60">
-                  A refund estimate is not a paid refund. Staff must approve the change and confirm
-                  settlement.
+                  {cancellation
+                    ? 'Refunds are arranged separately after approval. This is an estimate, not a paid refund.'
+                    : 'A refund estimate is not a paid refund. Staff must approve the change and confirm settlement.'}
                 </p>
                 <p className="mt-4 break-words text-sm">Reason: {reason}</p>
                 {attempt ? (
@@ -496,7 +542,7 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
                         setError('')
                       }}
                     >
-                      Edit changes
+                      {cancellation ? 'Back to reason' : 'Edit changes'}
                     </button>
                   ) : null}
                 </div>
@@ -505,8 +551,10 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
               <div>
                 <p className="text-sm text-ink/65">
                   {busy === 'loading'
-                    ? 'Loading packages and booking status…'
-                    : 'Load the latest packages and booking status before editing.'}
+                    ? cancellation
+                      ? 'Checking booking status…'
+                      : 'Loading packages and booking status…'
+                    : 'Load the latest booking status before continuing.'}
                 </p>
                 <button
                   type="button"
@@ -520,196 +568,204 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
             ) : (
               <form onSubmit={review}>
                 <p className="mb-5 text-sm text-ink/65">
-                  Choose your changes, then review the price and fees. Your current booking stays in
-                  place until staff approves.
+                  {cancellation
+                    ? 'Tell us why you need to cancel, then review the fee and refund estimate.'
+                    : 'Choose your changes, then review the price and fees. Your current booking stays in place until staff approves.'}
                 </p>
                 <fieldset disabled={Boolean(busy)} className="grid min-w-0 gap-5 border-0 p-0">
-                  <div>
-                    <label className="ui-label" htmlFor={`${prefix}-package`}>
-                      Package
-                    </label>
-                    <select
-                      id={`${prefix}-package`}
-                      className="ui-field mt-1 w-full"
-                      value={draft.packageId}
-                      required
-                      onChange={(event) => changePackage(event.target.value)}
-                      aria-invalid={Boolean(errors.packageId)}
-                    >
-                      {options.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name} · {item.type === 'DAY_TOUR' ? 'Day tour' : 'Overnight'}
-                        </option>
-                      ))}
-                    </select>
-                    {fieldError('packageId')}
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 max-[480px]:grid-cols-1">
-                    <div>
-                      <label className="ui-label" htmlFor={`${prefix}-start`}>
-                        {packageType === 'OVERNIGHT' ? 'Check-in date' : 'Visit date'}
-                      </label>
-                      <input
-                        id={`${prefix}-start`}
-                        className="ui-field mt-1 w-full"
-                        type="date"
-                        min={
-                          draft.startDate === reservation.stay.startDate && draft.startDate < today
-                            ? draft.startDate
-                            : today
-                        }
-                        required
-                        value={draft.startDate}
-                        onChange={(event) => change('startDate', event.target.value)}
-                        aria-invalid={Boolean(errors.startDate)}
-                      />
-                      {fieldError('startDate')}
-                    </div>
-                    {packageType === 'OVERNIGHT' ? (
+                  {!cancellation ? (
+                    <>
                       <div>
-                        <label className="ui-label" htmlFor={`${prefix}-end`}>
-                          Check-out date
+                        <label className="ui-label" htmlFor={`${prefix}-package`}>
+                          Package
                         </label>
-                        <input
-                          id={`${prefix}-end`}
+                        <select
+                          id={`${prefix}-package`}
                           className="ui-field mt-1 w-full"
-                          type="date"
-                          min={addDaysToISODate(draft.startDate, 1)}
+                          value={draft.packageId}
                           required
-                          value={draft.endDate}
-                          onChange={(event) => change('endDate', event.target.value)}
-                          aria-invalid={Boolean(errors.endDate)}
+                          onChange={(event) => changePackage(event.target.value)}
+                          aria-invalid={Boolean(errors.packageId)}
+                        >
+                          {options.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name} · {item.type === 'DAY_TOUR' ? 'Day tour' : 'Overnight'}
+                            </option>
+                          ))}
+                        </select>
+                        {fieldError('packageId')}
+                      </div>
+                      <div className="grid grid-cols-2 gap-4 max-[480px]:grid-cols-1">
+                        <div>
+                          <label className="ui-label" htmlFor={`${prefix}-start`}>
+                            {packageType === 'OVERNIGHT' ? 'Check-in date' : 'Visit date'}
+                          </label>
+                          <input
+                            id={`${prefix}-start`}
+                            className="ui-field mt-1 w-full"
+                            type="date"
+                            min={
+                              draft.startDate === reservation.stay.startDate &&
+                              draft.startDate < today
+                                ? draft.startDate
+                                : today
+                            }
+                            required
+                            value={draft.startDate}
+                            onChange={(event) => change('startDate', event.target.value)}
+                            aria-invalid={Boolean(errors.startDate)}
+                          />
+                          {fieldError('startDate')}
+                        </div>
+                        {packageType === 'OVERNIGHT' ? (
+                          <div>
+                            <label className="ui-label" htmlFor={`${prefix}-end`}>
+                              Check-out date
+                            </label>
+                            <input
+                              id={`${prefix}-end`}
+                              className="ui-field mt-1 w-full"
+                              type="date"
+                              min={addDaysToISODate(draft.startDate, 1)}
+                              required
+                              value={draft.endDate}
+                              onChange={(event) => change('endDate', event.target.value)}
+                              aria-invalid={Boolean(errors.endDate)}
+                            />
+                            {fieldError('endDate')}
+                          </div>
+                        ) : null}
+                        <div>
+                          <label className="ui-label mb-1 block" htmlFor={`${prefix}-guests`}>
+                            Guests
+                          </label>
+                          <GuestCounter
+                            id={`${prefix}-guests`}
+                            value={draft.guestCount}
+                            onChange={(value) => change('guestCount', value)}
+                            aria-invalid={Boolean(errors.guestCount)}
+                          />
+                          {fieldError('guestCount')}
+                        </div>
+                      </div>
+                      <fieldset className="min-w-0 border-t border-ink/10 pt-5">
+                        <legend className="text-sm font-semibold">Extras</legend>
+                        {extrasBusy ? (
+                          <p role="status" className="text-sm text-ink/65">
+                            Loading extras…
+                          </p>
+                        ) : extras.type !== packageType ? (
+                          <button
+                            type="button"
+                            className="ui-button ui-button-secondary"
+                            onClick={() => void loadExtras(packageType)}
+                          >
+                            Retry extras
+                          </button>
+                        ) : definitions.length ? (
+                          <div className="grid gap-3">
+                            {definitions.map((extra) => {
+                              const index = draft.selectedExtras.findIndex(
+                                (item) => item.extraId === extra.id,
+                              )
+                              const selection = draft.selectedExtras[index]
+                              return (
+                                <div className="rounded-xl border border-ink/10 p-3" key={extra.id}>
+                                  <label className="flex items-center gap-3 text-sm">
+                                    <input
+                                      type="checkbox"
+                                      className="size-4 accent-cyan"
+                                      checked={Boolean(selection)}
+                                      disabled={!selection && draft.selectedExtras.length >= 20}
+                                      onChange={(event) =>
+                                        change(
+                                          'selectedExtras',
+                                          event.target.checked
+                                            ? [
+                                                ...draft.selectedExtras,
+                                                {
+                                                  extraId: extra.id,
+                                                  ...(extra.pricingMode === 'PER_QUANTITY'
+                                                    ? { quantity: '1' }
+                                                    : {}),
+                                                },
+                                              ]
+                                            : draft.selectedExtras.filter(
+                                                (item) => item.extraId !== extra.id,
+                                              ),
+                                        )
+                                      }
+                                    />
+                                    {extra.name}
+                                  </label>
+                                  {selection && extra.pricingMode === 'PER_QUANTITY' ? (
+                                    <label className="mt-3 flex items-center justify-between gap-3 text-sm">
+                                      Quantity for {extra.name}
+                                      <input
+                                        className="ui-field w-24"
+                                        type="number"
+                                        min="1"
+                                        max={extra.maxQuantity ?? undefined}
+                                        step="1"
+                                        required
+                                        value={selection.quantity ?? ''}
+                                        onChange={(event) =>
+                                          change(
+                                            'selectedExtras',
+                                            draft.selectedExtras.map((item) =>
+                                              item.extraId === extra.id
+                                                ? { ...item, quantity: event.target.value }
+                                                : item,
+                                            ),
+                                          )
+                                        }
+                                        aria-invalid={Boolean(
+                                          errors[`selectedExtras.${index}.quantity`],
+                                        )}
+                                      />
+                                    </label>
+                                  ) : null}
+                                  {fieldError(`selectedExtras.${index}.quantity`)}
+                                  {fieldError(`selectedExtras.${index}.extraId`)}
+                                  {fieldError(`selectedExtras.${index}`)}
+                                </div>
+                              )
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-ink/65">
+                            No extras available for this package.
+                          </p>
+                        )}
+                        {fieldError('selectedExtras')}
+                      </fieldset>
+                      <fieldset className="grid min-w-0 grid-cols-2 gap-4 border-t border-ink/10 pt-5 max-[480px]:grid-cols-1">
+                        <legend className="text-sm font-semibold">Contact details</legend>
+                        {input('firstName', 'First name')}
+                        {input('lastName', 'Last name')}
+                        {input('email', 'Email', 'email', 320)}
+                        {input('phone', 'Phone', 'tel', 30)}
+                      </fieldset>
+                      <div>
+                        <label className="ui-label" htmlFor={`${prefix}-special`}>
+                          Special requests (optional)
+                        </label>
+                        <textarea
+                          id={`${prefix}-special`}
+                          className="ui-field mt-1 w-full"
+                          rows={2}
+                          maxLength={2000}
+                          value={draft.specialRequests}
+                          onChange={(event) => change('specialRequests', event.target.value)}
+                          aria-invalid={Boolean(errors.specialRequests)}
                         />
-                        {fieldError('endDate')}
+                        {fieldError('specialRequests')}
                       </div>
-                    ) : null}
-                    <div>
-                      <label className="ui-label mb-1 block" htmlFor={`${prefix}-guests`}>
-                        Guests
-                      </label>
-                      <GuestCounter
-                        id={`${prefix}-guests`}
-                        value={draft.guestCount}
-                        onChange={(value) => change('guestCount', value)}
-                        aria-invalid={Boolean(errors.guestCount)}
-                      />
-                      {fieldError('guestCount')}
-                    </div>
-                  </div>
-                  <fieldset className="min-w-0 border-t border-ink/10 pt-5">
-                    <legend className="text-sm font-semibold">Extras</legend>
-                    {extrasBusy ? (
-                      <p role="status" className="text-sm text-ink/65">
-                        Loading extras…
-                      </p>
-                    ) : extras.type !== packageType ? (
-                      <button
-                        type="button"
-                        className="ui-button ui-button-secondary"
-                        onClick={() => void loadExtras(packageType)}
-                      >
-                        Retry extras
-                      </button>
-                    ) : definitions.length ? (
-                      <div className="grid gap-3">
-                        {definitions.map((extra) => {
-                          const index = draft.selectedExtras.findIndex(
-                            (item) => item.extraId === extra.id,
-                          )
-                          const selection = draft.selectedExtras[index]
-                          return (
-                            <div className="rounded-xl border border-ink/10 p-3" key={extra.id}>
-                              <label className="flex items-center gap-3 text-sm">
-                                <input
-                                  type="checkbox"
-                                  className="size-4 accent-cyan"
-                                  checked={Boolean(selection)}
-                                  disabled={!selection && draft.selectedExtras.length >= 20}
-                                  onChange={(event) =>
-                                    change(
-                                      'selectedExtras',
-                                      event.target.checked
-                                        ? [
-                                            ...draft.selectedExtras,
-                                            {
-                                              extraId: extra.id,
-                                              ...(extra.pricingMode === 'PER_QUANTITY'
-                                                ? { quantity: '1' }
-                                                : {}),
-                                            },
-                                          ]
-                                        : draft.selectedExtras.filter(
-                                            (item) => item.extraId !== extra.id,
-                                          ),
-                                    )
-                                  }
-                                />
-                                {extra.name}
-                              </label>
-                              {selection && extra.pricingMode === 'PER_QUANTITY' ? (
-                                <label className="mt-3 flex items-center justify-between gap-3 text-sm">
-                                  Quantity for {extra.name}
-                                  <input
-                                    className="ui-field w-24"
-                                    type="number"
-                                    min="1"
-                                    max={extra.maxQuantity ?? undefined}
-                                    step="1"
-                                    required
-                                    value={selection.quantity ?? ''}
-                                    onChange={(event) =>
-                                      change(
-                                        'selectedExtras',
-                                        draft.selectedExtras.map((item) =>
-                                          item.extraId === extra.id
-                                            ? { ...item, quantity: event.target.value }
-                                            : item,
-                                        ),
-                                      )
-                                    }
-                                    aria-invalid={Boolean(
-                                      errors[`selectedExtras.${index}.quantity`],
-                                    )}
-                                  />
-                                </label>
-                              ) : null}
-                              {fieldError(`selectedExtras.${index}.quantity`)}
-                              {fieldError(`selectedExtras.${index}.extraId`)}
-                              {fieldError(`selectedExtras.${index}`)}
-                            </div>
-                          )
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-ink/65">No extras available for this package.</p>
-                    )}
-                    {fieldError('selectedExtras')}
-                  </fieldset>
-                  <fieldset className="grid min-w-0 grid-cols-2 gap-4 border-t border-ink/10 pt-5 max-[480px]:grid-cols-1">
-                    <legend className="text-sm font-semibold">Contact details</legend>
-                    {input('firstName', 'First name')}
-                    {input('lastName', 'Last name')}
-                    {input('email', 'Email', 'email', 320)}
-                    {input('phone', 'Phone', 'tel', 30)}
-                  </fieldset>
-                  <div>
-                    <label className="ui-label" htmlFor={`${prefix}-special`}>
-                      Special requests (optional)
-                    </label>
-                    <textarea
-                      id={`${prefix}-special`}
-                      className="ui-field mt-1 w-full"
-                      rows={2}
-                      maxLength={2000}
-                      value={draft.specialRequests}
-                      onChange={(event) => change('specialRequests', event.target.value)}
-                      aria-invalid={Boolean(errors.specialRequests)}
-                    />
-                    {fieldError('specialRequests')}
-                  </div>
+                    </>
+                  ) : null}
                   <div>
                     <label className="ui-label" htmlFor={`${prefix}-reason`}>
-                      Reason for the change
+                      {cancellation ? 'Reason for cancellation' : 'Reason for the change'}
                     </label>
                     <textarea
                       id={`${prefix}-reason`}
@@ -728,9 +784,13 @@ export default function BookingAmendmentPanel({ reservation, session, onUnauthor
                   </div>
                   <button
                     className="ui-button ui-button-primary justify-self-start"
-                    disabled={extrasBusy || extras.type !== packageType}
+                    disabled={!cancellation && (extrasBusy || extras.type !== packageType)}
                   >
-                    {busy === 'preview' ? 'Checking changes…' : 'Review changes and fees'}
+                    {busy === 'preview'
+                      ? 'Checking request…'
+                      : cancellation
+                        ? 'Review cancellation and refund'
+                        : 'Review changes and fees'}
                   </button>
                 </fieldset>
               </form>

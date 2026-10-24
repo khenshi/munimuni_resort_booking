@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { formatMoney } from '../offers/utils/public-package'
 import { formatPaymentOption } from './format'
+import { changeStatuses } from './booking-changes'
 import { SavedBookingExtras, SavedBookingSchedule } from './SavedBookingDetails'
 
 const statusCopy = {
@@ -100,6 +101,12 @@ export default function ReservationSummary({ reservation, collapsible = true }) 
           Settle the remaining balance online or at the front desk before check-in.
         </p>
       ) : null}
+      {reservation.changeStatus && reservation.changeStatus !== 'NONE' ? (
+        <p role="status" className="mt-4 rounded-xl bg-cyan/10 p-3 text-sm text-ink">
+          {changeStatuses[reservation.changeStatus] ??
+            'Contact the resort about your booking request.'}
+        </p>
+      ) : null}
       {collapsible ? (
         <>
           <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 text-[13px] max-[480px]:grid-cols-1">
@@ -121,6 +128,18 @@ export default function ReservationSummary({ reservation, collapsible = true }) 
         </>
       ) : null}
       <div id={detailsId} hidden={!expanded}>
+        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-ink/10 pt-5 text-sm">
+          <div>
+            <dt className="text-xs text-ink/60">Booking version</dt>
+            <dd className="mt-1 font-medium">{reservation.bookingVersion ?? 'Unavailable'}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-ink/60">Change status</dt>
+            <dd className="mt-1 font-medium">
+              {changeStatuses[reservation.changeStatus] ?? 'Unavailable'}
+            </dd>
+          </div>
+        </dl>
         {!collapsible ? (
           <section className="mt-5 border-t border-ink/10 pt-5">
             <h3 className="text-[15px] font-semibold text-ink">Your stay</h3>

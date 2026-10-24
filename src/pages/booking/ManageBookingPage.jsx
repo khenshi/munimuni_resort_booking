@@ -17,6 +17,7 @@ import ReservationSummary from '../../features/booking/ReservationSummary'
 import PaymentRequestReceipt from '../../features/booking/PaymentRequestReceipt'
 import BookingReceipt from '../../features/booking/BookingReceipt'
 import BookingAccessPanel from '../../features/booking/BookingAccessPanel'
+import BookingRequestHistory from '../../features/booking/BookingRequestHistory'
 import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
 import PaymentAccountInstructions from '../../components/booking/PaymentAccountInstructions'
 import { getBookingReferenceKind } from '../../features/booking/reference'
@@ -503,6 +504,18 @@ export default function ManageBookingPage() {
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [loading, setLoading] = useState(false)
+  const [managementSession, setManagementSession] = useState(null)
+  const [changeRecords, setChangeRecords] = useState(null)
+  const [bookingRevision, setBookingRevision] = useState(0)
+  const [uncertainKind, setUncertainKind] = useState(null)
+  const updateManagementSession = useCallback((value) => {
+    setManagementSession(value)
+    setChangeRecords(null)
+  }, [])
+  const clearManagement = useCallback(
+    () => updateManagementSession(null),
+    [updateManagementSession],
+  )
   const lookupSequence = useRef(0)
   const activeReference = useRef(null)
 
@@ -516,6 +529,16 @@ export default function ManageBookingPage() {
       ])
       if (sequence !== lookupSequence.current) return
       setReservation(nextReservation)
+      setBookingRevision((value) => value + 1)
+      setChangeRecords(null)
+      setManagementSession((current) =>
+        current &&
+        current.bookingReference === nextReservation.bookingReference &&
+        current.contactEmail === nextReservation.contact?.email?.trim().toLowerCase() &&
+        nextReservation.status === 'CONFIRMED'
+          ? current
+          : null,
+      )
       if (JSON.stringify(registrationSnapshot.current) !== JSON.stringify(nextRegistration)) {
         registrationSnapshot.current = nextRegistration
         setRegistrationRevision((revision) => revision + 1)
@@ -532,6 +555,9 @@ export default function ManageBookingPage() {
     setError('')
     setFieldErrors({})
     setLoading(true)
+    setManagementSession(null)
+    setChangeRecords(null)
+    setUncertainKind(null)
     const sequence = ++lookupSequence.current
     const normalized = {
       bookingReference: credentials.bookingReference.trim().toUpperCase(),
@@ -741,10 +767,24 @@ export default function ManageBookingPage() {
                       contactEmail={reservation.contact?.email}
                       reservation={reservation}
                       refresh={refresh}
+                      session={managementSession}
+                      setSession={updateManagementSession}
+                      uncertainKind={uncertainKind}
+                      onUncertainChange={setUncertainKind}
                     />
                   ) : null}
                 </aside>
               </div>
+              <BookingRequestHistory
+                key={`${reservation.bookingReference}-${managementSession?.managementToken ?? 'unverified'}`}
+                session={managementSession}
+                reservation={reservation}
+                revision={bookingRevision}
+                refresh={refresh}
+                onUnauthorized={clearManagement}
+                onRecords={setChangeRecords}
+                uncertainKind={uncertainKind}
+              />
             </div>
           ) : null}
           {paymentRequest || (reservation && registration) ? (
@@ -773,6 +813,13 @@ export default function ManageBookingPage() {
           reservation={reservation}
           registration={registration}
           submissions={submissions}
+          changeRecords={
+            managementSession &&
+            changeRecords?.token === managementSession.managementToken &&
+            changeRecords.revision === bookingRevision
+              ? changeRecords.records
+              : null
+          }
         />
       ) : null}
     </div>

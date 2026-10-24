@@ -36,7 +36,7 @@ let browser
 let scenarios = 0
 try {
   browser = await chromium.launch({ executablePath, headless: true })
-  async function setup(width = 1366) {
+  async function setup(width = 1366, bookingStatus = 'CONFIRMED') {
     const context = await browser.newContext({ viewport: { width, height: 900 } })
     const page = await context.newPage()
     await page.clock.install({ time: new Date('2026-10-24T04:00:00Z') })
@@ -55,6 +55,10 @@ try {
       extrasFail: false,
       tokenCount: 0,
       failRefresh: false,
+      history: [],
+      withdrawals: [],
+      historyFail: false,
+      withdrawFail: false,
     }
     await page.route('**/*', async (route) => {
       const request = route.request()
@@ -93,6 +97,7 @@ try {
         } else
           data = {
             ...reservation,
+            status: bookingStatus,
             bookingVersion: state.version,
             changeStatus: state.pending ? 'PENDING_REVIEW' : 'NONE',
           }
@@ -139,24 +144,25 @@ try {
           status = 401
           data = { message: 'Expired' }
         } else {
-          const choice = packages.find((item) => item.id === body.details.packageId)
+          const details = body.details ?? {}
+          const choice = packages.find((item) => item.id === details.packageId)
           const proposal = {
             ...reservation,
             package: choice,
             contact: {
-              firstName: body.details.firstName,
-              lastName: body.details.lastName,
-              email: body.details.email,
-              phone: body.details.phone,
+              firstName: details.firstName,
+              lastName: details.lastName,
+              email: details.email,
+              phone: details.phone,
             },
-            specialRequests: body.details.specialRequests,
+            specialRequests: details.specialRequests,
             stay: {
-              startDate: body.details.startDate,
-              endDate: body.details.endDate ?? body.details.startDate,
-              guestCount: body.details.guestCount,
+              startDate: details.startDate,
+              endDate: details.endDate ?? details.startDate,
+              guestCount: details.guestCount,
             },
             schedule: { checkInTime: '09:00', checkOutTime: '17:00' },
-            extras: body.details.selectedExtras.map((extra) => ({
+            extras: (details.selectedExtras ?? []).map((extra) => ({
               id: extra.extraId,
               name: extra.extraId === extraId ? 'Picnic basket' : 'Sun shade',
               pricingMode: extra.extraId === extraId ? 'PER_QUANTITY' : 'FLAT',
@@ -167,13 +173,13 @@ try {
             pricing: { totalAmount: '4812.34', extrasSubtotal: '900.00' },
           }
           data = {
-            kind: 'AMENDMENT',
+            kind: body.kind,
             previewToken: String(state.previews.length % 10).repeat(64),
             expiresAt: new Date(
               (await page.evaluate(() => Date.now())) + state.previewTtl,
             ).toISOString(),
             bookingVersion: state.version,
-            proposal,
+            proposal: body.kind === 'CANCELLATION' ? null : proposal,
             feeQuote: {
               version: 1,
               configuredFee: '123.45',
@@ -186,18 +192,39 @@ try {
               availablePayments: '3200.00',
             },
             balanceDue: '1735.79',
-            maximumRefund: '0.00',
+            maximumRefund: body.kind === 'CANCELLATION' ? '3076.55' : '0.00',
           }
         }
+      } else if (path.endsWith('/withdraw')) {
+        state.withdrawals.push(path)
+        const item = state.pending
+        if (state.withdrawFail) {
+          status = 409
+          data = { message: 'Already approved' }
+        } else {
+          item.status = 'WITHDRAWN'
+          data = item
+          state.history.unshift(item)
+          state.pending = null
+        }
       } else if (path.endsWith('/requests')) {
-        if (request.method() === 'GET')
-          data = {
-            data: state.pending?.status === url.searchParams.get('status') ? [state.pending] : [],
-            total: state.pending ? 1 : 0,
-            page: 1,
-            limit: 1,
-          }
-        else {
+        if (request.method() === 'GET') {
+          const filter = url.searchParams.get('status')
+          const rows = [...(state.pending ? [state.pending] : []), ...state.history]
+          const selected = filter ? rows.filter((item) => item.status === filter) : rows
+          const number = Number(url.searchParams.get('page') ?? 1)
+          const limit = Number(url.searchParams.get('limit') ?? 20)
+          if (state.historyFail && !filter) {
+            status = 503
+            data = { message: 'Unavailable' }
+          } else
+            data = {
+              data: selected.slice((number - 1) * limit, number * limit),
+              total: selected.length,
+              page: number,
+              limit,
+            }
+        } else {
           state.submissions.push({ body, token: request.headers().authorization })
           const mode = state.modes.shift()
           if (mode === 'stale') {
@@ -210,8 +237,16 @@ try {
           } else {
             state.pending = {
               id: '00000000-0000-4000-8000-000000000099',
-              kind: 'AMENDMENT',
+              kind: state.previews.at(-1).kind,
               status: 'PENDING',
+              source: 'GUEST',
+              bookingVersion: state.version,
+              proposal: null,
+              feeQuote: { appliedFee: '123.45', netRefund: '3076.55' },
+              settlement: null,
+              guestReason: body.reason,
+              createdAt: '2026-10-24T04:00:00Z',
+              decidedAt: null,
               guestMessage: 'We will review your request.',
             }
             if (mode === 'lost') return route.abort()
@@ -234,7 +269,7 @@ try {
       await access.getByRole('button', { name: 'Verify code', exact: true }).click()
       await access.getByText('Change & cancellation fees', { exact: true }).waitFor()
     }
-    await verify()
+    if (bookingStatus === 'CONFIRMED') await verify()
     const modal = page.getByRole('dialog', { name: 'Request a booking change', exact: true })
     const open = async () => {
       await access.getByRole('button', { name: 'Request a booking change', exact: true }).click()
@@ -403,8 +438,124 @@ try {
     )
     await flow.done()
   }
+  for (const width of [1366, 375]) {
+    const flow = await setup(width)
+    const { page, state, access } = flow
+    const history = page.getByRole('region', { name: 'Requests & refunds' })
+    const modal = page.getByRole('dialog', { name: 'Request cancellation', exact: true })
+    await access.getByRole('button', { name: 'Request cancellation', exact: true }).click()
+    await modal.getByLabel('Reason for cancellation').fill('Our travel plans changed.')
+    await modal.getByRole('button', { name: 'Review cancellation and refund' }).click()
+    await modal.getByRole('heading', { name: 'Review cancellation fees and refund' }).waitFor()
+    assert.deepEqual(state.previews.at(-1), { kind: 'CANCELLATION' })
+    assert.match(await modal.innerText(), /3,076.55/)
+    assert.match(await modal.innerText(), /123.45/)
+    assert.equal(
+      await modal.getByRole('button', { name: 'Submit for staff approval' }).isDisabled(),
+      true,
+    )
+    await modal.getByRole('checkbox', { name: /I have reviewed/ }).check()
+    state.modes = ['lost', 'success']
+    await modal.getByRole('button', { name: 'Submit for staff approval' }).click()
+    await modal.getByRole('button', { name: 'Close cancellation request' }).click()
+    assert.equal(
+      await access
+        .getByRole('button', { name: 'Request a booking change', exact: true })
+        .isDisabled(),
+      true,
+    )
+    await access.getByRole('button', { name: 'Request cancellation', exact: true }).click()
+    await modal.getByRole('button', { name: 'Retry same request' }).click()
+    await modal.getByRole('heading', { name: 'Request sent for staff review' }).waitFor()
+    assert.deepEqual(state.submissions[0].body, state.submissions[1].body)
+    await modal.getByRole('button', { name: 'Close cancellation request' }).click()
+    await history.getByText('Awaiting staff review', { exact: true }).waitFor()
+    assert.equal(await page.getByText('CONFIRMED', { exact: true }).first().isVisible(), true)
+    await history.getByRole('button', { name: 'Withdraw request', exact: true }).click()
+    state.withdrawFail = true
+    await history.getByRole('button', { name: 'Confirm withdrawal', exact: true }).click()
+    await history.getByRole('alert').waitFor()
+    state.withdrawFail = false
+    await history.getByRole('button', { name: 'Refresh history' }).click()
+    await history.getByText('Awaiting staff review', { exact: true }).waitFor()
+    await history.getByRole('button', { name: 'Confirm withdrawal', exact: true }).click()
+    await history.getByText('Withdrawn', { exact: true }).waitFor()
+    assert.equal(state.withdrawals.length, 2)
+    assert.equal(state.pending, null)
+    // Known success must not trap the dialog after withdrawal.
+    await access.getByRole('button', { name: 'Request cancellation', exact: true }).click()
+    await modal.getByLabel('Reason for cancellation').waitFor()
+    await modal.getByRole('button', { name: 'Close cancellation request' }).click()
+    state.history = Array.from({ length: 101 }, (_, index) => ({
+      id: `history-${index}`,
+      kind: index % 2 ? 'CANCELLATION' : 'AMENDMENT',
+      status: index === 0 ? 'AWAITING_CONTACT' : 'APPROVED',
+      source: 'STAFF',
+      bookingVersion: 6,
+      guestReason: null,
+      guestMessage: 'Customer-safe update',
+      createdAt: '2026-10-23T04:00:00Z',
+      decidedAt: '2026-10-24T04:00:00Z',
+      proposal: null,
+      feeQuote: null,
+      internalReason: 'PRIVATE STAFF NOTE',
+      actorUserId: 'PRIVATE ACTOR',
+      waiverReason: 'PRIVATE WAIVER',
+      settlement: {
+        agreedAmount: '3000.12',
+        retainedFee: '123.45',
+        refundedAmount: '2000.01',
+        remainingAmount: '1000.11',
+      },
+    }))
+    await history.getByRole('button', { name: 'Refresh history' }).click()
+    await history.getByText('Page 1 of 11', { exact: true }).waitFor()
+    assert.equal(
+      await history.getByRole('button', { name: 'Withdraw request', exact: true }).count(),
+      0,
+    )
+    assert.match(await history.innerText(), /3,000.12/)
+    assert.match(await history.innerText(), /1,000.11/)
+    assert.equal((await page.locator('body').innerText()).includes('PRIVATE STAFF'), false)
+    const receipt = page.getByRole('article', {
+      name: 'Printable booking record',
+      includeHidden: true,
+    })
+    assert.equal(
+      await receipt
+        .locator('h3')
+        .filter({ hasText: /Approved|contact the resort/ })
+        .count(),
+      101,
+    )
+    assert.match(await receipt.innerText(), /Still to refund/)
+    await history.getByRole('button', { name: 'Next', exact: true }).click()
+    await history.getByText('Page 2 of 11', { exact: true }).waitFor()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    state.historyFail = true
+    await history.getByRole('button', { name: 'Refresh history' }).click()
+    await history.getByRole('alert').waitFor()
+    assert.match(await receipt.innerText(), /Refund agreement details are unavailable/)
+    await page.clock.fastForward(901000)
+    await access.getByRole('button', { name: 'Request email code', exact: true }).waitFor()
+    assert.match(await history.innerText(), /Verify your email/)
+    await flow.done()
+  }
+  {
+    const flow = await setup(375, 'CANCELLED')
+    const history = flow.page.getByRole('region', { name: 'Requests & refunds' })
+    await history.getByText(/Online request and refund history is unavailable/).waitFor()
+    assert.equal(await flow.access.count(), 0)
+    assert.match(
+      await flow.page
+        .getByRole('article', { name: 'Printable booking record', includeHidden: true })
+        .innerText(),
+      /Refund agreement details are unavailable/,
+    )
+    await flow.done()
+  }
   process.stdout.write(
-    `Passed ${scenarios} amendment browser scenarios: full editor, exact backend money, acknowledgement, uncertain retries through re-verification/expiry, day tours, extras retry, field errors, availability, stale previews/conflicts, refresh recovery and pending-request blocking.\n`,
+    `Passed ${scenarios} booking-management browser scenarios: full editor, exact backend money, acknowledgement, uncertain retries through re-verification/expiry, day tours, extras retry, field errors, availability, stale previews/conflicts, refresh recovery pending-request blocking, cancellation-only previews, withdrawal conflicts, 101-record history, guest-safe messages, settlement amounts, print, failed-history clearing and closed-booking limitations.\n`,
   )
 } finally {
   await browser?.close()
