@@ -193,6 +193,14 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
           {busy ? 'Updating…' : 'Refresh'}
         </button>
       </div>
+      {paidInFull && reservation.pricing?.totalAmount != null ? (
+        <dl className="mt-3 flex items-baseline justify-between gap-4 text-sm">
+          <dt className="text-ink/60">Booking total</dt>
+          <dd className="text-xl font-semibold tabular-nums text-ink">
+            {formatMoney(reservation.pricing.totalAmount)}
+          </dd>
+        </dl>
+      ) : null}
       {!balance.disabled ? (
         <p className="mt-2 text-[13px] leading-relaxed text-ink/60">
           Upload your receipt for the remaining balance, or settle at the front desk before

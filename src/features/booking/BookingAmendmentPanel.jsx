@@ -11,7 +11,7 @@ import {
 import GuestCounter from '../../components/shared/inputs/GuestCounter'
 import useTodayISODate from '../offers/hooks/useTodayISODate'
 import { addDaysToISODate } from '../offers/utils/availability'
-import { formatMoney } from '../offers/utils/public-package'
+import { formatMoney, packagePriceLabel } from '../offers/utils/public-package'
 import { SavedBookingExtras, SavedBookingSchedule } from './SavedBookingDetails'
 import {
   amendmentDetails,
@@ -75,6 +75,12 @@ export default function BookingAmendmentPanel({
       ? reservation.package
       : packages.find((item) => item.id === draft.packageId)
   const packageType = selectedPackage?.type
+  const catalogPackage = packages.find((item) => item.id === draft.packageId)
+  const hasPackageRate =
+    catalogPackage &&
+    (catalogPackage.pricingMode === 'PER_PERSON'
+      ? catalogPackage.weekdayPricePerGuest != null && catalogPackage.weekendPricePerGuest != null
+      : catalogPackage.basePrice != null)
   const blocked = pending || (reservation.changeStatus && reservation.changeStatus !== 'NONE')
   const previewCurrent =
     preview &&
@@ -593,6 +599,14 @@ export default function BookingAmendmentPanel({
                             </option>
                           ))}
                         </select>
+                        {hasPackageRate ? (
+                          <p className="mt-2 text-sm text-ink/65">
+                            Current rate:{' '}
+                            <span className="font-medium text-ink">
+                              {packagePriceLabel(catalogPackage)}
+                            </span>
+                          </p>
+                        ) : null}
                         {fieldError('packageId')}
                       </div>
                       <div className="grid grid-cols-2 gap-4 max-[480px]:grid-cols-1">
@@ -650,6 +664,9 @@ export default function BookingAmendmentPanel({
                       </div>
                       <fieldset className="min-w-0 border-t border-ink/10 pt-5">
                         <legend className="text-sm font-semibold">Extras</legend>
+                        <p className="mb-3 text-xs text-ink/55">
+                          Review the final prices and fees before submitting.
+                        </p>
                         {extrasBusy ? (
                           <p role="status" className="text-sm text-ink/65">
                             Loading extras…
@@ -669,12 +686,27 @@ export default function BookingAmendmentPanel({
                                 (item) => item.extraId === extra.id,
                               )
                               const selection = draft.selectedExtras[index]
+                              const catalogExtra = extras.data.find((item) => item.id === extra.id)
+                              const rate = catalogExtra?.price ?? extra.unitPrice
+                              const rateMode = catalogExtra?.pricingMode ?? extra.pricingMode
+                              const rateSuffix = {
+                                FLAT: 'one-time',
+                                PER_GUEST: 'per guest',
+                                PER_NIGHT: 'per night',
+                                PER_QUANTITY: 'each',
+                              }[rateMode]
+                              const rateId = `${prefix}-extra-${extra.id}-rate`
                               return (
-                                <div className="rounded-xl border border-ink/10 p-3" key={extra.id}>
-                                  <label className="flex items-center gap-3 text-sm">
+                                <div
+                                  className={`rounded-xl border p-3 ${selection ? 'border-cyan/30 bg-cyan/[.025]' : 'border-ink/10'}`}
+                                  key={extra.id}
+                                >
+                                  <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                                     <input
                                       type="checkbox"
-                                      className="size-4 accent-cyan"
+                                      aria-label={extra.name}
+                                      aria-describedby={rateId}
+                                      className="size-4 shrink-0 accent-cyan"
                                       checked={Boolean(selection)}
                                       disabled={!selection && draft.selectedExtras.length >= 20}
                                       onChange={(event) =>
@@ -696,13 +728,24 @@ export default function BookingAmendmentPanel({
                                         )
                                       }
                                     />
-                                    {extra.name}
+                                    <span className="min-w-0 flex-1 font-medium">{extra.name}</span>
+                                    <span id={rateId} className="shrink-0 text-right">
+                                      <span className="block text-sm font-semibold tabular-nums text-ink">
+                                        {rate != null ? formatMoney(rate) : 'Price on review'}
+                                      </span>
+                                      {rate != null ? (
+                                        <span className="mt-0.5 block text-[11px] text-ink/55">
+                                          {!catalogExtra ? 'Saved rate · ' : ''}
+                                          {rateSuffix}
+                                        </span>
+                                      ) : null}
+                                    </span>
                                   </label>
                                   {selection && extra.pricingMode === 'PER_QUANTITY' ? (
-                                    <label className="mt-3 flex items-center justify-between gap-3 text-sm">
+                                    <label className="mt-2 flex items-center justify-between gap-3 border-t border-ink/10 pt-3 text-xs text-ink/65">
                                       Quantity for {extra.name}
                                       <input
-                                        className="ui-field w-24"
+                                        className="ui-field w-24 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                         type="number"
                                         min="1"
                                         max={extra.maxQuantity ?? undefined}

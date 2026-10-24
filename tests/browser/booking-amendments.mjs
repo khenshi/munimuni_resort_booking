@@ -314,6 +314,20 @@ try {
     await flow.open()
     await flow.edit()
     assert.deepEqual(state.packagePages, [1, 2])
+    assert.match(
+      await modal
+        .getByRole('checkbox', { name: 'Picnic basket', exact: true })
+        .locator('..')
+        .innerText(),
+      /300\.00[\s\S]*each/,
+    )
+    assert.match(
+      await modal
+        .getByRole('checkbox', { name: 'Sun shade', exact: true })
+        .locator('..')
+        .innerText(),
+      /50\.00[\s\S]*one-time/,
+    )
     assert.equal(
       await modal.getByRole('checkbox', { name: 'Picnic basket', exact: true }).isChecked(),
       true,
