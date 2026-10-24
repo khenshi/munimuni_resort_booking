@@ -150,7 +150,17 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
 
   return (
     <section className="min-w-0 rounded-[20px] border border-ink/10 bg-white p-5 sm:p-6">
-      <h2 className="font-body text-xl font-medium text-ink">Payment proof</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-body text-xl font-medium text-ink">Payment proof</h2>
+        <button
+          className="ui-button ui-button-secondary"
+          type="button"
+          disabled={busy}
+          onClick={refreshStatus}
+        >
+          {busy ? 'Updating…' : 'Refresh payment status'}
+        </button>
+      </div>
       {!balance.disabled ? (
         <p className="mt-2 text-[13px] leading-relaxed text-ink/60">
           Upload your receipt for the remaining balance, or settle at the front desk before
@@ -158,9 +168,13 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
         </p>
       ) : null}
       {!disabled ? (
-        <form className="mt-5 grid gap-4" onSubmit={submit}>
-          <PaymentAccountInstructions />
-          <fieldset className="min-w-0 grid gap-4 border-0 p-0" disabled={busy}>
+        <form className="mt-5 grid items-start gap-6 md:grid-cols-2 md:gap-8" onSubmit={submit}>
+          <PaymentAccountInstructions compact />
+          <fieldset
+            className="grid min-w-0 content-start gap-4 rounded-xl border border-ink/10 bg-sand-soft/20 p-4 sm:p-5"
+            disabled={busy}
+          >
+            <legend className="sr-only">Submit your payment receipt</legend>
             <div>
               <p className="ui-label">Remaining balance to pay</p>
               <p className="mt-1 text-xl font-semibold text-ink" aria-live="polite">
@@ -235,18 +249,11 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
           {message}
         </p>
       ) : null}
-      <button
-        className="ui-button ui-button-secondary mt-4"
-        type="button"
-        disabled={busy}
-        onClick={refreshStatus}
-      >
-        {busy ? 'Updating…' : 'Refresh payment status'}
-      </button>
+
       <div className="mt-6 border-t border-ink/10 pt-5">
         <h3 className="font-semibold text-ink">Submission status</h3>
         {submissions.length ? (
-          <ul className="mt-3 grid gap-3">
+          <ul className="mt-3 grid gap-3 md:grid-cols-2">
             {submissions.map((item) => (
               <li className="rounded-xl border border-ink/10 p-3 text-sm" key={item.id}>
                 <div className="flex justify-between gap-3">
@@ -706,6 +713,13 @@ export default function ManageBookingPage() {
           {!loading && reservation && registration ? (
             <div className="mt-5 grid gap-5">
               <ReservationSummary reservation={reservation} />
+              <PaymentProofPanel
+                key={reservation.bookingReference}
+                credentials={activeCredentials}
+                reservation={reservation}
+                submissions={submissions}
+                refresh={refresh}
+              />
               <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                 <div className="min-w-0 order-2 lg:order-1">
                   <OccupantsPanel
@@ -718,15 +732,8 @@ export default function ManageBookingPage() {
                 </div>
                 <aside
                   className="order-1 grid min-w-0 gap-5 lg:order-2"
-                  aria-label="Payments and booking management"
+                  aria-label="Booking management tools"
                 >
-                  <PaymentProofPanel
-                    key={reservation.bookingReference}
-                    credentials={activeCredentials}
-                    reservation={reservation}
-                    submissions={submissions}
-                    refresh={refresh}
-                  />
                   {reservation.status === 'CONFIRMED' ? (
                     <BookingAccessPanel
                       key={`${reservation.bookingReference}-${reservation.contact?.email ?? ''}`}
