@@ -144,6 +144,9 @@ export default function BookingRequestHistory({
     }
   }
 
+  // Verification lives in the management card. Avoid a second empty prompt below it.
+  if (!token && eligible) return null
+
   return (
     <section
       className="min-w-0 rounded-[20px] border border-ink/10 bg-white p-5 sm:p-6"
@@ -304,7 +307,9 @@ export default function BookingRequestHistory({
           Loading request history…
         </p>
       ) : null}
-      {reservation.paymentSummary?.refundedAmount !== undefined ? (
+      {token &&
+      reservation.paymentSummary?.refundedAmount !== undefined &&
+      reservation.paymentSummary.refundedAmount !== '0.00' ? (
         <p className="mt-4 border-t border-ink/10 pt-4 text-sm text-ink/65">
           Total refunds paid for this booking:{' '}
           <strong className="text-ink">

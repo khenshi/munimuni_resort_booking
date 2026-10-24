@@ -597,8 +597,10 @@ test('public occupants are editable only before check-in with a contact email', 
         registration: { occupants: [], registeredCount: 0, expectedCount: 2 },
       }),
     )
-    if (status === 'CONFIRMED') assert.match(html, /Save complete guest list/)
-    else {
+    if (status === 'CONFIRMED') {
+      assert.match(html, /Add guest/)
+      assert.doesNotMatch(html, /Save complete guest list/)
+    } else {
       assert.doesNotMatch(html, /Save complete guest list|Add guest/)
       assert.match(html, /read-only/)
     }

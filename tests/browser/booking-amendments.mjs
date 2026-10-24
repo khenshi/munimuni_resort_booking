@@ -269,7 +269,23 @@ try {
       await access.getByRole('button', { name: 'Verify code', exact: true }).click()
       await access.getByText('Change & cancellation fees', { exact: true }).waitFor()
     }
-    if (bookingStatus === 'CONFIRMED') await verify()
+    if (bookingStatus === 'CONFIRMED') {
+      await verify()
+      if (width > 1024) {
+        const payments = await page
+          .getByRole('heading', { name: 'Payments', exact: true })
+          .locator('xpath=ancestor::section[1]')
+          .boundingBox()
+        const guests = await page
+          .getByRole('heading', { name: 'Guest information', exact: true })
+          .locator('xpath=ancestor::section[1]')
+          .boundingBox()
+        assert.ok(
+          Math.abs(guests.y - payments.y - payments.height - 20) < 2,
+          'A tall management card must not spread payments and guests apart',
+        )
+      }
+    }
     const modal = page.getByRole('dialog', { name: 'Request a booking change', exact: true })
     const open = async () => {
       await access.getByRole('button', { name: 'Request a booking change', exact: true }).click()
@@ -538,7 +554,7 @@ try {
     assert.match(await receipt.innerText(), /Refund agreement details are unavailable/)
     await page.clock.fastForward(901000)
     await access.getByRole('button', { name: 'Request email code', exact: true }).waitFor()
-    assert.match(await history.innerText(), /Verify your email/)
+    assert.equal(await history.count(), 0)
     await flow.done()
   }
   {

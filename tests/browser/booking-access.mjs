@@ -199,7 +199,7 @@ try {
       .getByRole('textbox', { name: 'Booking or payment-request reference' })
       .fill('MUNI-1111111111111111')
     await page.getByRole('button', { name: 'View status', exact: true }).click()
-    await panel.getByText('Booking reference: MUNI-1111111111111111', { exact: true }).waitFor()
+    await page.getByRole('region', { name: 'MUNI-1111111111111111', exact: true }).waitFor()
     const policyCalls = calls.filter((call) => call.path.endsWith('/fee-policy')).length
     releaseVerification()
     await page.waitForLoadState('networkidle')

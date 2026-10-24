@@ -186,10 +186,14 @@ export default function BookingAccessPanel({
           </div>
         </div>
       </div>
-      <p className="mt-2 text-xs break-all text-ink/55">Booking reference: {bookingReference}</p>
-      <dl className="mt-5 text-sm">
+      {!session ? (
+        <p className="mt-2 text-sm leading-relaxed text-ink/60">
+          Request a change or cancellation, and track your requests.
+        </p>
+      ) : null}
+      <dl className="mt-4 rounded-xl bg-sand-soft/35 px-4 py-3 text-sm">
         <div>
-          <dt className="text-xs text-ink/55">Contact email</dt>
+          <dt className="text-xs text-ink/55">Booking contact email</dt>
           <dd className="mt-1 font-medium break-all text-ink">
             {maskedEmail || 'No contact email available'}
           </dd>
@@ -210,7 +214,7 @@ export default function BookingAccessPanel({
                 </p>
               ) : null}
               <button
-                className="ui-button ui-button-primary justify-self-start"
+                className="ui-button ui-button-primary w-full"
                 disabled={busy || !email || resendSeconds > 0}
               >
                 {busy
