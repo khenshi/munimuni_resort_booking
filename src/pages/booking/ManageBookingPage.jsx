@@ -151,10 +151,12 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
   return (
     <section className="min-w-0 rounded-[20px] border border-ink/10 bg-white p-5 sm:p-6">
       <h2 className="font-body text-xl font-medium text-ink">Payment proof</h2>
-      <p className="mt-2 text-[13px] leading-relaxed text-ink/60">
-        Pay the entire outstanding balance online and upload your receipt for staff review. You can
-        also settle at the front desk before check-in.
-      </p>
+      {!balance.disabled ? (
+        <p className="mt-2 text-[13px] leading-relaxed text-ink/60">
+          Upload your receipt for the remaining balance, or settle at the front desk before
+          check-in.
+        </p>
+      ) : null}
       {!disabled ? (
         <form className="mt-5 grid gap-4" onSubmit={submit}>
           <PaymentAccountInstructions />
@@ -626,11 +628,13 @@ export default function ManageBookingPage() {
             </h1>
           </div>
         </header>
-        <div className="inner-page-container relative -mt-12 pb-12 sm:pb-16">
+        <div className="inner-page-container relative -mt-12 max-w-[1080px] pb-12 sm:pb-16">
           <div className="mb-5 rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_6px_24px_rgba(22,32,51,.04)] sm:p-6">
-            <p className="mb-5 text-sm leading-relaxed text-ink/65">
-              Check your booking or payment request using your reference.
-            </p>
+            {!reservation && !paymentRequest ? (
+              <p className="mb-5 text-sm leading-relaxed text-ink/65">
+                Check your booking or payment request using your reference.
+              </p>
+            ) : null}
             <form
               className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 max-[640px]:grid-cols-1"
               onSubmit={lookup}
@@ -702,28 +706,35 @@ export default function ManageBookingPage() {
           {!loading && reservation && registration ? (
             <div className="mt-5 grid gap-5">
               <ReservationSummary reservation={reservation} />
-              {reservation.status === 'CONFIRMED' ? (
-                <BookingAccessPanel
-                  key={`${reservation.bookingReference}-${reservation.contact?.email ?? ''}`}
-                  bookingReference={reservation.bookingReference}
-                  contactEmail={reservation.contact?.email}
-                />
-              ) : null}
-              <div className="grid grid-cols-2 items-start gap-5 max-[1000px]:grid-cols-1">
-                <PaymentProofPanel
-                  key={reservation.bookingReference}
-                  credentials={activeCredentials}
-                  reservation={reservation}
-                  submissions={submissions}
-                  refresh={refresh}
-                />
-                <OccupantsPanel
-                  key={`${reservation.bookingReference}-${registrationRevision}`}
-                  credentials={activeCredentials}
-                  reservation={reservation}
-                  registration={registration}
-                  refresh={refresh}
-                />
+              <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+                <div className="min-w-0 order-2 lg:order-1">
+                  <OccupantsPanel
+                    key={`${reservation.bookingReference}-${registrationRevision}`}
+                    credentials={activeCredentials}
+                    reservation={reservation}
+                    registration={registration}
+                    refresh={refresh}
+                  />
+                </div>
+                <aside
+                  className="order-1 grid min-w-0 gap-5 lg:order-2"
+                  aria-label="Payments and booking management"
+                >
+                  <PaymentProofPanel
+                    key={reservation.bookingReference}
+                    credentials={activeCredentials}
+                    reservation={reservation}
+                    submissions={submissions}
+                    refresh={refresh}
+                  />
+                  {reservation.status === 'CONFIRMED' ? (
+                    <BookingAccessPanel
+                      key={`${reservation.bookingReference}-${reservation.contact?.email ?? ''}`}
+                      bookingReference={reservation.bookingReference}
+                      contactEmail={reservation.contact?.email}
+                    />
+                  ) : null}
+                </aside>
               </div>
             </div>
           ) : null}

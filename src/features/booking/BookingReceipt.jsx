@@ -25,7 +25,7 @@ export default function BookingReceipt({ reservation, registration, submissions 
         </div>
       </header>
       <section className="receipt-booking-summary">
-        <ReservationSummary reservation={reservation} />
+        <ReservationSummary reservation={reservation} collapsible={false} />
       </section>
       <section>
         <h2>Guest contact</h2>
