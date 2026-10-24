@@ -732,6 +732,8 @@ export default function ManageBookingPage() {
                       key={`${reservation.bookingReference}-${reservation.contact?.email ?? ''}`}
                       bookingReference={reservation.bookingReference}
                       contactEmail={reservation.contact?.email}
+                      reservation={reservation}
+                      refresh={refresh}
                     />
                   ) : null}
                 </aside>

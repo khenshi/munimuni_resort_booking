@@ -7,16 +7,16 @@ Updated: 2026-10-24
 The main booking and payment flow is implemented in the frontend, including timed
 checkout holds. The next work is letting customers manage an existing booking.
 
-**All five features below already exist in the backend code. Email OTP access is
-now implemented in the booking site; the other four still need customer screens
-and frontend API connections.** They are separate
+**All five features below already exist in the backend code. Email OTP access and
+booking amendments are implemented in the booking site; cancellation, request
+history/withdrawal, and reservation-level change/refund information remain next.** They are separate
 from the booking lookup, guest registration and balance-payment tools that already
 work on the site.
 
 | Feature                        | Backend     | Booking site |
 | ------------------------------ | ----------- | ------------ |
 | Email OTP access               | Implemented | Implemented  |
-| Booking amendments             | Implemented | Still needed |
+| Booking amendments             | Implemented | Implemented  |
 | Cancellation requests          | Implemented | Still needed |
 | Request history and withdrawal | Implemented | Still needed |
 | Change and refund information  | Implemented | Still needed |
@@ -77,7 +77,7 @@ including uncertain delivery; server throttling remains authoritative.
 `npm run test:booking-access` runs intercepted desktop/mobile flows for generic
 responses, resend, invalid codes, fee-policy authorization/retry, expiry, disabled
 service, rate limits, reload privacy and stale verification. Real OTP delivery is
-not verified. Amendment, cancellation and request-history screens remain next.
+not verified. Cancellation and request-history screens remain next.
 
 The current backend gives codes 10 minutes, requires 60 seconds between sends,
 limits sends and failed attempts, and issues a 15-minute management token. Use the
@@ -85,21 +85,40 @@ backend's returned expiry and errors as the final authority. The code-request
 response is deliberately generic: it does not confirm that a booking exists or
 that an email was delivered.
 
-## 2. Add booking amendments
+## 2. Booking amendments — implemented
 
-An amendment is a proposed change to an existing booking before check-in.
+Verified customers can select **Request a booking change** in Manage Booking.
+The dialog loads all public package pages and compatible extras, prefills saved
+booking/contact details, and allows editing package, dates, guest count, extras,
+contact details and special requests. A reason is required. Saved extras remain
+visible and selected, including retired extras, until explicitly removed.
 
-Let customers change the package, dates, guest count, extras, contact details and
-special requests. Before submitting, show a backend preview of the proposed
-booking, availability, fees, revised total and remaining balance or refund estimate.
+The review screen uses only the backend preview for the proposed snapshot,
+availability, revised charges, change fee, total including fees, verified payments,
+remaining balance and refund estimate. Customers must explicitly acknowledge the
+fees before submitting for staff approval. Previewing does not reserve inventory;
+submission does not immediately change the booking or take a payment.
 
-Customers must acknowledge the fees and submit the proposal for staff approval.
-A preview does not hold inventory, and submitting a request does not immediately
-change the booking or take a payment.
+Expired or version-mismatched previews block new submissions; editing or refreshing
+the preview requires a new acknowledgement. Definitively rejected submissions can
+be corrected. Uncertain submissions lock the reviewed payload and preserve the
+original retry UUID in component memory, including through token expiry and email
+re-verification in the same tab. Retrying an uncertain submission can recover an
+existing result after preview expiry. Closing the dialog preserves its in-memory
+state; reload/navigation discards it. Opening a new editor checks unresolved
+requests and revision holds before allowing another proposal.
 
-If the preview expires or the booking, price or availability changes, load a fresh
-preview and ask the customer to review it again. Reuse the same request and retry
-key when the result of a submission is uncertain.
+Submission results show the returned request status and refresh reservation,
+occupant and payment reads. A failed refresh is retried separately without
+resubmitting. The original booking remains visible until backend approval changes
+it. Full request history and withdrawal remain separate work.
+
+`npm run test:booking-amendments` runs intercepted desktop/mobile scenarios for
+all editable fields, exact server amounts, acknowledgement, day-tour payloads,
+extras failures, field errors, unavailable inventory, expired/stale previews,
+request conflicts, uncertain retries through re-verification, pending-request
+blocking and failed refresh recovery. Unit tests cover payload/date/preview
+validation. Live backend amendment, staff approval and settlement remain unverified.
 
 ## 3. Add cancellation requests
 

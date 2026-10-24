@@ -18,7 +18,8 @@
     "preview": "vite preview",
     "test:browser": "node tests/browser/checkout-holds.mjs",
     "test:email-link": "npm run build && node tests/browser/email-reference.mjs",
-    "test:booking-access": "npm run build && node tests/browser/booking-access.mjs"
+    "test:booking-access": "npm run build && node tests/browser/booking-access.mjs",
+    "test:booking-amendments": "npm run build && node tests/browser/booking-amendments.mjs"
   },
   "dependencies": {
     "react": "^19.2.4",

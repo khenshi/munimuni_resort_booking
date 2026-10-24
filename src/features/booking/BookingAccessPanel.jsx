@@ -4,6 +4,7 @@ import {
   requestBookingOtp,
   verifyBookingOtp,
 } from '../../api/booking-management'
+import BookingAmendmentPanel from './BookingAmendmentPanel'
 import { formatMoney } from '../offers/utils/public-package'
 
 const genericMessage =
@@ -19,7 +20,12 @@ function accessError(error, verifying) {
   return 'Unable to reach booking management. Check your connection and try again. If no code arrives, check spam or contact the resort.'
 }
 
-export default function BookingAccessPanel({ bookingReference, contactEmail }) {
+export default function BookingAccessPanel({
+  bookingReference,
+  contactEmail,
+  reservation,
+  refresh,
+}) {
   const email = contactEmail?.trim().toLowerCase() ?? ''
   const at = email.lastIndexOf('@')
   const maskedEmail = at > 0 ? `${email.slice(0, 1)}***@${email.slice(at + 1)}` : ''
@@ -294,6 +300,24 @@ export default function BookingAccessPanel({ bookingReference, contactEmail }) {
           )}
         </div>
       )}
+      {reservation ? (
+        <BookingAmendmentPanel
+          reservation={reservation}
+          session={session}
+          refresh={refresh}
+          onUnauthorized={() => {
+            generation.current += 1
+            inFlight.current = false
+            setBusy(false)
+            setSession(null)
+            setPolicy(null)
+            setRequested(false)
+            setOtp('')
+            setError('')
+            setMessage('Please verify your email again to continue.')
+          }}
+        />
+      ) : null}
       {message ? (
         <p className="mt-3 text-sm text-ink/65" role="status">
           {message}

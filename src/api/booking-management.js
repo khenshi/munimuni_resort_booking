@@ -19,3 +19,26 @@ export function getBookingFeePolicy(managementToken) {
     headers: { Authorization: `Bearer ${managementToken}` },
   })
 }
+
+export function previewBookingAmendment(managementToken, details) {
+  return apiRequest('/public/booking-management/preview', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${managementToken}` },
+    body: JSON.stringify({ kind: 'AMENDMENT', details }),
+  })
+}
+
+export function submitBookingAmendment(managementToken, request) {
+  return apiRequest('/public/booking-management/requests', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${managementToken}` },
+    body: JSON.stringify(request),
+  })
+}
+
+export function listOpenBookingRequests(managementToken, status) {
+  const query = new URLSearchParams({ status, limit: '1' })
+  return apiRequest(`/public/booking-management/requests?${query}`, {
+    headers: { Authorization: `Bearer ${managementToken}` },
+  })
+}

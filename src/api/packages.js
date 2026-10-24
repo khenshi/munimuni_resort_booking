@@ -1,7 +1,7 @@
 import { apiRequest } from './client'
 
-export function listPackages(type) {
-  const query = new URLSearchParams({ page: '1', limit: '100' })
+export function listPackages(type, page = 1) {
+  const query = new URLSearchParams({ page: String(page), limit: '100' })
   if (type) query.set('type', type)
   return apiRequest(`/public/packages?${query}`)
 }
