@@ -9,9 +9,11 @@ import {
   submitBookingChangeRequest,
 } from '../../api/booking-management'
 import GuestCounter from '../../components/shared/inputs/GuestCounter'
+import BookingPackageOverview from '../../components/booking/layout/BookingPackageOverview'
 import useTodayISODate from '../offers/hooks/useTodayISODate'
-import { addDaysToISODate } from '../offers/utils/availability'
-import { formatMoney, packagePriceLabel } from '../offers/utils/public-package'
+import { addDaysToISODate, isValidISODate } from '../offers/utils/availability'
+import { formatBookingDate } from './format'
+import { formatMoney, packagePriceLabel, toOffer } from '../offers/utils/public-package'
 import { SavedBookingExtras, SavedBookingSchedule } from './SavedBookingDetails'
 import {
   amendmentDetails,
@@ -30,6 +32,30 @@ function requestError(error) {
   if (error?.status === 400 || error?.status === 422)
     return error.message || 'Check the highlighted fields.'
   return 'We could not finish this request. Check your connection and try again.'
+}
+
+function AmendmentSection({ title, summary, children }) {
+  return (
+    <details className="group min-w-0 rounded-2xl border border-ink/10 bg-white">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-4 py-4 focus-visible:outline-2 focus-visible:outline-cyan sm:px-5 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block text-base font-semibold text-ink">{title}</span>
+          <span className="mt-1 block truncate text-xs font-normal text-ink/60">{summary}</span>
+        </span>
+        <svg
+          aria-hidden="true"
+          className="size-4 shrink-0 text-ink/50 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        >
+          <path d="m5 7 5 5 5-5" />
+        </svg>
+      </summary>
+      <div className="border-t border-ink/10 p-4 sm:p-5">{children}</div>
+    </details>
+  )
 }
 
 export default function BookingAmendmentPanel({
@@ -120,7 +146,10 @@ export default function BookingAmendmentPanel({
   }, [])
 
   useEffect(() => {
-    dialog.current?.querySelector('[aria-invalid="true"]')?.focus()
+    const invalid = dialog.current?.querySelector('[aria-invalid="true"]')
+    const section = invalid?.closest('details')
+    if (section) section.open = true
+    invalid?.focus()
   }, [errors])
 
   const run = async (label, action) => {
@@ -378,7 +407,7 @@ export default function BookingAmendmentPanel({
           <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-ink/10 bg-white p-5 sm:px-7">
             <div>
               <h2 id={titleId} className="m-0 font-body text-xl font-medium">
-                {launchLabel}
+                {cancellation ? launchLabel : 'Change your booking'}
               </h2>
               <p className="mt-1 text-xs break-all text-ink/55">{reservation.bookingReference}</p>
             </div>
@@ -391,7 +420,7 @@ export default function BookingAmendmentPanel({
               ×
             </button>
           </div>
-          <div className="p-5 sm:p-7">
+          <div className={cancellation ? 'p-5 sm:p-7' : 'bg-sand-soft/25 p-4 sm:p-6'}>
             {!activeSession ? (
               <p role="status" className="text-sm text-ink/70">
                 Close this window and verify your email again to continue. Your changes and any
@@ -572,98 +601,122 @@ export default function BookingAmendmentPanel({
                 </button>
               </div>
             ) : (
-              <form onSubmit={review}>
+              <form
+                onSubmit={review}
+                onInvalidCapture={(event) => {
+                  const section = event.target.closest('details')
+                  if (section) section.open = true
+                }}
+              >
                 <p className="mb-5 text-sm text-ink/65">
                   {cancellation
                     ? 'Tell us why you need to cancel, then review the fee and refund estimate.'
-                    : 'Choose your changes, then review the price and fees. Your current booking stays in place until staff approves.'}
+                    : 'Choose what you’d like to change. Your booking stays as it is until the resort approves.'}
                 </p>
                 <fieldset disabled={Boolean(busy)} className="grid min-w-0 gap-5 border-0 p-0">
                   {!cancellation ? (
                     <>
-                      <div>
-                        <label className="ui-label" htmlFor={`${prefix}-package`}>
-                          Package
-                        </label>
-                        <select
-                          id={`${prefix}-package`}
-                          className="ui-field mt-1 w-full"
-                          value={draft.packageId}
-                          required
-                          onChange={(event) => changePackage(event.target.value)}
-                          aria-invalid={Boolean(errors.packageId)}
-                        >
-                          {options.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name} · {item.type === 'DAY_TOUR' ? 'Day tour' : 'Overnight'}
-                            </option>
-                          ))}
-                        </select>
-                        {hasPackageRate ? (
-                          <p className="mt-2 text-sm text-ink/65">
-                            Current rate:{' '}
-                            <span className="font-medium text-ink">
-                              {packagePriceLabel(catalogPackage)}
-                            </span>
-                          </p>
-                        ) : null}
-                        {fieldError('packageId')}
-                      </div>
-                      <div className="grid grid-cols-2 gap-4 max-[480px]:grid-cols-1">
-                        <div>
-                          <label className="ui-label" htmlFor={`${prefix}-start`}>
-                            {packageType === 'OVERNIGHT' ? 'Check-in date' : 'Visit date'}
-                          </label>
-                          <input
-                            id={`${prefix}-start`}
-                            className="ui-field mt-1 w-full"
-                            type="date"
-                            min={
-                              draft.startDate === reservation.stay.startDate &&
-                              draft.startDate < today
-                                ? draft.startDate
-                                : today
-                            }
-                            required
-                            value={draft.startDate}
-                            onChange={(event) => change('startDate', event.target.value)}
-                            aria-invalid={Boolean(errors.startDate)}
-                          />
-                          {fieldError('startDate')}
-                        </div>
-                        {packageType === 'OVERNIGHT' ? (
+                      <BookingPackageOverview
+                        key={draft.packageId}
+                        selectedOffer={{
+                          ...toOffer(catalogPackage ?? selectedPackage),
+                          priceLabel: hasPackageRate
+                            ? packagePriceLabel(catalogPackage)
+                            : 'Price confirmed on review',
+                        }}
+                        formData={{ guests: draft.guestCount }}
+                      />
+                      <AmendmentSection
+                        title="Stay"
+                        summary={`${isValidISODate(draft.startDate) ? formatBookingDate(draft.startDate) : 'Choose dates'}${packageType === 'OVERNIGHT' && isValidISODate(draft.endDate) ? ` – ${formatBookingDate(draft.endDate)}` : ''} · ${draft.guestCount || '—'} guests`}
+                      >
+                        <div className="grid gap-4">
                           <div>
-                            <label className="ui-label" htmlFor={`${prefix}-end`}>
-                              Check-out date
+                            <label className="ui-label" htmlFor={`${prefix}-package`}>
+                              Package
                             </label>
-                            <input
-                              id={`${prefix}-end`}
+                            <select
+                              id={`${prefix}-package`}
                               className="ui-field mt-1 w-full"
-                              type="date"
-                              min={addDaysToISODate(draft.startDate, 1)}
+                              value={draft.packageId}
                               required
-                              value={draft.endDate}
-                              onChange={(event) => change('endDate', event.target.value)}
-                              aria-invalid={Boolean(errors.endDate)}
-                            />
-                            {fieldError('endDate')}
+                              onChange={(event) => changePackage(event.target.value)}
+                              aria-invalid={Boolean(errors.packageId)}
+                            >
+                              {options.map((item) => (
+                                <option key={item.id} value={item.id}>
+                                  {item.name} ·{' '}
+                                  {item.type === 'DAY_TOUR' ? 'Day tour' : 'Overnight'}
+                                </option>
+                              ))}
+                            </select>
+                            {fieldError('packageId')}
                           </div>
-                        ) : null}
-                        <div>
-                          <label className="ui-label mb-1 block" htmlFor={`${prefix}-guests`}>
-                            Guests
-                          </label>
-                          <GuestCounter
-                            id={`${prefix}-guests`}
-                            value={draft.guestCount}
-                            onChange={(value) => change('guestCount', value)}
-                            aria-invalid={Boolean(errors.guestCount)}
-                          />
-                          {fieldError('guestCount')}
+                          <div
+                            className={`grid gap-4 ${packageType === 'OVERNIGHT' ? 'sm:grid-cols-[1fr_1fr_160px]' : 'sm:grid-cols-[1fr_200px]'}`}
+                          >
+                            <div>
+                              <label className="ui-label" htmlFor={`${prefix}-start`}>
+                                {packageType === 'OVERNIGHT' ? 'Check-in date' : 'Visit date'}
+                              </label>
+                              <input
+                                id={`${prefix}-start`}
+                                className="ui-field mt-1 w-full"
+                                type="date"
+                                min={
+                                  draft.startDate === reservation.stay.startDate &&
+                                  draft.startDate < today
+                                    ? draft.startDate
+                                    : today
+                                }
+                                required
+                                value={draft.startDate}
+                                onChange={(event) => change('startDate', event.target.value)}
+                                aria-invalid={Boolean(errors.startDate)}
+                              />
+                              {fieldError('startDate')}
+                            </div>
+                            {packageType === 'OVERNIGHT' ? (
+                              <div>
+                                <label className="ui-label" htmlFor={`${prefix}-end`}>
+                                  Check-out date
+                                </label>
+                                <input
+                                  id={`${prefix}-end`}
+                                  className="ui-field mt-1 w-full"
+                                  type="date"
+                                  min={addDaysToISODate(draft.startDate, 1)}
+                                  required
+                                  value={draft.endDate}
+                                  onChange={(event) => change('endDate', event.target.value)}
+                                  aria-invalid={Boolean(errors.endDate)}
+                                />
+                                {fieldError('endDate')}
+                              </div>
+                            ) : null}
+                            <div>
+                              <label className="ui-label mb-1 block" htmlFor={`${prefix}-guests`}>
+                                Guests
+                              </label>
+                              <GuestCounter
+                                id={`${prefix}-guests`}
+                                value={draft.guestCount}
+                                onChange={(value) => change('guestCount', value)}
+                                aria-invalid={Boolean(errors.guestCount)}
+                              />
+                              {fieldError('guestCount')}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                      <fieldset className="min-w-0 border-t border-ink/10 pt-5">
-                        <legend className="text-sm font-semibold">Extras</legend>
+                      </AmendmentSection>
+                      <AmendmentSection
+                        title="Extras"
+                        summary={
+                          draft.selectedExtras.length
+                            ? `${draft.selectedExtras.length} selected · Review or add extras`
+                            : 'Add something to your stay'
+                        }
+                      >
                         <p className="mb-3 text-xs text-ink/55">
                           Review the final prices and fees before submitting.
                         </p>
@@ -781,29 +834,36 @@ export default function BookingAmendmentPanel({
                           </p>
                         )}
                         {fieldError('selectedExtras')}
-                      </fieldset>
-                      <fieldset className="grid min-w-0 grid-cols-2 gap-4 border-t border-ink/10 pt-5 max-[480px]:grid-cols-1">
-                        <legend className="text-sm font-semibold">Contact details</legend>
-                        {input('firstName', 'First name')}
-                        {input('lastName', 'Last name')}
-                        {input('email', 'Email', 'email', 320)}
-                        {input('phone', 'Phone', 'tel', 30)}
-                      </fieldset>
-                      <div>
-                        <label className="ui-label" htmlFor={`${prefix}-special`}>
-                          Special requests (optional)
-                        </label>
-                        <textarea
-                          id={`${prefix}-special`}
-                          className="ui-field mt-1 w-full"
-                          rows={2}
-                          maxLength={2000}
-                          value={draft.specialRequests}
-                          onChange={(event) => change('specialRequests', event.target.value)}
-                          aria-invalid={Boolean(errors.specialRequests)}
-                        />
-                        {fieldError('specialRequests')}
-                      </div>
+                      </AmendmentSection>
+                      <AmendmentSection
+                        title="Contact"
+                        summary={
+                          [draft.firstName, draft.lastName].filter(Boolean).join(' ') ||
+                          'Who should we contact?'
+                        }
+                      >
+                        <div className="grid min-w-0 grid-cols-2 gap-4 max-[480px]:grid-cols-1">
+                          {input('firstName', 'First name')}
+                          {input('lastName', 'Last name')}
+                          {input('email', 'Email', 'email', 320)}
+                          {input('phone', 'Phone', 'tel', 30)}
+                        </div>
+                        <div className="mt-4">
+                          <label className="ui-label" htmlFor={`${prefix}-special`}>
+                            Special requests (optional)
+                          </label>
+                          <textarea
+                            id={`${prefix}-special`}
+                            className="ui-field mt-1 w-full"
+                            rows={2}
+                            maxLength={2000}
+                            value={draft.specialRequests}
+                            onChange={(event) => change('specialRequests', event.target.value)}
+                            aria-invalid={Boolean(errors.specialRequests)}
+                          />
+                          {fieldError('specialRequests')}
+                        </div>
+                      </AmendmentSection>
                     </>
                   ) : null}
                   <div>
@@ -826,7 +886,7 @@ export default function BookingAmendmentPanel({
                     {fieldError('reason')}
                   </div>
                   <button
-                    className="ui-button ui-button-primary justify-self-start"
+                    className="ui-button ui-button-primary w-full sm:justify-self-end sm:w-auto"
                     disabled={!cancellation && (extrasBusy || extras.type !== packageType)}
                   >
                     {busy === 'preview'

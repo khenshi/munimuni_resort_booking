@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { paymentRequestFixture } from '../fixtures/payment-request.mjs'
@@ -25,8 +25,16 @@ const reservation = {
   extras: [{ ...paymentRequestFixture.booking.extras[0], id: extraId }],
   paymentSummary: { state: 'PAID', balanceDue: '0.00', netPaidAmount: '3200.00' },
 }
+const photoAsset = readdirSync('dist/assets').find(
+  (name) => name.startsWith('cliffside-') && name.endsWith('.webp'),
+)
 const packages = [
-  reservation.package,
+  {
+    ...reservation.package,
+    images: [
+      { url: `${origin}/assets/${photoAsset}`, altText: 'Test cottage view', isCover: true },
+    ],
+  },
   { ...reservation.package, id: alternateId, name: 'Garden overnight' },
   { ...reservation.package, id: dayId, name: 'Beach day', type: 'DAY_TOUR' },
 ]
@@ -286,13 +294,23 @@ try {
         )
       }
     }
-    const modal = page.getByRole('dialog', { name: 'Request a booking change', exact: true })
+    const modal = page.getByRole('dialog', { name: 'Change your booking', exact: true })
     const open = async () => {
       await access.getByRole('button', { name: 'Request a booking change', exact: true }).click()
       await modal.waitFor()
     }
     const edit = async () => {
+      const stay = modal.locator('summary').filter({ hasText: /^Stay/ }).locator('..')
+      if ((await stay.getAttribute('open')) === null) await stay.locator('summary').click()
       await modal.getByLabel('Package', { exact: true }).waitFor()
+      for (const title of ['Extras', 'Contact']) {
+        const section = modal
+          .locator('summary')
+          .filter({ hasText: new RegExp(`^${title}`) })
+          .locator('..')
+        if (!((await section.getAttribute('open')) !== null))
+          await section.locator('summary').click()
+      }
       await modal.getByLabel('Reason for the change').fill('We need a different stay.')
     }
     const review = async () => {
@@ -312,7 +330,27 @@ try {
     const flow = await setup(width)
     const { page, state, modal } = flow
     await flow.open()
+    await modal.locator('summary').filter({ hasText: /^Stay/ }).waitFor()
+    assert.equal(await modal.getByLabel('Phone', { exact: true }).isVisible(), false)
+    await modal.getByRole('img', { name: 'Test cottage view', exact: true }).waitFor()
+    await page.waitForFunction(() => {
+      const image = document.querySelector('dialog[open] img[alt="Test cottage view"]')
+      return image?.complete && image.naturalWidth > 0
+    })
+    await modal
+      .getByRole('img', { name: 'Test cottage view', exact: true })
+      .evaluate((image) => image.decode())
+    if (process.env.BOOKING_UI_SCREENSHOTS)
+      await page.screenshot({ path: `/tmp/customer-amendment-${width}.png` })
     await flow.edit()
+    await modal.getByLabel('Phone', { exact: true }).fill('')
+    const contactSection = modal
+      .getByLabel('Phone', { exact: true })
+      .locator('xpath=ancestor::details')
+    await contactSection.locator('summary').click()
+    await modal.getByRole('button', { name: 'Review changes and fees' }).click()
+    await modal.getByLabel('Phone', { exact: true }).waitFor({ state: 'visible' })
+    await modal.getByLabel('Phone', { exact: true }).fill('+639181234567')
     assert.deepEqual(state.packagePages, [1, 2])
     assert.match(
       await modal
