@@ -47,7 +47,7 @@ currently observed server past-date gap is recorded in PROJECT_STATE.
 
 ## Identity and Authorization
 
-There are no customer accounts or JWTs. Public restoration requires only the reference. Mutations continue to submit the booking contact email returned by reservation lookup. Staff authentication/routes are outside this repository and must never be called by this application.
+There are no customer accounts or JWTs. Public restoration requires only the reference. Confirmed-booking management uses a separate email OTP exchange under `/public/booking-management`. `BookingAccessPanel` keeps the opaque management token only in component memory, uses it as a Bearer credential to read fee policy, and clears local access at server-returned expiry or HTTP 401, on lookup changes, reload or navigation. Code-request responses remain generic; a local 60-second resend cooldown supplements backend limits. Amendment/cancellation/history screens are still pending. Mutations continue to submit the booking contact email returned by reservation lookup. Staff authentication/routes are outside this repository and must never be called by this application.
 
 ## Constraints
 

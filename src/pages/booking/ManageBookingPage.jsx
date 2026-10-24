@@ -16,6 +16,7 @@ import { lookupPaymentSubmissions, submitPaymentProof } from '../../api/payment-
 import ReservationSummary from '../../features/booking/ReservationSummary'
 import PaymentRequestReceipt from '../../features/booking/PaymentRequestReceipt'
 import BookingReceipt from '../../features/booking/BookingReceipt'
+import BookingAccessPanel from '../../features/booking/BookingAccessPanel'
 import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
 import PaymentAccountInstructions from '../../components/booking/PaymentAccountInstructions'
 import { getBookingReferenceKind } from '../../features/booking/reference'
@@ -701,6 +702,13 @@ export default function ManageBookingPage() {
           {!loading && reservation && registration ? (
             <div className="mt-5 grid gap-5">
               <ReservationSummary reservation={reservation} />
+              {reservation.status === 'CONFIRMED' ? (
+                <BookingAccessPanel
+                  key={`${reservation.bookingReference}-${reservation.contact?.email ?? ''}`}
+                  bookingReference={reservation.bookingReference}
+                  contactEmail={reservation.contact?.email}
+                />
+              ) : null}
               <div className="grid grid-cols-2 items-start gap-5 max-[1000px]:grid-cols-1">
                 <PaymentProofPanel
                   key={reservation.bookingReference}

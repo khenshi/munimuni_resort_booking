@@ -1,20 +1,21 @@
 # Booking site: current work and next steps
 
-Updated: 2026-10-18
+Updated: 2026-10-24
 
 ## Where we are now
 
 The main booking and payment flow is implemented in the frontend, including timed
 checkout holds. The next work is letting customers manage an existing booking.
 
-**All five features below already exist in the backend code. Their customer
-screens and frontend API connections still need to be built.** They are separate
+**All five features below already exist in the backend code. Email OTP access is
+now implemented in the booking site; the other four still need customer screens
+and frontend API connections.** They are separate
 from the booking lookup, guest registration and balance-payment tools that already
 work on the site.
 
 | Feature                        | Backend     | Booking site |
 | ------------------------------ | ----------- | ------------ |
-| Email OTP access               | Implemented | Still needed |
+| Email OTP access               | Implemented | Implemented  |
 | Booking amendments             | Implemented | Still needed |
 | Cancellation requests          | Implemented | Still needed |
 | Request history and withdrawal | Implemented | Still needed |
@@ -51,20 +52,32 @@ The temporary checkout countdown ends when proof is accepted for staff review.
 Inventory remains held during review; there is no automatic staff-review timeout.
 See [Checkout holds](./checkout-holds.md) for the full flow and recovery limits.
 
-## 1. Add email OTP access first
+## 1. Email OTP access — implemented
 
 This checks that the person requesting a booking change controls the booking's
 contact email. It does not require a customer account.
 
-The frontend needs to:
+The frontend now supports:
 
-- Ask for the booking reference and contact email, then request a code.
+- Use the looked-up booking reference and saved contact email to request a code; show a masked email instead of asking customers to retype it.
 - Show a six-digit code field, resend control and clear expiry/error messages.
 - Verify the code and keep the returned management token in React memory only.
   Do not put codes or tokens in URLs, browser storage, logs or analytics.
 - Ask for verification again when access expires.
 - Handle wrong codes, too many attempts, delivery problems, network errors and
   booking changes being disabled.
+
+After looking up a confirmed MUNI booking, customers can verify their contact
+email in Manage Booking. The panel reads the protected fee policy after verification,
+showing that temporary access works. It clears access on expiry, HTTP 401,
+reload, another lookup, or navigation. Late responses from an
+old lookup cannot restore access. Request resend has a 60-second local cooldown,
+including uncertain delivery; server throttling remains authoritative.
+
+`npm run test:booking-access` runs intercepted desktop/mobile flows for generic
+responses, resend, invalid codes, fee-policy authorization/retry, expiry, disabled
+service, rate limits, reload privacy and stale verification. Real OTP delivery is
+not verified. Amendment, cancellation and request-history screens remain next.
 
 The current backend gives codes 10 minutes, requires 60 seconds between sends,
 limits sends and failed attempts, and issues a 15-minute management token. Use the
@@ -147,9 +160,10 @@ or cancel a confirmed reservation.
 
 ## What still needs live verification
 
-Frontend checks and simulated browser flows pass: `npm run check`, all 55 focused
-tests, and nineteen scenarios in `npm run test:browser`. Browser tests intercept API
-responses; they do not create real bookings or establish live backend readiness.
+The OTP change passes `npm run check` and the desktop/mobile intercepted flows
+in `npm run test:booking-access`. Earlier checkout verification records 55 focused
+tests and nineteen scenarios in `npm run test:browser`. Browser fixtures do not
+create real bookings or establish live backend readiness.
 
 Controlled tests against the target deployment are still needed for:
 

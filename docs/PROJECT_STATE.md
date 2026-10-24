@@ -1,12 +1,14 @@
 # Project State
 
-Last updated: 2026-10-23
+Last updated: 2026-10-24
 
 ## Status
 
 The customer booking SPA implements server-timed checkout holds followed by payment-proof submission with full payment or a backend-configured downpayment and one private proof image for staff review. Confirmed customers can submit the exact outstanding balance online or settle at the front desk before check-in. Reservations use CONFIRMED, CHECKED_IN, CHECKED_OUT and CANCELLED; only confirmed reservations accept online balance proofs, and public occupant edits close at check-in. Payment requests retain their separate review lifecycle without automatic expiry.
 
 ## Completed
+
+- Email OTP access (2026-10-24): confirmed reservation lookup now offers contact-email verification, a six-digit code, resend cooldown and generic delivery wording. The card shows a masked contact email from the reservation response and submits that saved email automatically; guests do not retype it. Missing contact email blocks code requests and directs guests to the resort. Public OTP wrappers use the shared API client; management credentials stay only in component memory. Successful verification reads the protected fee policy with a Bearer token. Expiry, 401, another lookup, navigation and reload clear local access; late responses cannot restore a previous booking's access. Disabled/email-unavailable service, invalid codes, throttling and network failures have recovery messages. Change/cancellation/history forms remain unimplemented. `npm run check` and desktop/mobile intercepted OTP browser flows pass; live OTP delivery and target-deployment configuration remain unverified. Rerun with `npm run test:booking-access`. This check result supersedes the earlier formatting/lint blocker notes for the current checkout.
 
 - Manage Booking now matches the Packages page with its resort-image banner, centered display heading, cream background, rounded navigation links and overlapping lookup card. Desktop (1440 px) and mobile (375 px) renders and reference validation were checked; changed-file lint, typecheck and production build pass. The repository check still stops on existing formatting issues in 45 unrelated files.
 
@@ -100,6 +102,8 @@ Customer timed checkout holds and hold-based proof submission are implemented ag
 - Legacy simulated payment components remain in `src/components/payment/`, but `/payment` redirects to `/manage-booking` and they are not part of the active flow.
 
 ## Next
+
+- Build booking amendments, cancellation requests, request history/withdrawal and change/refund information on the OTP access foundation. See `docs/current.md`; live OTP delivery still needs configured email and an approved test booking.
 
 1. Resume live full/downpayment checkout, approval, balance-proof replacement, and settlement verification only when the user requests it and staff-side cleanup is available.
 2. Optional follow-up: add durable full browser/API coverage for approval transitions, occupant replacement, and payment history.
