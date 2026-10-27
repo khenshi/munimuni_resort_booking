@@ -2,8 +2,14 @@ import logo from '../../assets/logo.png'
 import ReservationSummary from './ReservationSummary'
 import { formatBookingDate, formatManilaDateTime } from './format'
 import { formatMoney } from '../offers/utils/public-package'
+import { requestKinds, requestStatuses, settlementAmounts } from './booking-changes'
 
-export default function BookingReceipt({ reservation, registration, submissions = [] }) {
+export default function BookingReceipt({
+  reservation,
+  registration,
+  submissions = [],
+  changeRecords = null,
+}) {
   const contact = reservation.contact ?? {}
   return (
     <article
@@ -25,7 +31,7 @@ export default function BookingReceipt({ reservation, registration, submissions 
         </div>
       </header>
       <section className="receipt-booking-summary">
-        <ReservationSummary reservation={reservation} />
+        <ReservationSummary reservation={reservation} collapsible={false} />
       </section>
       <section>
         <h2>Guest contact</h2>
@@ -70,7 +76,7 @@ export default function BookingReceipt({ reservation, registration, submissions 
           {[
             ['Entrance subtotal', reservation.pricing?.entranceSubtotal],
             ['Verified payments', reservation.paymentSummary?.paidAmount],
-            ['Refunds', reservation.paymentSummary?.refundedAmount],
+            ['Refunds paid', reservation.paymentSummary?.refundedAmount],
           ]
             .filter(([, value]) => value != null)
             .map(([label, value]) => (
@@ -80,6 +86,47 @@ export default function BookingReceipt({ reservation, registration, submissions 
               </div>
             ))}
         </dl>
+      </section>
+      <section>
+        <h2>Booking requests &amp; refund agreements</h2>
+        {changeRecords ? (
+          changeRecords.length ? (
+            changeRecords.map((request) => (
+              <div key={request.id}>
+                <h3>
+                  {requestKinds[request.kind]} / {requestStatuses[request.status]}
+                </h3>
+                <p>
+                  {formatManilaDateTime(request.createdAt)} / Booking version{' '}
+                  {request.bookingVersion}
+                </p>
+                {request.guestMessage ? <p>{request.guestMessage}</p> : null}
+                {request.settlement ? (
+                  <dl className="receipt-grid">
+                    {settlementAmounts(request.settlement).map(([label, amount]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{formatMoney(amount)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p>
+                    No refund agreement recorded for this request. Pending estimates are not paid
+                    refunds.
+                  </p>
+                )}
+              </div>
+            ))
+          ) : (
+            <p>No booking requests or refund agreements recorded.</p>
+          )
+        ) : (
+          <p>
+            Refund agreement details are unavailable in this record. Verify your email and load
+            request history before printing, or contact the resort for a closed booking.
+          </p>
+        )}
       </section>
       <section>
         <h2>Registered guests</h2>

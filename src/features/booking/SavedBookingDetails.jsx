@@ -58,11 +58,11 @@ export function SavedBookingSchedule({ booking }) {
 }
 
 /** Snapshot prices and quantities are rendered unchanged; no live catalog is consulted. */
-export function SavedBookingExtras({ booking }) {
+export function SavedBookingExtras({ booking, title = 'Saved extras' }) {
   if (!Array.isArray(booking.extras)) return null
   return (
     <div className="mt-5 border-t border-ink/10 pt-5">
-      <h3 className="text-[15px] font-semibold text-ink">Saved extras</h3>
+      <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
       {booking.extras.length ? (
         <ul className="mt-3 grid gap-3">
           {booking.extras.map((extra) => (

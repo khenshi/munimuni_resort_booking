@@ -252,12 +252,6 @@ export default function LandingFooter() {
                 <span>Brgy. Tagbay, Samal Island, 8119 Davao del Norte</span>
               </li>
             </ul>
-
-            {/* Advance booking badge */}
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/15 px-3.5 py-1.5 text-xs font-medium text-white/90 shadow-inner">
-              <span className="size-1.5 rounded-full bg-sand-soft" aria-hidden="true" />
-              <span>Advance booking required • No walk-ins</span>
-            </div>
           </div>
         </div>
 

@@ -1,24 +1,23 @@
 # Booking site: current work and next steps
 
-Updated: 2026-10-18
+Updated: 2026-10-24
 
 ## Where we are now
 
 The main booking and payment flow is implemented in the frontend, including timed
-checkout holds. The next work is letting customers manage an existing booking.
+checkout holds and OTP-verified booking-management requests.
 
-**All five features below already exist in the backend code. Their customer
-screens and frontend API connections still need to be built.** They are separate
+**All five features below are implemented in the booking site against existing backend endpoints.** They are separate
 from the booking lookup, guest registration and balance-payment tools that already
 work on the site.
 
 | Feature                        | Backend     | Booking site |
 | ------------------------------ | ----------- | ------------ |
-| Email OTP access               | Implemented | Still needed |
-| Booking amendments             | Implemented | Still needed |
-| Cancellation requests          | Implemented | Still needed |
-| Request history and withdrawal | Implemented | Still needed |
-| Change and refund information  | Implemented | Still needed |
+| Email OTP access               | Implemented | Implemented  |
+| Booking amendments             | Implemented | Implemented  |
+| Cancellation requests          | Implemented | Implemented  |
+| Request history and withdrawal | Implemented | Implemented  |
+| Change and refund information  | Implemented | Implemented  |
 | Cancel an active checkout hold | Implemented | Implemented  |
 
 Backend code being present does not guarantee that these features work on a
@@ -51,14 +50,14 @@ The temporary checkout countdown ends when proof is accepted for staff review.
 Inventory remains held during review; there is no automatic staff-review timeout.
 See [Checkout holds](./checkout-holds.md) for the full flow and recovery limits.
 
-## 1. Add email OTP access first
+## 1. Email OTP access — implemented
 
 This checks that the person requesting a booking change controls the booking's
 contact email. It does not require a customer account.
 
-The frontend needs to:
+The frontend now supports:
 
-- Ask for the booking reference and contact email, then request a code.
+- Use the looked-up booking reference and saved contact email to request a code; show a masked email instead of asking customers to retype it.
 - Show a six-digit code field, resend control and clear expiry/error messages.
 - Verify the code and keep the returned management token in React memory only.
   Do not put codes or tokens in URLs, browser storage, logs or analytics.
@@ -66,66 +65,110 @@ The frontend needs to:
 - Handle wrong codes, too many attempts, delivery problems, network errors and
   booking changes being disabled.
 
+After looking up a confirmed MUNI booking, customers can verify their contact
+email in Manage Booking. The panel reads the protected fee policy after verification,
+showing that temporary access works. It clears access on expiry, HTTP 401,
+reload, another lookup, or navigation. Late responses from an
+old lookup cannot restore access. Request resend has a 60-second local cooldown,
+including uncertain delivery; server throttling remains authoritative.
+
+`npm run test:booking-access` runs intercepted desktop/mobile flows for generic
+responses, resend, invalid codes, fee-policy authorization/retry, expiry, disabled
+service, rate limits, reload privacy and stale verification. Real OTP delivery is
+not verified. Cancellation and request-history screens use the same in-memory verification.
+
 The current backend gives codes 10 minutes, requires 60 seconds between sends,
 limits sends and failed attempts, and issues a 15-minute management token. Use the
 backend's returned expiry and errors as the final authority. The code-request
 response is deliberately generic: it does not confirm that a booking exists or
 that an email was delivered.
 
-## 2. Add booking amendments
+## 2. Booking amendments — implemented
 
-An amendment is a proposed change to an existing booking before check-in.
+Verified customers can select **Request a booking change** in Manage Booking.
+The dialog loads all public package pages and compatible extras, prefills saved
+booking/contact details, and allows editing package, dates, guest count, extras,
+contact details and special requests. A reason is required. Saved extras remain
+visible and selected, including retired extras, until explicitly removed.
 
-Let customers change the package, dates, guest count, extras, contact details and
-special requests. Before submitting, show a backend preview of the proposed
-booking, availability, fees, revised total and remaining balance or refund estimate.
+The review screen uses only the backend preview for the proposed snapshot,
+availability, revised charges, change fee, total including fees, verified payments,
+remaining balance and refund estimate. Customers must explicitly acknowledge the
+fees before submitting for staff approval. Previewing does not reserve inventory;
+submission does not immediately change the booking or take a payment.
 
-Customers must acknowledge the fees and submit the proposal for staff approval.
-A preview does not hold inventory, and submitting a request does not immediately
-change the booking or take a payment.
+Expired or version-mismatched previews block new submissions; editing or refreshing
+the preview requires a new acknowledgement. Definitively rejected submissions can
+be corrected. Uncertain submissions lock the reviewed payload and preserve the
+original retry UUID in component memory, including through token expiry and email
+re-verification in the same tab. Retrying an uncertain submission can recover an
+existing result after preview expiry. Closing the dialog preserves its in-memory
+state; reload/navigation discards it. Opening a new editor checks unresolved
+requests and revision holds before allowing another proposal.
 
-If the preview expires or the booking, price or availability changes, load a fresh
-preview and ask the customer to review it again. Reuse the same request and retry
-key when the result of a submission is uncertain.
+Submission results show the returned request status and refresh reservation,
+occupant and payment reads. A failed refresh is retried separately without
+resubmitting. The original booking remains visible until backend approval changes
+it. Request history and eligible withdrawal are available below the management tools.
 
-## 3. Add cancellation requests
+`npm run test:booking-amendments` runs intercepted desktop/mobile scenarios for
+all editable fields, exact server amounts, acknowledgement, day-tour payloads,
+extras failures, field errors, unavailable inventory, expired/stale previews,
+request conflicts, uncertain retries through re-verification, pending-request
+blocking and failed refresh recovery. Unit tests cover payload/date/preview
+validation. Live backend amendment, staff approval and settlement remain unverified.
 
-Show the backend's cancellation fee and estimated refund before asking the customer
-to acknowledge the fees and submit the request.
+## 3. Cancellation requests — implemented
 
-Make the distinction clear: **requesting cancellation does not cancel the booking**.
-Staff must approve it. Cancellation approval also does not mean a refund has been
-paid. The frontend must not calculate its own fees or refund amounts.
+Verified guests can select **Request cancellation**, give a reason, review the backend
+fee/refund preview and acknowledge fees before submitting for staff review. The
+preview sends only `kind: CANCELLATION`; no direct reservation-cancel route is called.
+Submission keeps the booking confirmed until staff approves it. A refund estimate
+is separate from an agreed or paid refund. Expired/stale previews, unresolved
+requests, errors and exact-payload uncertain retries follow the amendment rules.
+An uncertain amendment/cancellation blocks the other action and withdrawal until
+its result is recovered in the same tab.
 
-## 4. Add request history and withdrawal
+## 4. Request history and withdrawal — implemented
 
-Let verified customers see their booking-change and cancellation requests, including
-pending, awaiting-contact, approved, rejected, withdrawn and superseded requests.
+Verified confirmed bookings show guest-safe requests, messages and reasons with
+plain labels for pending, awaiting-contact, approved, rejected, withdrawn and
+superseded statuses. History loads all backend pages and displays ten records per
+page. Only known guest fields are retained; staff notes, actor IDs, waiver reasons
+and contact snapshots are not used. Only guest-origin PENDING/AWAITING_CONTACT
+requests offer withdrawal, with an inline confirmation. The backend rechecks eligibility;
+conflicts and uncertain responses require refreshing history before retrying.
+Withdrawal leaves the reservation unchanged. Mutations and manual history refresh
+reload the booking and history; lookup changes, expiry and 401 clear verified data.
 
-Show messages intended for customers, rather than internal staff notes. Offer
-withdrawal only when the backend allows it. Withdrawing an unresolved proposal
-leaves the existing booking in place; it does not cancel the reservation.
+## 5. Change and refund information — implemented within current public access
 
-Refresh the list and booking details after an action. Respect the backend's rule
-that an unresolved request or staff revision hold can prevent another change.
+Expanded booking details and the printable record show `bookingVersion` and a
+plain-language `changeStatus`. A pending-review/contact notice stays visible in
+the compact booking summary. Request history displays each backend settlement's
+**Refund agreed**, **Fees retained**, **Refund paid** and **Still to refund**.
+Pending quotes remain estimates, and absent settlements are never presented as
+zero. The public booking's total refunds paid remains separate from per-request
+settlements; the browser does not calculate aggregate refund obligations.
 
-## 5. Show change and refund information
+Printing includes all loaded request pages and agreement amounts only while email
+verification is valid and history has loaded successfully. Failed history refresh
+clears those printable amounts and explains their absence.
 
-The reservation response already includes `bookingVersion` and `changeStatus`.
-Use them to show when a booking has changed, has a request under review, or needs
-the customer to contact the resort.
+**Existing backend limitation:** OTP request/verification requires a CONFIRMED
+booking, and management authorization rejects CANCELLED bookings. The frontend
+therefore cannot show detailed post-cancellation refund agreements or obtain new
+access after check-in/check-out. Closed bookings show the public paid-refund total
+when returned and direct guests to the resort for agreements, retained fees and
+outstanding refunds. No backend files or authorization rules were changed.
 
-Show the backend's agreed refund, retained fees, amount already refunded and any
-amount still due. Use plain labels so customers can distinguish:
-
-- A request being reviewed.
-- An approved booking change or cancellation.
-- A refund that has been agreed but not yet paid.
-- A refund payment that has actually been recorded.
-
-Refresh the saved dates, package, extras, schedule and financial details after an
-approved change. Keep booking-change statuses separate from reservation and
-payment-review statuses.
+`npm run test:booking-amendments` now covers seven intercepted management scenarios,
+including cancellation-only previews, stable lost-response retries, withdrawal
+conflicts, guest/staff eligibility, 101-record pagination, exact settlement amounts,
+print completeness, failed-history clearing, expiry and closed-booking limitations.
+`node --test tests/*.test.mjs` includes validation for missing financial values,
+guest-safe field projection, withdrawal eligibility and cancellation previews.
+Live OTP, staff approval and refund payouts remain unverified.
 
 ## Cancel checkout
 
@@ -147,9 +190,10 @@ or cancel a confirmed reservation.
 
 ## What still needs live verification
 
-Frontend checks and simulated browser flows pass: `npm run check`, all 55 focused
-tests, and nineteen scenarios in `npm run test:browser`. Browser tests intercept API
-responses; they do not create real bookings or establish live backend readiness.
+The frontend passes `npm run check`, 63 focused tests and the intercepted management
+scenarios. OTP and balance-payment layout regression flows also run separately.
+Earlier checkout verification records nineteen scenarios in `npm run test:browser`. Browser fixtures do not
+create real bookings or establish live backend readiness.
 
 Controlled tests against the target deployment are still needed for:
 

@@ -16,6 +16,8 @@ import { lookupPaymentSubmissions, submitPaymentProof } from '../../api/payment-
 import ReservationSummary from '../../features/booking/ReservationSummary'
 import PaymentRequestReceipt from '../../features/booking/PaymentRequestReceipt'
 import BookingReceipt from '../../features/booking/BookingReceipt'
+import BookingAccessPanel from '../../features/booking/BookingAccessPanel'
+import BookingRequestHistory from '../../features/booking/BookingRequestHistory'
 import PaymentRequestSummary from '../../features/booking/PaymentRequestSummary'
 import PaymentAccountInstructions from '../../components/booking/PaymentAccountInstructions'
 import { getBookingReferenceKind } from '../../features/booking/reference'
@@ -64,6 +66,9 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
   const disabled =
     balance.disabled || !credentials?.email || Boolean(awaitingRefresh) || needsRefresh
   const staleProof = Boolean(form.file && form.fileBalance !== balance.amount)
+  const paidInFull = reservation.paymentSummary?.state === 'PAID' && balance.amount === '0.00'
+  const refundPaid = reservation.paymentSummary?.refundedAmount
+  const hasRefund = typeof refundPaid === 'string' && refundPaid !== '0.00'
 
   const refreshStatus = async () => {
     if (submissionInFlight.current) return
@@ -149,15 +154,67 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
 
   return (
     <section className="min-w-0 rounded-[20px] border border-ink/10 bg-white p-5 sm:p-6">
-      <h2 className="font-body text-xl font-medium text-ink">Payment proof</h2>
-      <p className="mt-2 text-[13px] leading-relaxed text-ink/60">
-        Pay the entire outstanding balance online and upload your receipt for staff review. You can
-        also settle at the front desk before check-in.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="m-0 font-body text-xl font-medium text-ink">Payments</h2>
+          {paidInFull ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan/10 px-2.5 py-1 text-xs font-semibold text-cyan">
+              <svg
+                aria-hidden="true"
+                className="size-3.5"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="m4 10 4 4 8-8" />
+              </svg>
+              Paid in full
+            </span>
+          ) : null}
+        </div>
+        <button
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-ink/65 transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-cyan disabled:opacity-50"
+          type="button"
+          aria-label="Refresh payment status"
+          disabled={busy}
+          onClick={refreshStatus}
+        >
+          <svg
+            aria-hidden="true"
+            className="size-4"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            <path d="M16 6a7 7 0 1 0 .8 6M16 2v4h-4" />
+          </svg>
+          {busy ? 'Updating…' : 'Refresh'}
+        </button>
+      </div>
+      {paidInFull && reservation.pricing?.totalAmount != null ? (
+        <dl className="mt-3 flex items-baseline justify-between gap-4 text-sm">
+          <dt className="text-ink/60">Booking total</dt>
+          <dd className="text-xl font-semibold tabular-nums text-ink">
+            {formatMoney(reservation.pricing.totalAmount)}
+          </dd>
+        </dl>
+      ) : null}
+      {!balance.disabled ? (
+        <p className="mt-2 text-[13px] leading-relaxed text-ink/60">
+          Upload your receipt for the remaining balance, or settle at the front desk before
+          check-in.
+        </p>
+      ) : null}
       {!disabled ? (
-        <form className="mt-5 grid gap-4" onSubmit={submit}>
-          <PaymentAccountInstructions />
-          <fieldset className="min-w-0 grid gap-4 border-0 p-0" disabled={busy}>
+        <form className="mt-5 grid items-start gap-6 md:grid-cols-2 md:gap-8" onSubmit={submit}>
+          <PaymentAccountInstructions compact />
+          <fieldset
+            className="grid min-w-0 content-start gap-4 rounded-xl border border-ink/10 bg-sand-soft/20 p-4 sm:p-5"
+            disabled={busy}
+          >
+            <legend className="sr-only">Submit your payment receipt</legend>
             <div>
               <p className="ui-label">Remaining balance to pay</p>
               <p className="mt-1 text-xl font-semibold text-ink" aria-live="polite">
@@ -211,8 +268,8 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
             </button>
           </fieldset>
         </form>
-      ) : (
-        <p className="mt-4 rounded-lg bg-ink/5 p-3 text-sm text-ink/65">
+      ) : !paidInFull || needsRefresh || awaitingRefresh ? (
+        <p className="mt-3 text-sm leading-relaxed text-ink/65">
           {needsRefresh
             ? 'Refresh this booking before submitting another proof.'
             : awaitingRefresh
@@ -221,7 +278,7 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
                 ? 'Contact the resort to settle this booking; online proof requires a contact email.'
                 : balance.message}
         </p>
-      )}
+      ) : null}
       {errors.form ? (
         <p className="ui-field-error mt-3" role="alert">
           {errors.form}
@@ -232,50 +289,65 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
           {message}
         </p>
       ) : null}
-      <button
-        className="ui-button ui-button-secondary mt-4"
-        type="button"
-        disabled={busy}
-        onClick={refreshStatus}
-      >
-        {busy ? 'Updating…' : 'Refresh payment status'}
-      </button>
-      <div className="mt-6 border-t border-ink/10 pt-5">
-        <h3 className="font-semibold text-ink">Submission status</h3>
-        {submissions.length ? (
-          <ul className="mt-3 grid gap-3">
+
+      {submissions.length ? (
+        <div className="mt-4 border-t border-ink/10 pt-4">
+          <h3 className="text-xs font-medium text-ink/55">Payment receipts</h3>
+          <ul className="mt-1 divide-y divide-ink/10">
             {submissions.map((item) => (
-              <li className="rounded-xl border border-ink/10 p-3 text-sm" key={item.id}>
-                <div className="flex justify-between gap-3">
-                  <strong className="text-ink">{item.status}</strong>
-                  <span>{formatMoney(item.amount)}</span>
+              <li className="py-3 text-sm last:pb-0" key={item.id}>
+                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                  <div className="min-w-0">
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${item.status === 'APPROVED' ? 'bg-cyan/10 text-cyan' : item.status === 'REJECTED' ? 'bg-red-50 text-red-700' : 'bg-ink/5 text-ink/70'}`}
+                    >
+                      {{
+                        APPROVED: 'Approved',
+                        PENDING: 'Under review',
+                        REJECTED: 'Not approved',
+                        SUPERSEDED: 'Replaced',
+                      }[item.status] ?? item.status}
+                    </span>
+                    <p className="mt-1.5 text-xs text-ink/55">
+                      {formatManilaDateTime(item.submittedAt)}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold tabular-nums text-ink">
+                      {formatMoney(item.amount)}
+                    </p>
+                    {item.proof?.url ? (
+                      <a
+                        className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-cyan underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-cyan"
+                        href={item.proof.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={`Available until ${formatManilaDateTime(item.proof.expiresAt)}`}
+                      >
+                        View receipt <span aria-hidden="true">↗</span>
+                      </a>
+                    ) : null}
+                  </div>
                 </div>
-                <p className="mt-1 text-ink/55">
-                  Submitted {formatManilaDateTime(item.submittedAt)}
-                </p>
                 {item.status === 'REJECTED' && item.rejectionReason ? (
                   <p className="ui-field-error mt-2">{item.rejectionReason}</p>
                 ) : null}
                 {item.status === 'SUPERSEDED' ? (
-                  <p className="mt-2 text-ink/65">This proof was replaced by a newer submission.</p>
-                ) : null}
-                {item.proof?.url ? (
-                  <a
-                    className="mt-2 inline-block text-cyan"
-                    href={item.proof.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    View proof until {formatManilaDateTime(item.proof.expiresAt)}
-                  </a>
+                  <p className="mt-2 text-xs text-ink/60">Replaced by a newer receipt.</p>
                 ) : null}
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="mt-2 text-sm text-ink/55">No proofs submitted yet.</p>
-        )}
-      </div>
+        </div>
+      ) : !paidInFull ? (
+        <p className="mt-4 text-xs text-ink/55">No receipts submitted.</p>
+      ) : null}
+      {hasRefund ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-4 text-sm">
+          <span className="text-ink/65">Refund paid</span>
+          <strong className="font-semibold tabular-nums text-ink">{formatMoney(refundPaid)}</strong>
+        </div>
+      ) : null}
     </section>
   )
 }
@@ -363,7 +435,7 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
         </div>
         {!disabled && guests.length < reservation.stay.guestCount ? (
           <button
-            className="ui-button ui-button-secondary"
+            className={`ui-button ${guests.length ? 'ui-button-secondary' : 'ui-button-primary'}`}
             type="button"
             onClick={() => setGuests([...guests, newGuest()])}
           >
@@ -376,7 +448,7 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
           Guest details are read-only for this booking. Contact the resort for corrections.
         </p>
       ) : null}
-      <div className="mt-5 grid gap-4">
+      <div className={guests.length ? 'mt-5 grid gap-4' : ''}>
         {guests.map((guest, index) => (
           <fieldset className="rounded-xl border border-ink/10 p-4" key={index} disabled={disabled}>
             <legend className="px-1 text-sm font-semibold text-ink">Guest {index + 1}</legend>
@@ -446,22 +518,18 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
           </fieldset>
         ))}
       </div>
-      {!guests.length ? (
-        <p className="mt-4 rounded-lg bg-ink/5 p-3 text-sm text-ink/55">
-          No guests registered yet.
+      {!guests.length && !disabled ? (
+        <p className="mt-4 max-w-md text-sm leading-relaxed text-ink/60">
+          Add the guests joining your stay before arrival.
         </p>
       ) : null}
-      <p className="mt-4 text-xs leading-[1.5] text-ink/55">
-        Guest details are used for resort registration and stay preparation. Saving replaces the
-        complete previous list.
-      </p>
       {errors.form ? <p className="ui-field-error mt-3">{errors.form}</p> : null}
       {message ? (
         <p className="mt-3 rounded-lg bg-cyan/10 p-3 text-sm" role="status">
           {message}
         </p>
       ) : null}
-      {!disabled ? (
+      {!disabled && (guests.length > 0 || initialGuests.length > 0) ? (
         <button
           className="ui-button ui-button-primary mt-4"
           type="button"
@@ -493,8 +561,22 @@ export default function ManageBookingPage() {
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [loading, setLoading] = useState(false)
+  const [managementSession, setManagementSession] = useState(null)
+  const [changeRecords, setChangeRecords] = useState(null)
+  const [bookingRevision, setBookingRevision] = useState(0)
+  const [uncertainKind, setUncertainKind] = useState(null)
+  const updateManagementSession = useCallback((value) => {
+    setManagementSession(value)
+    setChangeRecords(null)
+  }, [])
+  const clearManagement = useCallback(
+    () => updateManagementSession(null),
+    [updateManagementSession],
+  )
   const lookupSequence = useRef(0)
   const activeReference = useRef(null)
+  const hasManagementTools = reservation?.status === 'CONFIRMED'
+  const hasBalancePanel = hasManagementTools && reservation.paymentSummary?.balanceDue !== '0.00'
 
   const refresh = useCallback(
     async (nextCredentials = activeCredentials, sequence = lookupSequence.current) => {
@@ -506,6 +588,16 @@ export default function ManageBookingPage() {
       ])
       if (sequence !== lookupSequence.current) return
       setReservation(nextReservation)
+      setBookingRevision((value) => value + 1)
+      setChangeRecords(null)
+      setManagementSession((current) =>
+        current &&
+        current.bookingReference === nextReservation.bookingReference &&
+        current.contactEmail === nextReservation.contact?.email?.trim().toLowerCase() &&
+        nextReservation.status === 'CONFIRMED'
+          ? current
+          : null,
+      )
       if (JSON.stringify(registrationSnapshot.current) !== JSON.stringify(nextRegistration)) {
         registrationSnapshot.current = nextRegistration
         setRegistrationRevision((revision) => revision + 1)
@@ -522,6 +614,9 @@ export default function ManageBookingPage() {
     setError('')
     setFieldErrors({})
     setLoading(true)
+    setManagementSession(null)
+    setChangeRecords(null)
+    setUncertainKind(null)
     const sequence = ++lookupSequence.current
     const normalized = {
       bookingReference: credentials.bookingReference.trim().toUpperCase(),
@@ -625,11 +720,13 @@ export default function ManageBookingPage() {
             </h1>
           </div>
         </header>
-        <div className="inner-page-container relative -mt-12 pb-12 sm:pb-16">
+        <div className="inner-page-container relative -mt-12 max-w-[1080px] pb-12 sm:pb-16">
           <div className="mb-5 rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_6px_24px_rgba(22,32,51,.04)] sm:p-6">
-            <p className="mb-5 text-sm leading-relaxed text-ink/65">
-              Check your booking or payment request using your reference.
-            </p>
+            {!reservation && !paymentRequest ? (
+              <p className="mb-5 text-sm leading-relaxed text-ink/65">
+                Check your booking or payment request using your reference.
+              </p>
+            ) : null}
             <form
               className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 max-[640px]:grid-cols-1"
               onSubmit={lookup}
@@ -701,22 +798,62 @@ export default function ManageBookingPage() {
           {!loading && reservation && registration ? (
             <div className="mt-5 grid gap-5">
               <ReservationSummary reservation={reservation} />
-              <div className="grid grid-cols-2 items-start gap-5 max-[1000px]:grid-cols-1">
-                <PaymentProofPanel
-                  key={reservation.bookingReference}
-                  credentials={activeCredentials}
-                  reservation={reservation}
-                  submissions={submissions}
-                  refresh={refresh}
-                />
-                <OccupantsPanel
-                  key={`${reservation.bookingReference}-${registrationRevision}`}
-                  credentials={activeCredentials}
-                  reservation={reservation}
-                  registration={registration}
-                  refresh={refresh}
-                />
+              <div
+                className={`grid items-start gap-5 ${hasManagementTools ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : ''}`}
+              >
+                <div className={hasBalancePanel ? 'contents' : 'grid min-w-0 gap-5'}>
+                  <div className={hasBalancePanel ? 'min-w-0 lg:col-span-2' : 'min-w-0'}>
+                    <PaymentProofPanel
+                      key={reservation.bookingReference}
+                      credentials={activeCredentials}
+                      reservation={reservation}
+                      submissions={submissions}
+                      refresh={refresh}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <OccupantsPanel
+                      key={`${reservation.bookingReference}-${registrationRevision}`}
+                      credentials={activeCredentials}
+                      reservation={reservation}
+                      registration={registration}
+                      refresh={refresh}
+                    />
+                  </div>
+                </div>
+                {hasManagementTools ? (
+                  <aside
+                    className={
+                      hasBalancePanel ? 'min-w-0 lg:col-start-2 lg:row-start-2' : 'min-w-0'
+                    }
+                    aria-label="Booking management tools"
+                  >
+                    {reservation.status === 'CONFIRMED' ? (
+                      <BookingAccessPanel
+                        key={`${reservation.bookingReference}-${reservation.contact?.email ?? ''}`}
+                        bookingReference={reservation.bookingReference}
+                        contactEmail={reservation.contact?.email}
+                        reservation={reservation}
+                        refresh={refresh}
+                        session={managementSession}
+                        setSession={updateManagementSession}
+                        uncertainKind={uncertainKind}
+                        onUncertainChange={setUncertainKind}
+                      />
+                    ) : null}
+                  </aside>
+                ) : null}
               </div>
+              <BookingRequestHistory
+                key={`${reservation.bookingReference}-${managementSession?.managementToken ?? 'unverified'}`}
+                session={managementSession}
+                reservation={reservation}
+                revision={bookingRevision}
+                refresh={refresh}
+                onUnauthorized={clearManagement}
+                onRecords={setChangeRecords}
+                uncertainKind={uncertainKind}
+              />
             </div>
           ) : null}
           {paymentRequest || (reservation && registration) ? (
@@ -745,6 +882,13 @@ export default function ManageBookingPage() {
           reservation={reservation}
           registration={registration}
           submissions={submissions}
+          changeRecords={
+            managementSession &&
+            changeRecords?.token === managementSession.managementToken &&
+            changeRecords.revision === bookingRevision
+              ? changeRecords.records
+              : null
+          }
         />
       ) : null}
     </div>
