@@ -31,7 +31,7 @@ function render(Component, props) {
   return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Component, props)))
 }
 
-test('day-tour booking panel retains catalog pricing, guest validation, and blocked booking before availability', () => {
+test('invalid guests hide catalog pricing and block booking', () => {
   const markup = render(Editor, {
     packageType: 'DAY_TOUR',
     offerPriceInfo: '₱250.00–₱300.00 / guest',
@@ -39,7 +39,8 @@ test('day-tour booking panel retains catalog pricing, guest validation, and bloc
     initialCheckInDate: '2027-11-20',
     initialGuests: '9',
   })
-  assert.ok(markup.includes('₱250.00–₱300.00 / guest'))
+  assert.ok(!markup.includes('₱250.00–₱300.00 / guest'))
+  assert.ok(markup.includes('Select valid dates and guests to see your price.'))
   assert.ok(markup.includes('Visit date'))
   assert.ok(markup.includes('Day visit only'))
   assert.ok(markup.includes('value="2027-11-20"'))
@@ -85,4 +86,28 @@ test('date validation rejects rolled-over or malformed query dates', () => {
   assert.doesNotThrow(() =>
     render(Calendar, { checkInDate: 'invalid', checkOutDate: '', onChange: () => {} }),
   )
+})
+
+test('prefilled valid dates hide today’s price while requesting a selected-date quote', () => {
+  const markup = render(Editor, {
+    packageId: 'pkg',
+    packageType: 'OVERNIGHT',
+    offerPriceInfo: '₱4,500.00 / night',
+    initialCheckInDate: '2027-11-20',
+    initialCheckOutDate: '2027-11-22',
+    initialGuests: '2',
+  })
+  assert.ok(markup.includes('Updating price…'))
+  assert.ok(!markup.includes('₱4,500.00'))
+  assert.match(markup, /<button[^>]*disabled=""[^>]*>Updating price and availability…<\/button>/)
+})
+test('unselected dates identify the regular reference price and ask for dates', () => {
+  const markup = render(Editor, {
+    packageId: 'pkg',
+    packageType: 'OVERNIGHT',
+    offerPriceInfo: '₱4,500.00 / night',
+    offerPriceCaption: 'Regular rate',
+  })
+  assert.ok(markup.includes('Regular rate'))
+  assert.ok(markup.includes('Select dates for exact pricing.'))
 })

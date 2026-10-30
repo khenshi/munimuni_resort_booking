@@ -124,3 +124,31 @@ Customer timed checkout holds and hold-based proof submission are implemented ag
 1. Resume live full/downpayment checkout, approval, balance-proof replacement, and settlement verification only when the user requests it and staff-side cleanup is available.
 2. Optional follow-up: add durable full browser/API coverage for approval transitions, occupant replacement, and payment history.
 3. Optional follow-up: remove legacy payment/static offer code only after confirming no remaining imports or product need.
+
+## Seasonal nightly pricing display
+
+Overnight catalog prices are labeled as starting rates that vary by date. Booking summaries use backend PER_NIGHT breakdowns to display the selected nightly rate, or a clearly labeled display-only average for mixed rates. Expandable price details show each charged night and the server package subtotal; extras and payable totals remain backend-authoritative. Pending quotes hide old nightly rates, and legacy quotes without a breakdown show the booking total without claiming a nightly rate.
+
+Catalog rate correction: cards keep price and unit on one line, with a separate “Today’s rate” caption. Read-only public quotes resolve the Manila-today unit price (one overnight night or one day-tour guest); the current seasonal/weekday rule replaces the catalog fallback for display. Manila midnight refreshes the catalog rates. Quote failures retain the base price explicitly labeled “Regular rate”. Per-person prices now use basePrice rather than retired weekday/weekend fields. No inventory holds are created by catalog reads.
+
+Package offer details now request a public reservation quote for selected dates and guest count, instead of updating availability alone. The panel immediately hides its reference rate when dates are entered, shows pending/error states, and blocks booking until the matching quote succeeds. Selected-date nightly or per-guest rates, mixed-night averages, full group/stay total, and dated price breakdowns are displayed before Book now. Responses are keyed to the complete selection and superseded requests cannot replace current pricing. No checkout hold or reservation is created.
+
+Validation: 24 focused pricing, package-details, and date tests pass, along with targeted lint, typecheck and production build. Collaborative-browser fixtures verified seasonal-to-regular calendar changes before booking, mixed-night averages and exact totals, failed-quote price clearing/disabled booking, and retry recovery after changing guest count. Live localhost:5174 API reads remain blocked by deployed CORS; browser checks used isolated read-only quote fixtures. Full npm run check passes formatting but stops at the existing vite.config.js process/no-undef lint error.
+
+Pricing transparency revision: no-date catalog and offer-detail prices now use the regular catalog basePrice with a separate “Varies by date” note; automatic today-rate quotes have been removed. Catalog date filters use matching reservation quotes for both availability and displayed rate/total, preserving dates on details links. Seasonal DATE_RANGE entries show a “Seasonal rate” indicator and their exact charged dates in catalog cards, offer details and checkout summary. Mixed nights remain explicitly labeled as averages. Invalid, loading or failed selections do not display regular prices as selected-date quotes.
+
+Offer panel simplification: removed its expandable price breakdown and estimate disclaimer. The selected rate and total remain visible; seasonal quotes show “[Season name] pricing applied”, falling back to “Seasonal pricing applied” if the backend provides no name. Regular quotes show no seasonal message. Checkout breakdowns are retained.
+
+Rate notice fix: named WEEKDAY rules now display the same compact “[Rule name] pricing applied” notice as DATE_RANGE rules. Confirmed via a read-only deployed quote that Draft Presidential Retreat returns a WEEKDAY rule named “test” at 10000.00 on 2026-10-30; previously the date-range-only filter hid its notice. Noncompact notices distinguish weekday and seasonal rules.
+
+Featured-card typography polish: larger 14px “From” label, 28px price with a quieter separate unit, 24–26px medium serif headings, and more readable descriptions and date notes. Price blocks align at the bottom of each card; buttons use 14px labels with quieter shadows. Card hover no longer lifts the layout, and image/button motion respects reduced motion.
+
+Featured-card typography revision: use one sans-serif family across card content, 20px semibold titles and prices, 14px descriptions/From/unit/button, and a 13px date note. From, amount and unit share one baseline instead of a stacked oversized price block. Removed the added CTA arrow.
+
+Unified pricing-applied notices across offer details, catalog and booking summary. All use the named amber badge with “Seasonal pricing applied” fallback; removed the older noncompact branch that exposed “Weekday rate” and separate applied-date copy.
+
+Booking summary placement: pricing-applied badge now sits inside Stay details directly beneath the nightly rate, rather than floating above View price details in a separate section. It hides while a new quote loads.
+
+Guest-facing pricing badges now replace internal rule names with a display-only percentage off the regular package rate for uniform discounted rates. Percentages use integer cents and round down to avoid overstating savings. Mixed nights, increases or unavailable comparisons show “Seasonal rate”; only the primary package/unit is compared, excluding entrance lines and extras. Catalog, offer panel and booking summary pass the regular package context. Backend amounts and payment payloads are unchanged.
+
+Booking summary hierarchy: keep the prominent booking total, group discounted nightly prices with a struck-through regular price and quiet percentage, hide repetitive breakdowns for single/uniform stays without added charges, and show a simple nights × rate line for uniform multi-night stays. Mixed nights and extra/entrance charges retain details. Schedule times have a separate “Stay schedule” label, and the final Due now/downpayment row always displays the backend payment amount.

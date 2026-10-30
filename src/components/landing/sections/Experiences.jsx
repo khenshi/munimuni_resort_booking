@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { formatMoney } from '../../../features/offers/utils/public-package'
 import { useOffers } from '../../../features/offers/hooks/useOffers'
 
 export default function Experiences() {
@@ -58,7 +59,7 @@ export default function Experiences() {
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:gap-8">
             {featuredOffers.map((offer) => (
               <article
-                className="group flex flex-col overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white shadow-[0_12px_36px_rgba(22,32,51,.06)] transition-all duration-300 hover:-translate-y-1.5 hover:border-cyan/35 hover:shadow-[0_22px_50px_rgba(22,32,51,.13)]"
+                className="group flex min-w-0 flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_2px_4px_rgba(22,32,51,.03),0_12px_32px_rgba(22,32,51,.06)] transition-shadow duration-200 hover:shadow-[0_4px_8px_rgba(22,32,51,.04),0_16px_40px_rgba(22,32,51,.1)]"
                 key={offer.slug || offer.id}
               >
                 <div className="relative aspect-[16/10] overflow-hidden bg-sand/30">
@@ -66,7 +67,7 @@ export default function Experiences() {
                     <img
                       src={offer.imageUrl}
                       alt={offer.imageAlt || offer.title}
-                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.03] motion-reduce:transition-none"
                       loading="lazy"
                     />
                   ) : (
@@ -79,40 +80,48 @@ export default function Experiences() {
                     aria-hidden="true"
                   />
                   <div className="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-full border border-white/60 bg-white/90 px-3 py-1 font-body text-[11px] font-semibold text-ink shadow-sm backdrop-blur-md">
+                    <span className="inline-flex items-center rounded-full border border-white/60 bg-white/90 px-3 py-1 font-body text-xs font-medium text-ink shadow-sm backdrop-blur-md">
                       {offer.offerType === 'overnight' ? 'Overnight Stay' : 'Day Tour'}
                     </span>
                     {offer.paxLabel ? (
-                      <span className="inline-flex items-center rounded-full bg-ink/75 px-3 py-1 font-body text-[11px] font-medium text-white shadow-sm backdrop-blur-md">
+                      <span className="inline-flex items-center rounded-full bg-ink/75 px-3 py-1 font-body text-xs font-medium text-white shadow-sm backdrop-blur-md">
                         {offer.paxLabel}
                       </span>
                     ) : null}
                   </div>
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
+                <div className="flex flex-1 flex-col p-6 sm:p-7">
                   <div>
-                    <h3 className="m-0 font-display text-[23px] font-bold leading-snug text-ink transition-colors duration-200 group-hover:text-cyan sm:text-[25px]">
+                    <h3 className="m-0 font-body text-xl leading-snug font-semibold text-ink">
                       {offer.title}
                     </h3>
-                    <p className="mt-2.5 mb-0 line-clamp-2 font-body text-[13.5px] leading-relaxed text-ink/70 sm:text-[14px]">
+                    <p className="mt-2 mb-0 line-clamp-2 font-body text-sm leading-relaxed text-ink/65">
                       {offer.description}
                     </p>
                   </div>
 
-                  <div className="pt-5">
-                    <div className="mb-4 border-t border-ink/[0.07]" />
-                    <div className="flex flex-col gap-3">
+                  <div className="mt-auto pt-6">
+                    <div className="mb-5 border-t border-ink/10" />
+                    <div className="flex flex-col gap-5">
                       <div>
-                        <span className="block font-body text-[11px] font-semibold text-ink/50">
-                          Rates from
-                        </span>
-                        <span className="mt-0.5 block font-body text-[17px] font-bold text-ink sm:text-[19px]">
-                          {offer.priceLabel}
+                        <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 font-body">
+                          <span className="text-sm font-normal text-ink/65">From</span>
+                          <span className="whitespace-nowrap text-xl leading-snug font-semibold text-ink">
+                            {formatMoney(offer.basePrice)}
+                          </span>
+                          {offer.type === 'OVERNIGHT' || offer.pricingMode === 'PER_PERSON' ? (
+                            <span className="whitespace-nowrap text-sm font-normal text-ink/65">
+                              / {offer.type === 'OVERNIGHT' ? 'night' : 'guest'}
+                            </span>
+                          ) : null}
+                        </p>
+                        <span className="mt-1.5 block text-[13px] leading-relaxed text-ink/60">
+                          Rates vary by date
                         </span>
                       </div>
                       <Link
-                        className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-[12px] bg-cyan px-5 py-2.5 font-body text-[13px] font-semibold text-white shadow-[0_6px_18px_rgba(0,169,216,.2)] transition-all duration-200 hover:-translate-y-px hover:bg-[#009bc7] hover:shadow-[0_10px_24px_rgba(0,169,216,.28)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+                        className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] bg-cyan px-5 py-3 font-body text-sm font-medium text-white shadow-[0_2px_5px_rgba(0,169,216,.12)] transition-[background-color,scale] duration-150 hover:bg-[#009bc7] active:scale-[0.96] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
                         to={`/packages/offers/${offer.offerType}/${offer.slug}`}
                       >
                         View details

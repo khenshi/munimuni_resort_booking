@@ -1,7 +1,8 @@
 import useTodayISODate from '../../../../../features/offers/hooks/useTodayISODate'
 import { useEffect, useState } from 'react'
 import PackagesCatalogueIntro from '../PackagesCatalogueIntro'
-import { checkPackageAvailability } from '../../../../../api/packages'
+import { quoteReservation } from '../../../../../api/reservations'
+import { quotePriceLabel } from '../../../../../features/offers/utils/catalog-pricing'
 import { useOffers } from '../../../../../features/offers/hooks/useOffers'
 import {
   addDaysToISODate,
@@ -120,12 +121,14 @@ export default function PackagesOffersSection({ activeTab, onTabChange }) {
       Promise.allSettled(
         offers.map(async (offer) => {
           const isOvernight = offer.offerType === 'overnight' || offer.type === 'OVERNIGHT'
-          const result = await checkPackageAvailability(offer.slug, {
+          const result = await quoteReservation({
+            packageId: offer.apiId,
             startDate: checkInDate,
             endDate: isOvernight ? checkOutDate : undefined,
             guestCount,
+            selectedExtras: [],
           })
-          return [offer.slug, result]
+          return [offer.slug, { ...result.availability, quote: result }]
         }),
       ).then((results) => {
         if (!active) return
@@ -159,6 +162,16 @@ export default function PackagesOffersSection({ activeTab, onTabChange }) {
     offers
       .map((offer) => ({
         ...offer,
+        priceLabel: canCheckFilters
+          ? availabilityBySlug[offer.slug]?.quote
+            ? quotePriceLabel(availabilityBySlug[offer.slug].quote)
+            : 'Price pending'
+          : checkInDate
+            ? 'Select valid dates and guests'
+            : offer.priceLabel,
+        priceCaption: checkInDate ? 'Selected dates' : 'Regular rate',
+        pricingQuote: canCheckFilters ? availabilityBySlug[offer.slug]?.quote : null,
+        hasSelectedDates: Boolean(checkInDate),
         isUnavailableForSelectedDate: availabilityBySlug[offer.slug]?.available === false,
       }))
       .sort(

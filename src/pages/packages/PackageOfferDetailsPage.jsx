@@ -98,6 +98,9 @@ export default function PackageOfferDetailsPage() {
                       offerTitle={detail.title}
                       offerSubtitle={detail.subtitle}
                       offerPriceInfo={detail.priceInfo}
+                      offerPriceCaption={detail.priceCaption}
+                      packageId={detail.apiId}
+                      regularPackage={detail}
                       packageSlug={detail.slug}
                       packageType={detail.type}
                       maxGuests={detail.maxGuests}
