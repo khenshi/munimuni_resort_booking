@@ -244,6 +244,32 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     persist({ ...recoveryRef.current, requestReference: paymentRequest.reference })
     navigate('/booking-confirmation', { replace: true, state: { paymentRequest } })
   }
+  const releaseVoucherConflict = () => {
+    generation.current += 1
+    persist(null)
+    setInitialRecovery(null)
+    setHold(null)
+    setError('')
+    setCancelled(false)
+    setCancelError('')
+  }
+  const releaseRejected = (paymentRequest) => {
+    // The hold is converted and cannot be reused after a definitive rejection.
+    // Keep the server record available to the customer, but clear actionable
+    // checkout credentials so the next attempt receives new hold/proof keys.
+    const record = recoveryRef.current
+    generation.current += 1
+    const saved = readCheckoutRecovery()
+    if (saved?.startKey === record?.startKey) writeCheckoutRecovery(null)
+    recoveryRef.current = null
+    setRecovery(null)
+    setInitialRecovery(null)
+    setHold(null)
+    setError('')
+    setCancelled(false)
+    setCancelError('')
+    return paymentRequest
+  }
   const reset = () => {
     generation.current += 1
     persist(null)
@@ -289,6 +315,8 @@ export default function useCheckoutHold({ offerId, offerType, onRestore }) {
     complete,
     reset,
     resetExpired,
+    releaseVoucherConflict,
+    releaseRejected,
     cancel,
     retryRestore: () => setRestoreRevision((revision) => revision + 1),
   }

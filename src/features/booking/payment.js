@@ -41,6 +41,16 @@ export function getPaymentProofError(file) {
   return file.size > 5 * 1024 * 1024 ? 'The image must be 5 MB or smaller.' : ''
 }
 
+export function getImmediatePaymentRejection(result) {
+  const code =
+    result?.rejectionCode ??
+    (['AMOUNT_MISMATCH', 'PAYMENT_WINDOW_EXPIRED'].includes(result?.status) ? result.status : null)
+  return ['AMOUNT_MISMATCH', 'PAYMENT_WINDOW_EXPIRED'].includes(code) &&
+    result?.inventoryHeld === false
+    ? code
+    : null
+}
+
 export function buildCheckoutHoldPayload(quoteInput, formData, quote) {
   const payment = getInitialPayment(quote, formData.paymentOption)
   if (!payment.amount) throw new Error('Refresh the quote before submitting payment.')
@@ -52,6 +62,7 @@ export function buildCheckoutHoldPayload(quoteInput, formData, quote) {
     phone: formData.phone.trim(),
     specialRequests: formData.specialRequest.trim() || null,
     paymentOption: payment.option,
+    ...(quote.pricing?.voucher?.code ? { voucherCode: quote.pricing.voucher.code } : {}),
   }
 }
 

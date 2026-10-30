@@ -4,7 +4,11 @@ import {
 } from '../../api/booking-payment-requests'
 import { formatMoney } from '../offers/utils/public-package'
 import { formatManilaDateTime, formatPaymentOption } from './format'
-import { SavedBookingExtras, SavedBookingSchedule } from './SavedBookingDetails'
+import {
+  SavedBookingExtras,
+  SavedBookingSchedule,
+  SavedPricingEvidence,
+} from './SavedBookingDetails'
 import { paymentRejectionMessages } from './rejection'
 
 const statusPresentation = {
@@ -101,6 +105,7 @@ export default function PaymentRequestSummary({ request }) {
         </dl>
       </section>
       {booking ? <SavedBookingExtras booking={booking} /> : null}
+      {booking ? <SavedPricingEvidence booking={booking} /> : null}
       <section className="mt-5 border-t border-ink/10 pt-5">
         <h3 className="text-[15px] font-semibold text-ink">Payment details</h3>
         <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-4 text-[13px] max-[480px]:grid-cols-1">

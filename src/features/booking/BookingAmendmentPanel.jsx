@@ -14,7 +14,11 @@ import useTodayISODate from '../offers/hooks/useTodayISODate'
 import { addDaysToISODate, isValidISODate } from '../offers/utils/availability'
 import { formatBookingDate } from './format'
 import { formatMoney, packagePriceLabel, toOffer } from '../offers/utils/public-package'
-import { SavedBookingExtras, SavedBookingSchedule } from './SavedBookingDetails'
+import {
+  SavedBookingExtras,
+  SavedBookingSchedule,
+  SavedPricingEvidence,
+} from './SavedBookingDetails'
 import {
   amendmentDetails,
   amendmentDraft,
@@ -27,6 +31,13 @@ function requestError(error) {
   if (error?.status === 503 || error?.status === 410)
     return 'Booking changes are currently unavailable. Please try later or contact the resort.'
   if (error?.status === 429) return 'Too many attempts. Please wait and try again.'
+  if (error?.status === 409 && error?.code === 'VOUCHER_UNAVAILABLE')
+    return 'This voucher is unavailable. Request a fresh amendment preview before continuing.'
+  if (
+    error?.status === 409 &&
+    ['VOUCHER_ALREADY_HELD', 'VOUCHER_ALREADY_CONSUMED'].includes(error?.code)
+  )
+    return 'This voucher is unavailable. Request a fresh amendment preview before continuing.'
   if (error?.status === 409)
     return `${error.message || 'Booking details changed.'} Review the latest information before trying again.`
   if (error?.status === 400 || error?.status === 422)
@@ -168,6 +179,14 @@ export default function BookingAmendmentPanel({
       await action(current)
     } catch (failure) {
       if (!current()) return
+      if (label === 'preview' && failure?.status === 409) {
+        setPreview(null)
+        setAcknowledged(false)
+      }
+      if (failure?.status === 409 && failure?.code === 'VOUCHER_UNAVAILABLE') {
+        setPreview(null)
+        setAcknowledged(false)
+      }
       if (failure?.status === 401) onUnauthorized()
       else {
         setErrors(amendmentFieldErrors(failure))
@@ -499,6 +518,7 @@ export default function BookingAmendmentPanel({
                       </p>
                     ) : null}
                     <SavedBookingExtras booking={preview.proposal} title="Proposed extras" />
+                    <SavedPricingEvidence booking={preview.proposal} />
                   </>
                 )}
                 <dl className="mt-5 grid grid-cols-2 gap-4 rounded-xl bg-ink/3 p-4 text-sm">
@@ -708,6 +728,30 @@ export default function BookingAmendmentPanel({
                             </div>
                           </div>
                         </div>
+                      </AmendmentSection>
+                      <AmendmentSection
+                        title="Voucher"
+                        summary={
+                          draft.voucherCode.trim()
+                            ? draft.voucherCode.trim().toUpperCase()
+                            : 'No voucher code'
+                        }
+                      >
+                        <label className="ui-label" htmlFor={`${prefix}-voucher`}>
+                          Voucher code (optional)
+                        </label>
+                        <input
+                          id={`${prefix}-voucher`}
+                          className="ui-field mt-1 w-full uppercase"
+                          maxLength={100}
+                          autoComplete="off"
+                          value={draft.voucherCode}
+                          onChange={(event) => change('voucherCode', event.target.value)}
+                          aria-describedby={`${prefix}-voucher-help`}
+                        />
+                        <p className="mt-2 text-xs text-ink/60" id={`${prefix}-voucher-help`}>
+                          The server recalculates the proposal when you request a fresh preview.
+                        </p>
                       </AmendmentSection>
                       <AmendmentSection
                         title="Extras"

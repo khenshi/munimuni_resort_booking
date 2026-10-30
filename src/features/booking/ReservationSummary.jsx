@@ -2,7 +2,11 @@ import { useId, useState } from 'react'
 import { formatMoney } from '../offers/utils/public-package'
 import { formatPaymentOption } from './format'
 import { changeStatuses } from './booking-changes'
-import { SavedBookingExtras, SavedBookingSchedule } from './SavedBookingDetails'
+import {
+  SavedBookingExtras,
+  SavedBookingSchedule,
+  SavedPricingEvidence,
+} from './SavedBookingDetails'
 
 const statusCopy = {
   CONFIRMED: 'Your booking is confirmed.',
@@ -246,6 +250,7 @@ export default function ReservationSummary({ reservation, collapsible = true }) 
           </dl>
         </section>
         <SavedBookingExtras booking={reservation} />
+        <SavedPricingEvidence booking={reservation} />
       </div>
     </section>
   )

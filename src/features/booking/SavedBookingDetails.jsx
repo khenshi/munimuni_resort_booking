@@ -1,5 +1,6 @@
 import { formatMoney } from '../offers/utils/public-package'
 import { formatBookingDate, formatManilaDateTime } from './format'
+import VoucherPricingEvidence from './VoucherPricingEvidence'
 
 const pricingLabels = {
   FLAT: 'Flat fee',
@@ -88,5 +89,41 @@ export function SavedBookingExtras({ booking, title = 'Saved extras' }) {
         </dl>
       ) : null}
     </div>
+  )
+}
+
+export function SavedPricingEvidence({ booking }) {
+  const pricing = booking?.pricing
+  if (!pricing) return null
+  return (
+    <>
+      <dl className="mt-4 grid gap-2 border-t border-ink/10 pt-3 text-sm">
+        {pricing.packageSubtotal != null ? (
+          <div className="flex justify-between gap-4">
+            <dt className="text-ink/65">Package subtotal</dt>
+            <dd className="font-semibold text-ink">{formatMoney(pricing.packageSubtotal)}</dd>
+          </div>
+        ) : null}
+        {pricing.entranceSubtotal != null ? (
+          <div className="flex justify-between gap-4">
+            <dt className="text-ink/65">Entrance subtotal</dt>
+            <dd className="font-semibold text-ink">{formatMoney(pricing.entranceSubtotal)}</dd>
+          </div>
+        ) : null}
+        {pricing.extrasSubtotal != null ? (
+          <div className="flex justify-between gap-4">
+            <dt className="text-ink/65">Extras subtotal</dt>
+            <dd className="font-semibold text-ink">{formatMoney(pricing.extrasSubtotal)}</dd>
+          </div>
+        ) : null}
+        {pricing.totalAmount != null ? (
+          <div className="flex justify-between gap-4">
+            <dt className="text-ink/65">Final total</dt>
+            <dd className="font-semibold text-ink">{formatMoney(pricing.totalAmount)}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <VoucherPricingEvidence pricing={pricing} />
+    </>
   )
 }

@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { formatMoney } from '../../../features/offers/utils/public-package'
 import { getNightlyPricing } from '../../../features/booking/nightly-pricing'
 import { getInitialPayment } from '../../../features/booking/payment'
+import VoucherPricingEvidence from '../../../features/booking/VoucherPricingEvidence'
 
 function SummaryDate({ label, value }) {
   return (
@@ -298,6 +299,28 @@ export default function BookingReservationSummary({
                   </div>
                 </dl>
               ) : null}
+              <dl className="mb-4 grid gap-2 text-xs text-ink/65">
+                <div className="flex justify-between gap-3">
+                  <dt>Package subtotal</dt>
+                  <dd className="m-0 text-ink">{formatMoney(quote.pricing.packageSubtotal)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt>Entrance subtotal</dt>
+                  <dd className="m-0 text-ink">{formatMoney(quote.pricing.entranceSubtotal)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt>Extras subtotal</dt>
+                  <dd className="m-0 text-ink">{formatMoney(quote.pricing.extrasSubtotal)}</dd>
+                </div>
+                <div className="flex justify-between gap-3 border-t border-ink/10 pt-2 font-medium">
+                  <dt>Final total</dt>
+                  <dd className="m-0 text-ink">{formatMoney(quote.pricing.totalAmount)}</dd>
+                </div>
+              </dl>
+              <VoucherPricingEvidence
+                pricing={quote.pricing}
+                requestedCode={formData.voucherCode}
+              />
               <dl>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs font-medium text-ink/65">
                   <dt>{payment.option === 'DOWNPAYMENT' ? 'Downpayment due now' : 'Due now'}</dt>

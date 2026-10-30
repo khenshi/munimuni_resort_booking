@@ -1,6 +1,6 @@
 # Booking site: current work and next steps
 
-Updated: 2026-10-24
+Updated: 2026-10-30
 
 ## Where we are now
 
@@ -26,6 +26,13 @@ particular deployment. Booking changes must be enabled with
 and tested.
 
 ## What the booking site already does
+
+- Voucher-aware quotes and checkout holds send only the code to the public API.
+  The booking form requotes after code changes and shows server pricing evidence
+  in quote, hold, amendment, saved booking, payment-request and print views.
+  Public unavailable-voucher conflicts require a fresh quote; immediate amount or
+  payment-window proof rejection releases checkout recovery while retaining the
+  current booking inputs. Uncertain proof retries keep their original key.
 
 - Browse packages, select dates and guests, choose extras, and get backend prices.
 - Collect guest contact details and offer full payment or the required downpayment.

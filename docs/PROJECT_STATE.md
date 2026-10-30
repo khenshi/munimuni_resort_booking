@@ -1,6 +1,16 @@
 # Project State
 
-Last updated: 2026-10-24
+Last updated: 2026-10-30
+
+Voucher customer booking integration (2026-10-30): public quotes and checkout
+holds carry the entered voucher code; amendment previews preserve and revalidate
+it. Server pricing evidence and both line-level and historical aggregate
+allocations render in quote, hold, amendment, booking-management, payment-request
+and receipt views. Public voucher conflicts invalidate stale quote/preview state
+without disclosing redemption status. Immediate payment-proof rejection with
+`inventoryHeld: false` clears converted checkout credentials while preserving
+the form for a fresh server quote; uncertain retries keep the original key.
+Focused tests pass. Live backend workflow remains unverified.
 
 ## Status
 
