@@ -82,6 +82,26 @@ test('restored booking uses frozen snapshot amounts, contact, extras, dates and 
   assert.deepEqual(quote.extras, hold.booking.extras)
 })
 
+test('definitive rejection recovery clears old hold and proof keys while preserving the booking form input', () => {
+  const original = {
+    startKey: 'old-key',
+    proofKey: 'proof-key',
+    reference: 'HOLD-0123456789ABCDEF',
+  }
+  const fresh = { startKey: 'new-key', reference: 'HOLD-1123456789ABCDEF' }
+  assert.equal(hasCheckoutSubmission(original), true)
+  assert.equal(hasCheckoutSubmission(fresh), false)
+  assert.notEqual(fresh.startKey, original.startKey)
+  assert.notEqual(fresh.reference, original.reference)
+  assert.equal(
+    formFromCheckoutHold({
+      ...checkoutHoldFixture(),
+      booking: { ...checkoutHoldFixture().booking, pricing: { voucher: { code: 'STAY10' } } },
+    }).voucherCode,
+    'STAY10',
+  )
+})
+
 test('session recovery stores credentials and non-personal progress, expires after one day and tolerates blocked storage', (t) => {
   const previousWindow = globalThis.window
   t.after(() => {

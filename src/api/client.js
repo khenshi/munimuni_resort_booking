@@ -11,6 +11,10 @@ export class ApiError extends Error {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = payload?.code
+    if (!this.code && Array.isArray(payload?.errors)) {
+      this.code = payload.errors.find((entry) => entry?.code)?.code
+    }
     this.fieldErrors = (payload?.errors ?? []).reduce((result, entry) => {
       const path = entry.path?.map(String).join('.')
       if (path) result[path] = entry.message

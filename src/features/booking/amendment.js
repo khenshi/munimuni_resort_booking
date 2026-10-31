@@ -11,6 +11,7 @@ export function amendmentDraft(reservation) {
     email: reservation.contact.email ?? '',
     phone: reservation.contact.phone,
     specialRequests: reservation.specialRequests ?? '',
+    voucherCode: reservation.pricing?.voucher?.code ?? '',
     selectedExtras: (reservation.extras ?? []).map((extra) => ({
       extraId: extra.id,
       ...(extra.pricingMode === 'PER_QUANTITY' ? { quantity: String(extra.quantity) } : {}),
@@ -29,6 +30,7 @@ export function amendmentDetails(draft, packageType) {
     email: draft.email.trim().toLowerCase(),
     phone: draft.phone.trim(),
     specialRequests: draft.specialRequests.trim() || null,
+    voucherCode: draft.voucherCode.trim().toUpperCase() || null,
     selectedExtras: draft.selectedExtras.map((selection) => ({
       extraId: selection.extraId,
       ...(selection.quantity !== undefined ? { quantity: Number(selection.quantity) } : {}),

@@ -25,9 +25,12 @@ test('amendment payload preserves saved selections, types quantities, and omits 
   assert.equal(overnight.email, 'new@example.com')
   assert.equal(overnight.guestCount, 3)
   assert.equal(overnight.specialRequests, null)
+  assert.equal(overnight.voucherCode, booking.pricing.voucher?.code ?? null)
   assert.deepEqual(overnight.selectedExtras, [{ extraId: 'extra', quantity: 2 }])
   assert.equal(Object.hasOwn(amendmentDetails(draft, 'DAY_TOUR'), 'endDate'), false)
   assert.ok(!Object.hasOwn(overnight, 'totalAmount'))
+  draft.voucherCode = ' stay10 '
+  assert.equal(amendmentDetails(draft, 'OVERNIGHT').voucherCode, 'STAY10')
 })
 
 test('changed dates reject past, rolled-over and reversed stays without blocking an unchanged saved arrival', () => {

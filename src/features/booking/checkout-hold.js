@@ -128,6 +128,7 @@ export function formFromCheckoutHold(hold) {
       extraId: extra.id,
       ...(extra.quantity == null ? {} : { quantity: extra.quantity }),
     })),
+    voucherCode: hold.booking.pricing?.voucher?.code ?? '',
     paymentOption: hold.paymentOption,
     termsAccepted: false,
   }

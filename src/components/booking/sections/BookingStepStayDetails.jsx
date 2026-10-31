@@ -16,6 +16,7 @@ export default function BookingStepStayDetails({
   isCheckingAvailability,
   endDateError,
   guestInfoErrors,
+  quoteInputError,
 }) {
   const maxGuests = Number.isFinite(Number(maxAllowedGuests)) ? Number(maxAllowedGuests) : undefined
   const fieldClass = 'flex flex-col gap-1.5'
@@ -61,6 +62,35 @@ export default function BookingStepStayDetails({
         </span>{' '}
         Required fields
       </p>
+
+      <div className="col-span-full grid gap-2">
+        <label className={labelClass} htmlFor="voucherCode">
+          Voucher code <span className="font-normal text-ink/50">(optional)</span>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <input
+            id="voucherCode"
+            className={`${inputClass} min-w-0 flex-1 uppercase`}
+            value={formData.voucherCode ?? ''}
+            onChange={(event) => onChange('voucherCode', event.target.value)}
+            placeholder="Enter voucher code"
+            autoComplete="off"
+            aria-invalid={Boolean(quoteInputError)}
+            aria-describedby={quoteInputError ? 'voucherCode-error' : 'voucherCode-help'}
+          />
+          <span
+            className="inline-flex min-h-11 items-center px-2 text-xs text-ink/60"
+            id="voucherCode-help"
+          >
+            Price updates automatically
+          </span>
+        </div>
+        {quoteInputError ? (
+          <p className={errorClass} id="voucherCode-error" role="alert">
+            {quoteInputError}
+          </p>
+        ) : null}
+      </div>
 
       {/* Check-in Date */}
       <div className={fieldClass}>

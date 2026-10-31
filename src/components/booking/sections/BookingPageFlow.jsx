@@ -49,6 +49,8 @@ export default function BookingPageFlow({
   retryBookingExtras,
   retryQuote,
   quoteError,
+  quoteInputError,
+  rejectedPaymentRequest,
   onExtraQuantityValidityChange,
   extrasFieldError,
   checkout,
@@ -174,6 +176,7 @@ export default function BookingPageFlow({
                     checkInValidationMessage={checkInValidationMessage}
                     guestValidationMessage={guestValidationMessage}
                     guestInfoErrors={guestInfoErrors}
+                    quoteInputError={quoteInputError}
                     paymentErrors={paymentErrors}
                     guestCapacityHint={guestCapacityHint}
                     maxAllowedGuests={maxAllowedGuests}
@@ -222,6 +225,27 @@ export default function BookingPageFlow({
                   >
                     {submitError}
                   </p>
+                ) : null}
+
+                {rejectedPaymentRequest ? (
+                  <section
+                    className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4"
+                    aria-label="Payment proof result"
+                  >
+                    <h2 className="text-sm font-semibold text-red-900">
+                      Payment proof not accepted
+                    </h2>
+                    <p className="mt-2 text-sm text-red-900">
+                      {rejectedPaymentRequest.rejectionCode === 'AMOUNT_MISMATCH'
+                        ? 'The submitted amount did not match the required payment.'
+                        : 'The payment window had ended when your proof was received.'}
+                    </p>
+                    <p className="mt-2 text-xs text-red-900/80">
+                      No booking or payment was created. The old hold cannot be reused. Check the
+                      refreshed quote and start a new checkout if you want to try again. This proof
+                      record remains available in booking lookup.
+                    </p>
+                  </section>
                 ) : null}
 
                 <div className="mt-6 flex items-center gap-3 border-t border-ink/12 pt-5 max-[980px]:sticky max-[980px]:bottom-0 max-[980px]:z-20 max-[980px]:grid max-[980px]:grid-cols-[minmax(0,.7fr)_minmax(0,1.3fr)] max-[980px]:bg-white max-[980px]:pt-3">

@@ -36,6 +36,7 @@ import { reconcileSelectedExtras } from '../utils/booking-extras-utils'
 import {
   buildBookingPaymentPayload,
   buildCheckoutHoldPayload,
+  getImmediatePaymentRejection,
   getInitialPayment,
   getPaymentProofError,
   getPaymentReferenceError,
@@ -55,6 +56,7 @@ export default function useBookingPageLogic() {
   const [quoteRevision, setQuoteRevision] = useState(0)
   const [quoteError, setQuoteError] = useState('')
   const [quoteFieldErrors, setQuoteFieldErrors] = useState({})
+  const [quoteInputError, setQuoteInputError] = useState('')
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false)
   const [bookingExtras, setBookingExtras] = useState([])
   const [extrasCatalogType, setExtrasCatalogType] = useState(null)
@@ -63,6 +65,7 @@ export default function useBookingPageLogic() {
   const [extrasReloadKey, setExtrasReloadKey] = useState(0)
   const [areExtraQuantitiesValid, setAreExtraQuantitiesValid] = useState(true)
   const [submitError, setSubmitError] = useState('')
+  const [rejectedPaymentRequest, setRejectedPaymentRequest] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submissionKey = useRef(null)
@@ -176,6 +179,9 @@ export default function useBookingPageLogic() {
       ...(isOvernight ? { endDate: formData.checkOutDate } : {}),
       guestCount: Number(formData.guests),
       selectedExtras: canonicalSelectedExtras(currentSelections),
+      ...(formData.voucherCode.trim()
+        ? { voucherCode: formData.voucherCode.trim().toUpperCase() }
+        : {}),
     }),
     [
       selectedOffer,
@@ -183,6 +189,7 @@ export default function useBookingPageLogic() {
       formData.checkOutDate,
       formData.guests,
       currentSelections,
+      formData.voucherCode,
       isOvernight,
     ],
   )
@@ -249,6 +256,7 @@ export default function useBookingPageLogic() {
       setQuoteRecord(null)
       setIsCheckingAvailability(false)
       setQuoteError('')
+      if (!formData.voucherCode.trim()) setQuoteInputError('')
       setQuoteFieldErrors({})
       return
     }
@@ -265,6 +273,7 @@ export default function useBookingPageLogic() {
         if (active) {
           setQuoteRecord({ inputKey: quoteInputKey, revision: quoteRevision, response: result })
           setQuoteFieldErrors({})
+          setQuoteInputError('')
         }
       } catch (error) {
         if (active) {
@@ -279,7 +288,16 @@ export default function useBookingPageLogic() {
               .map(([, message]) => message)
               .join(' '),
           })
-          setQuoteError(publicErrorMessage(error, 'The reservation estimate could not be loaded.'))
+          setQuoteError(
+            error?.status === 409 && error?.code === 'VOUCHER_UNAVAILABLE'
+              ? 'This voucher is unavailable. Request a fresh quote before continuing.'
+              : publicErrorMessage(error, 'The reservation estimate could not be loaded.'),
+          )
+          setQuoteInputError(
+            formData.voucherCode.trim() && error?.status === 400
+              ? publicErrorMessage(error, 'This voucher cannot be applied to this booking.')
+              : '',
+          )
         }
       } finally {
         if (active) setIsCheckingAvailability(false)
@@ -301,6 +319,7 @@ export default function useBookingPageLogic() {
     quoteInput,
     quoteInputKey,
     quoteRevision,
+    formData.voucherCode,
     hold,
     isRestoring,
   ])
@@ -313,8 +332,9 @@ export default function useBookingPageLogic() {
     if (key === 'phone') value = sanitizePhoneInput(value)
     if (formData[key] === value) return
     if (!hold && key !== 'termsAccepted' && formData[key] !== value) submissionKey.current = null
-    if (['checkInDate', 'checkOutDate', 'guests', 'selectedExtras'].includes(key))
+    if (['checkInDate', 'checkOutDate', 'guests', 'selectedExtras', 'voucherCode'].includes(key))
       setQuoteRecord(null)
+    if (key === 'voucherCode') setQuoteInputError('')
     if (
       key === 'termsAccepted' &&
       value &&
@@ -332,6 +352,7 @@ export default function useBookingPageLogic() {
       'email',
       'address',
       'selectedExtras',
+      'voucherCode',
       'paymentOption',
     ].includes(key)
     const errorKey = key === 'paymentProof' ? 'file' : key
@@ -488,7 +509,26 @@ export default function useBookingPageLogic() {
         idempotencyKey: submissionKey.current.key,
       })
       submissionKey.current = null
-      checkout.complete(paymentRequest)
+      const rejectionCode = getImmediatePaymentRejection(paymentRequest)
+      if (rejectionCode) {
+        const rejectedResult = { ...paymentRequest, rejectionCode, status: 'REJECTED' }
+        checkout.releaseRejected(rejectedResult)
+        setRejectedPaymentRequest(rejectedResult)
+        setFormData((previous) => ({
+          ...previous,
+          paymentProof: null,
+          externalReference: '',
+          termsAccepted: false,
+        }))
+        setStep(4)
+        setQuoteRecord(null)
+        setQuoteRevision((revision) => revision + 1)
+        setSubmitError(
+          'This checkout can no longer be used. Review the latest server quote, then start a new payment window with a new proof submission.',
+        )
+      } else {
+        checkout.complete(paymentRequest)
+      }
     } catch (error) {
       if (hold && !checkout.recovery?.proofKey && [400, 413, 415, 422].includes(error?.status)) {
         checkout.clearProofKey()
@@ -513,7 +553,38 @@ export default function useBookingPageLogic() {
           .map(([, message]) => message)
           .join(' '),
       })
-      setSubmitError(publicErrorMessage(error, 'Your booking and payment could not be submitted.'))
+      const isVoucherUnavailable = error?.status === 409 && error?.code === 'VOUCHER_UNAVAILABLE'
+      setSubmitError(
+        isVoucherUnavailable
+          ? 'This voucher is unavailable. Request a fresh quote before continuing.'
+          : error?.status === 400 && formData.voucherCode.trim()
+            ? publicErrorMessage(error, 'This voucher cannot be applied to this booking.')
+            : publicErrorMessage(error, 'Your booking and payment could not be submitted.'),
+      )
+      if (isVoucherUnavailable) {
+        if (hold) checkout.releaseVoucherConflict()
+        setQuoteRecord(null)
+        setQuoteRevision((revision) => revision + 1)
+        setFormData((previous) => ({
+          ...previous,
+          termsAccepted: false,
+          paymentProof: null,
+          externalReference: '',
+        }))
+        submissionKey.current = null
+        setStep(1)
+        return
+      }
+      if (error?.status === 400 && formData.voucherCode.trim()) {
+        setQuoteInputError(
+          publicErrorMessage(error, 'This voucher cannot be applied to this booking.'),
+        )
+        if (!hold) {
+          setQuoteRecord(null)
+          setQuoteRevision((revision) => revision + 1)
+          setStep(1)
+        }
+      }
       if (error?.status === 409) {
         if (hold || checkout.recovery?.startKey) {
           setSubmitError(
@@ -598,6 +669,8 @@ export default function useBookingPageLogic() {
     retryBookingExtras,
     retryQuote: () => setQuoteRevision((revision) => revision + 1),
     quoteError,
+    quoteInputError,
+    rejectedPaymentRequest,
     onExtraQuantityValidityChange,
     extrasFieldError: quoteFieldErrors.selectedExtras || fieldErrors.selectedExtras,
     activeDateUnavailable: quote?.availability.available === false,

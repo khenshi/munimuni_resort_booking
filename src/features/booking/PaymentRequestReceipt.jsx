@@ -7,6 +7,7 @@ import { formatMoney } from '../offers/utils/public-package'
 import { formatManilaDateTime, formatPaymentOption, formatBookingDate } from './format'
 import { SavedBookingSchedule } from './SavedBookingDetails'
 import { paymentRejectionMessages } from './rejection'
+import VoucherPricingEvidence from './VoucherPricingEvidence'
 
 const labels = {
   PENDING_REVIEW: 'Payment under review',
@@ -207,6 +208,9 @@ export default function PaymentRequestReceipt({ request }) {
             <Field label="Guests charged entrance">{pricing.chargedEntranceGuestCount}</Field>
             <Field label="Extras subtotal">{money(pricing.extrasSubtotal)}</Field>
             <Field label="Booking total">{money(pricing.totalAmount ?? request.totalAmount)}</Field>
+            <Field label="Discount amount">
+              {pricing.discountAmount == null ? 'Not available' : money(pricing.discountAmount)}
+            </Field>
             <Field label="Quoted total at submission">{money(request.quotedTotalAmount)}</Field>
             <Field label="Request total">{money(request.totalAmount)}</Field>
           </dl>
@@ -229,6 +233,7 @@ export default function PaymentRequestReceipt({ request }) {
             ) : null}
           </dl>
         </div>
+        <VoucherPricingEvidence pricing={pricing} />
         <p className="receipt-small-note">
           Amounts are in Philippine pesos (PHP) and reflect the saved request. Submitted payment is
           verified only when staff approves it. Subsequent payments, refunds, and the current

@@ -26,8 +26,10 @@ const {
   getBalancePaymentState,
   getPaymentReferenceError,
   getPaymentProofError,
+  getImmediatePaymentRejection,
 } = await server.ssrLoadModule('/src/features/booking/payment.js')
 const { startCheckoutHold } = await server.ssrLoadModule('/src/api/checkout-holds.js')
+const { quoteReservation } = await server.ssrLoadModule('/src/api/reservations.js')
 const { submitBookingPaymentRequest } = await server.ssrLoadModule(
   '/src/api/booking-payment-requests.js',
 )
@@ -97,6 +99,106 @@ test('payment choices preserve exact server strings and configured percentage', 
   for (const amount of ['0.00', '12.5', 1234.57, '-1.00']) {
     assert.equal(getInitialPayment({ pricing: { totalAmount: amount } }).amount, null)
   }
+})
+
+test('checkout hold payload carries only the server-approved voucher code with booking inputs', () => {
+  const input = {
+    packageId: 'package-id',
+    startDate: '2026-12-01',
+    guestCount: 2,
+    selectedExtras: [],
+    voucherCode: 'STAY10',
+  }
+  const payload = buildCheckoutHoldPayload(input, { ...form, paymentOption: 'FULL' }, quote)
+  assert.equal(payload.voucherCode, 'STAY10')
+  assert.equal(payload.discountAmount, undefined)
+  assert.equal(payload.quotedTotalAmount, undefined)
+})
+
+test('public quote sends voucherCode and never sends a client-calculated discount', async (t) => {
+  const previousWindow = globalThis.window
+  globalThis.window = { setTimeout, clearTimeout }
+  t.after(() => {
+    globalThis.window = previousWindow
+  })
+  let body
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    body = JSON.parse(options.body)
+    return Response.json({ ...quote, pricing: { ...quote.pricing, discountAmount: '25.00' } })
+  })
+  await quoteReservation({
+    packageId: 'pkg',
+    startDate: '2026-12-01',
+    guestCount: 2,
+    voucherCode: 'STAY10',
+  })
+  assert.equal(body.voucherCode, 'STAY10')
+  assert.equal(body.discountAmount, undefined)
+})
+
+test('proof response status distinguishes pending review from immediate rejection and requires released inventory', () => {
+  assert.equal(
+    getImmediatePaymentRejection({ status: 'PENDING_REVIEW', inventoryHeld: true }),
+    null,
+  )
+  assert.equal(
+    getImmediatePaymentRejection({
+      status: 'REJECTED',
+      rejectionCode: 'AMOUNT_MISMATCH',
+      inventoryHeld: true,
+    }),
+    null,
+  )
+  assert.equal(
+    getImmediatePaymentRejection({ status: 'AMOUNT_MISMATCH', inventoryHeld: false }),
+    'AMOUNT_MISMATCH',
+  )
+  assert.equal(
+    getImmediatePaymentRejection({
+      status: 'REJECTED',
+      rejectionCode: 'PAYMENT_WINDOW_EXPIRED',
+      inventoryHeld: false,
+    }),
+    'PAYMENT_WINDOW_EXPIRED',
+  )
+})
+
+test('quote and hold review accept server totals without local discount arithmetic', () => {
+  const pricing = {
+    packageSubtotal: '37500.00',
+    entranceSubtotal: '0.00',
+    extrasSubtotal: '500.00',
+    voucher: { code: 'STAY10', applicationBasis: 'SUBTOTAL', chargeScope: 'PACKAGE_AND_EXTRAS' },
+    discountAmount: '3800.00',
+    totalAmount: '34200.00',
+    discountAllocations: [
+      {
+        type: 'PACKAGE',
+        lineId: 'line-1',
+        date: '2026-12-01',
+        eligibleAmount: '12500.00',
+        discountAmount: '1250.00',
+      },
+      { eligibleAmount: '500.00', discountAmount: '50.00', date: null },
+    ],
+  }
+  const html = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(BookingReservationSummary, {
+        formData: { ...form, checkInDate: '2026-12-01', checkOutDate: '2026-12-02', guests: '2' },
+        selectedOffer: { title: 'Test stay', type: 'OVERNIGHT' },
+        detailsTo: '/packages',
+        quote: { ...quote, pricing },
+      }),
+    ),
+  )
+  assert.match(html, /STAY10/)
+  assert.match(html, /₱3,800\.00/)
+  assert.match(html, /Aggregate discount/)
+  assert.match(html, /line-1/)
+  assert.match(html, /₱34,200\.00/)
 })
 
 test('checkout freezes booking details in a hold, then submits only the held amount and proof', async (t) => {
