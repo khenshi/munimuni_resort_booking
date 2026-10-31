@@ -1,8 +1,11 @@
+import SeasonalRateNotice from '../../../features/booking/SeasonalRateNotice'
 import GuestCounter from '../../shared/inputs/GuestCounter'
 import useTodayISODate from '../../../features/offers/hooks/useTodayISODate'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { checkPackageAvailability } from '../../../api/packages'
+import { quoteReservation } from '../../../api/reservations'
+import { getNightlyPricing } from '../../../features/booking/nightly-pricing'
+import { formatMoney } from '../../../features/offers/utils/public-package'
 import { publicErrorMessage } from '../../../api/client'
 import { getStayDateError, isValidISODate } from '../../../features/offers/utils/availability'
 import OvernightAvailabilityCalendar from './OvernightAvailabilityCalendar'
@@ -13,7 +16,9 @@ export default function PackageOfferDateEditor({
   offerTitle,
   offerSubtitle,
   offerPriceInfo,
-  packageSlug,
+  offerPriceCaption,
+  regularPackage,
+  packageId,
   packageType,
   maxGuests,
   includedGuests,
@@ -48,7 +53,7 @@ export default function PackageOfferDateEditor({
   const hasCompleteRange =
     !isOvernight || (isValidISODate(checkOutDate) && checkOutDate > checkInDate)
   const canCheck = Boolean(
-    packageSlug &&
+    packageId &&
     isValidISODate(checkInDate) &&
     hasGuestCount &&
     !isPastOrTodaySelected &&
@@ -56,7 +61,7 @@ export default function PackageOfferDateEditor({
     hasCompleteRange,
   )
   const requestKey = JSON.stringify([
-    packageSlug,
+    packageId,
     packageType,
     checkInDate,
     checkOutDate,
@@ -64,10 +69,22 @@ export default function PackageOfferDateEditor({
     retryVersion,
   ])
   const currentRequest = requestState.key === requestKey ? requestState : null
-  const availability = canCheck ? currentRequest?.data : null
+  const quote = canCheck ? currentRequest?.data : null
+  const availability = quote?.availability
+  const nightly = getNightlyPricing(quote?.pricing)
+  const guestRate = quote?.pricing?.breakdown?.find(
+    (entry) => entry.sourcePackageId === packageId && entry.unit === 'PER_GUEST',
+  )
+  const hasDateInput = Boolean(checkInDate || checkOutDate)
   const isChecking = canCheck && (!currentRequest || currentRequest.status === 'pending')
   const error = currentRequest?.error || ''
-  const canBook = Boolean(canCheck && availability?.available === true && !isChecking && !error)
+  const canBook = Boolean(
+    canCheck &&
+    availability?.available === true &&
+    !isChecking &&
+    !error &&
+    quote?.pricing?.totalAmount,
+  )
   const isUnavailableForSelectedDate = availability?.available === false
   const remainingDayTourCapacity = availability?.dayTourCapacity?.remaining
   const unavailableReasonMessages = {
@@ -97,9 +114,9 @@ export default function PackageOfferDateEditor({
             : !hasCompleteRange
               ? 'Choose a check-out date after check-in.'
               : error
-                ? 'Availability not confirmed.'
+                ? 'Price and availability not confirmed.'
                 : isChecking
-                  ? 'Checking availability...'
+                  ? 'Updating price and availability…'
                   : isUnavailableForSelectedDate
                     ? availabilityReason || `This offer is unavailable on ${checkInDate}.`
                     : availability?.available
@@ -112,10 +129,12 @@ export default function PackageOfferDateEditor({
     const timer = setTimeout(async () => {
       setRequestState({ key: requestKey, status: 'pending', data: null, error: '' })
       try {
-        const data = await checkPackageAvailability(packageSlug, {
+        const data = await quoteReservation({
+          packageId,
           startDate: checkInDate,
-          endDate: isOvernight ? checkOutDate : undefined,
-          guestCount,
+          ...(isOvernight ? { endDate: checkOutDate } : {}),
+          guestCount: parsedGuestCount,
+          selectedExtras: [],
         })
         if (active) setRequestState({ key: requestKey, status: 'done', data, error: '' })
       } catch (requestError) {
@@ -126,8 +145,8 @@ export default function PackageOfferDateEditor({
             data: null,
             error:
               requestError?.status === 500
-                ? 'The resort could not confirm availability. Please try again.'
-                : publicErrorMessage(requestError, 'Availability could not be checked.'),
+                ? 'The resort could not confirm price and availability. Please try again.'
+                : publicErrorMessage(requestError, 'Price and availability could not be checked.'),
           })
       }
     }, 350)
@@ -135,7 +154,7 @@ export default function PackageOfferDateEditor({
       active = false
       clearTimeout(timer)
     }
-  }, [canCheck, requestKey, packageSlug, isOvernight, checkInDate, checkOutDate, guestCount])
+  }, [canCheck, requestKey, packageId, isOvernight, checkInDate, checkOutDate, parsedGuestCount])
 
   const handleBookNow = () => {
     if (!canBook || getStayDateError({ checkInDate, checkOutDate, isOvernight })) return
@@ -186,9 +205,45 @@ export default function PackageOfferDateEditor({
         >
           Plan your visit
         </h2>
-        {offerPriceInfo ? (
-          <p className="text-[22px] leading-snug font-semibold text-ink">{offerPriceInfo}</p>
-        ) : null}
+        <div aria-live="polite" aria-atomic="true">
+          <p className="mb-1 text-xs text-ink/60">
+            {hasDateInput ? 'Your selected dates' : offerPriceCaption || 'Regular rate'}
+          </p>
+          {isChecking ? (
+            <p className="text-lg font-semibold text-ink">Updating price…</p>
+          ) : quote?.pricing ? (
+            <>
+              <p className="text-[22px] leading-snug font-semibold text-ink">
+                {nightly
+                  ? `${formatMoney(nightly.average)} ${nightly.mixed ? 'average / night' : '/ night'}`
+                  : guestRate
+                    ? `${formatMoney(guestRate.unitPrice)} / guest`
+                    : formatMoney(quote.pricing.packageSubtotal)}
+              </p>
+              <p className="mt-2 text-sm font-medium text-ink">
+                {formatMoney(quote.pricing.totalAmount)} total
+                {nightly
+                  ? ` for ${nightly.nights} ${nightly.nights === 1 ? 'night' : 'nights'}`
+                  : ''}
+                {` · ${parsedGuestCount} ${parsedGuestCount === 1 ? 'guest' : 'guests'}`}
+              </p>
+              <SeasonalRateNotice pricing={quote.pricing} regularPackage={regularPackage} />
+            </>
+          ) : hasDateInput ? (
+            <p className="text-sm text-ink/65">
+              {error
+                ? 'Price unavailable. Please retry.'
+                : 'Select valid dates and guests to see your price.'}
+            </p>
+          ) : (
+            <>
+              <p className="text-[22px] leading-snug font-semibold text-ink">{offerPriceInfo}</p>
+              <p className="mt-2 text-xs text-ink/60">
+                Varies by date. Select dates for exact pricing.
+              </p>
+            </>
+          )}
+        </div>
       </header>
 
       <div className="grid gap-5 p-5 sm:p-6">
@@ -279,7 +334,7 @@ export default function PackageOfferDateEditor({
               onClick={() => setRetryVersion((version) => version + 1)}
               disabled={isChecking}
             >
-              Retry availability
+              Retry price and availability
             </button>
           </div>
         ) : null}
@@ -308,7 +363,7 @@ export default function PackageOfferDateEditor({
           onClick={handleBookNow}
           disabled={!canBook}
         >
-          {isChecking ? 'Checking availability...' : 'Book now'}
+          {isChecking ? 'Updating price and availability…' : 'Book now'}
         </button>
       </div>
     </section>

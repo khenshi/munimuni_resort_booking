@@ -1,3 +1,5 @@
+import SeasonalRateNotice from '../../../../../../features/booking/SeasonalRateNotice'
+import { formatMoney } from '../../../../../../features/offers/utils/public-package'
 import PackageCardGallery from './PackageCardGallery'
 import { Link } from 'react-router-dom'
 
@@ -67,10 +69,22 @@ export default function PackageOfferCard({
       </div>
       <div className="package-card-actions">
         <div className="package-card-price">
-          <p className="mb-1 text-xs text-ink/60">Package rate</p>
-          <p className="font-body text-[18px] leading-snug font-semibold text-ink">
+          <p className="mb-1 text-xs text-ink/60">{offer.priceCaption || 'Regular rate'}</p>
+          <p className="whitespace-nowrap font-body text-[18px] leading-snug font-semibold text-ink">
             {offer.priceLabel}
           </p>
+          {offer.pricingQuote ? (
+            <>
+              <p className="mt-1 text-xs text-ink/65">
+                {formatMoney(offer.pricingQuote.pricing.totalAmount)} total for selected dates
+              </p>
+              <SeasonalRateNotice pricing={offer.pricingQuote.pricing} regularPackage={offer} />
+            </>
+          ) : !offer.hasSelectedDates ? (
+            <p className="mt-1 text-[11px] text-ink/60">Varies by date</p>
+          ) : (
+            <p className="mt-1 text-[11px] text-ink/60">Confirm dates and guests to see pricing</p>
+          )}
         </div>
         <div className="package-card-buttons">
           {bookingTo ? (

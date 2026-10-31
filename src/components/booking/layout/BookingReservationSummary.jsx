@@ -1,9 +1,11 @@
+import { getRateNotice } from '../../../features/booking/rate-notice'
 import { formatBookingDate } from '../../../features/booking/format'
 import { isValidISODate } from '../../../features/offers/utils/availability'
 import { bookingPanelClass, bookingDisclosureClass } from './booking-styles'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatMoney } from '../../../features/offers/utils/public-package'
+import { getNightlyPricing } from '../../../features/booking/nightly-pricing'
 import { getInitialPayment } from '../../../features/booking/payment'
 
 function SummaryDate({ label, value }) {
@@ -43,6 +45,9 @@ export default function BookingReservationSummary({
   checkoutLocked = false,
 }) {
   const [isOpen, setIsOpen] = useState(true)
+  const nightly = !isLoadingQuote ? getNightlyPricing(quote?.pricing) : null
+  const rateNotice = !isLoadingQuote ? getRateNotice(quote?.pricing, selectedOffer) : null
+  const hasDiscount = Boolean(nightly && !nightly.mixed && rateNotice?.includes('off regular rate'))
   const payment = getInitialPayment(quote, formData.paymentOption)
   const editSelectionTo = buildEditSelectionTo(detailsTo, formData)
 
@@ -139,24 +144,52 @@ export default function BookingReservationSummary({
           <h3 className="mt-4 text-sm leading-relaxed font-medium text-ink">
             {selectedOffer.title}
           </h3>
-          <p className="mt-2 text-xs leading-relaxed text-ink/60">
-            {selectedOffer.priceLabel || selectedOffer.priceInfo}
-          </p>
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs leading-relaxed">
+            {hasDiscount ? (
+              <del className="text-ink/45" aria-label="Regular nightly rate">
+                {formatMoney(selectedOffer.basePrice)}
+              </del>
+            ) : null}
+            <span className={hasDiscount ? 'font-medium text-ink' : 'text-ink/60'}>
+              {isOvernight
+                ? isLoadingQuote
+                  ? 'Updating price…'
+                  : nightly
+                    ? `${formatMoney(nightly.average)} ${nightly.mixed ? 'average / night' : '/ night'}`
+                    : quote
+                      ? 'See booking total for your selected dates'
+                      : 'Select dates to see your nightly rate'
+                : selectedOffer.priceLabel || selectedOffer.priceInfo}
+            </span>
+            {rateNotice ? (
+              <span className="text-ink/60">
+                {hasDiscount ? rateNotice.replace(' off regular rate', ' off') : rateNotice}
+              </span>
+            ) : null}
+          </div>
+          {nightly && !nightly.mixed && nightly.nights > 1 ? (
+            <p className="mt-1 text-xs text-ink/60">
+              {nightly.nights} nights × {formatMoney(nightly.average)}
+            </p>
+          ) : null}
           {quote?.schedule?.checkInTime || quote?.schedule?.checkOutTime ? (
-            <dl className="mt-3 grid gap-2 text-xs text-ink/65">
-              {quote.schedule.checkInTime ? (
-                <div className="flex justify-between gap-3">
-                  <dt>{isOvernight ? 'Check-in' : 'Arrival'}</dt>
-                  <dd className="m-0">From {quote.schedule.checkInTime}</dd>
-                </div>
-              ) : null}
-              {quote.schedule.checkOutTime ? (
-                <div className="flex justify-between gap-3">
-                  <dt>{isOvernight ? 'Check-out' : 'Departure'}</dt>
-                  <dd className="m-0">Until {quote.schedule.checkOutTime}</dd>
-                </div>
-              ) : null}
-            </dl>
+            <div className="mt-4">
+              <p className="mb-2 text-[11px] font-medium text-ink/50">Stay schedule</p>
+              <dl className="grid gap-2 text-xs text-ink/65">
+                {quote.schedule.checkInTime ? (
+                  <div className="flex justify-between gap-3">
+                    <dt>{isOvernight ? 'Check-in' : 'Arrival'}</dt>
+                    <dd className="m-0">From {quote.schedule.checkInTime}</dd>
+                  </div>
+                ) : null}
+                {quote.schedule.checkOutTime ? (
+                  <div className="flex justify-between gap-3">
+                    <dt>{isOvernight ? 'Check-out' : 'Departure'}</dt>
+                    <dd className="m-0">Until {quote.schedule.checkOutTime}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </div>
           ) : null}
           {formData.specialRequest ? (
             <p className="mt-3 text-xs leading-relaxed break-words text-ink/65">
@@ -214,6 +247,40 @@ export default function BookingReservationSummary({
             </p>
           ) : quote ? (
             <>
+              {nightly &&
+              (nightly.mixed ||
+                quote.extras?.length ||
+                Number(quote.pricing.entranceSubtotal) > 0) ? (
+                <details className="mb-4 group/rates">
+                  <summary className={bookingDisclosureClass}>
+                    View price details
+                    <span className="group-open/rates:rotate-180" aria-hidden="true">
+                      ⌄
+                    </span>
+                  </summary>
+                  <dl className="mt-3 grid gap-3 text-xs text-ink/65">
+                    {nightly.entries.map((entry) => (
+                      <div
+                        className="flex justify-between gap-3"
+                        key={`${entry.date}-${entry.sourcePackageId}`}
+                      >
+                        <dt>
+                          <time dateTime={entry.date}>{formatBookingDate(entry.date)}</time>
+                        </dt>
+                        <dd className="m-0 shrink-0 text-ink">{formatMoney(entry.subtotal)}</dd>
+                      </div>
+                    ))}
+                    <div className="flex justify-between gap-3 border-t border-ink/10 pt-3 font-medium">
+                      <dt>
+                        Stay subtotal · {nightly.nights} {nightly.nights === 1 ? 'night' : 'nights'}
+                      </dt>
+                      <dd className="m-0 shrink-0 text-ink">
+                        {formatMoney(quote.pricing.packageSubtotal)}
+                      </dd>
+                    </div>
+                  </dl>
+                </details>
+              ) : null}
               {quote.extras?.length ? (
                 <dl className="mb-4 grid gap-2.5 text-xs text-ink/65">
                   {quote.extras.map((extra) => (
@@ -233,17 +300,10 @@ export default function BookingReservationSummary({
               ) : null}
               <dl>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs font-medium text-ink/65">
-                  <dt>
-                    {payment.option === 'DOWNPAYMENT'
-                      ? 'Downpayment due now'
-                      : 'Full payment due now'}
-                  </dt>
-                  {payment.option === 'DOWNPAYMENT' ||
-                  payment.amount !== quote.pricing.totalAmount ? (
-                    <dd className="m-0 text-base font-semibold text-ocean">
-                      {payment.amount ? formatMoney(payment.amount) : 'Updating…'}
-                    </dd>
-                  ) : null}
+                  <dt>{payment.option === 'DOWNPAYMENT' ? 'Downpayment due now' : 'Due now'}</dt>
+                  <dd className="m-0 text-base font-semibold text-ink">
+                    {payment.amount ? formatMoney(payment.amount) : 'Updating…'}
+                  </dd>
                 </div>
               </dl>
               {!quote.availability.available ? (

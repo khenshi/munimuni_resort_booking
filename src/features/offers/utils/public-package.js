@@ -8,13 +8,11 @@ export function formatMoney(value) {
 }
 
 export function packagePriceLabel(item) {
-  if (item.pricingMode === 'PER_PERSON') {
-    return `${formatMoney(item.weekdayPricePerGuest)}–${formatMoney(item.weekendPricePerGuest)} / guest`
-  }
-  if (item.type === 'OVERNIGHT') {
-    return `${formatMoney(item.basePrice)} / night`
-  }
-  return formatMoney(item.basePrice)
+  const price = formatMoney(item.basePrice)
+  if (!price) return 'Select dates for pricing'
+  if (item.pricingMode === 'PER_PERSON') return `${price} / guest`
+  if (item.type === 'OVERNIGHT') return `${price} / night`
+  return price
 }
 
 export function toOffer(item) {
@@ -28,6 +26,7 @@ export function toOffer(item) {
     description: item.shortDescription || item.description || '',
     price: Number(item.basePrice ?? item.weekdayPricePerGuest ?? 0),
     priceLabel: packagePriceLabel(item),
+    priceCaption: 'Regular rate',
     paxMin: 1,
     paxMax: capacity,
     paxLabel: capacity ? `Up to ${capacity} guests` : 'Per guest',
