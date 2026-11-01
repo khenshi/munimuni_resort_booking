@@ -1,8 +1,69 @@
-const statuses = ['PENDING', 'AWAITING_CONTACT', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'SUPERSEDED']
+const statuses = [
+  'PENDING',
+  'AWAITING_CONTACT',
+  'AWAITING_PAYMENT',
+  'APPROVED',
+  'REJECTED',
+  'WITHDRAWN',
+  'SUPERSEDED',
+  'EXPIRED',
+]
 const money = (value) => typeof value === 'string' && /^(?:0|[1-9]\d{0,9})\.\d{2}$/.test(value)
 const nullableText = (value) => value === null || typeof value === 'string'
+const nullableMoney = (value) => value === null || value === undefined || money(value)
+const nullableDate = (value) => value === null || value === undefined || Number.isFinite(Date.parse(value))
 const fail = () => {
   throw new Error('The booking request response could not be read. Please refresh.')
+}
+
+function parsePaymentFields(value) {
+  const fields = {}
+  if ('paymentDueAt' in value) {
+    if (!nullableDate(value.paymentDueAt)) fail()
+    fields.paymentDueAt = value.paymentDueAt
+  }
+  if ('acceptedPaymentAmounts' in value) {
+    if (
+      value.acceptedPaymentAmounts !== null &&
+      (!Array.isArray(value.acceptedPaymentAmounts) || !value.acceptedPaymentAmounts.every(money))
+    )
+      fail()
+    fields.acceptedPaymentAmounts = value.acceptedPaymentAmounts
+  }
+  for (const field of ['requiredPayment', 'paymentShortfall', 'fullPaymentAmount']) {
+    if (field in value) {
+      if (!nullableMoney(value[field])) fail()
+      fields[field] = value[field]
+    }
+  }
+  if ('paymentOption' in value) {
+    if (value.paymentOption !== null && !['FULL', 'DOWNPAYMENT'].includes(value.paymentOption))
+      fail()
+    fields.paymentOption = value.paymentOption
+  }
+  if ('depositPercentage' in value) {
+    if (
+      value.depositPercentage !== null &&
+      (!Number.isInteger(value.depositPercentage) ||
+        value.depositPercentage < 1 ||
+        value.depositPercentage > 99)
+    )
+      fail()
+    fields.depositPercentage = value.depositPercentage
+  }
+  if ('refundTiming' in value) {
+    if (value.refundTiming !== null && typeof value.refundTiming !== 'string') fail()
+    fields.refundTiming = value.refundTiming
+  }
+  if ('refundTimingOptions' in value) {
+    if (
+      !Array.isArray(value.refundTimingOptions) ||
+      !value.refundTimingOptions.every((option) => typeof option === 'string')
+    )
+      fail()
+    fields.refundTimingOptions = value.refundTimingOptions
+  }
+  return fields
 }
 
 /** Project only guest-visible fields, even if an unexpected private field reaches the client. */
@@ -54,6 +115,7 @@ export function parseGuestBookingChange(value) {
     decidedAt: value.decidedAt,
     settlement,
     feeQuote,
+    ...parsePaymentFields(value),
   }
 }
 

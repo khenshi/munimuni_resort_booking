@@ -1,10 +1,12 @@
 export const requestStatuses = {
   PENDING: 'Awaiting staff review',
   AWAITING_CONTACT: 'Please contact the resort',
+  AWAITING_PAYMENT: 'Payment needed for approved change',
   APPROVED: 'Approved',
   REJECTED: 'Not approved',
   WITHDRAWN: 'Withdrawn',
   SUPERSEDED: 'Replaced by a newer request',
+  EXPIRED: 'Payment window expired',
 }
 export const requestKinds = {
   AMENDMENT: 'Booking change',

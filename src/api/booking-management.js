@@ -24,11 +24,11 @@ export function getBookingFeePolicy(managementToken) {
   })
 }
 
-export function previewBookingAmendment(managementToken, details) {
+export function previewBookingAmendment(managementToken, details, options = {}) {
   return apiRequest('/public/booking-management/preview', {
     method: 'POST',
     headers: { Authorization: `Bearer ${managementToken}` },
-    body: JSON.stringify({ kind: 'AMENDMENT', details }),
+    body: JSON.stringify({ kind: 'AMENDMENT', ...options, details }),
   })
 }
 
@@ -64,11 +64,39 @@ export async function listBookingChanges(managementToken, page = 1) {
   )
 }
 
+export async function getBookingChange(managementToken, id) {
+  let page = 1
+  while (true) {
+    const result = await listBookingChanges(managementToken, page)
+    const match = result.data.find((item) => item.id === id)
+    if (match) return match
+    if (!result.data.length || page * result.limit >= result.total) return null
+    page += 1
+  }
+}
+
 export async function withdrawBookingChange(managementToken, id) {
   return parseGuestBookingChange(
     await apiRequest(`/public/booking-management/requests/${encodeURIComponent(id)}/withdraw`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${managementToken}` },
     }),
+  )
+}
+
+export function submitBookingChangePaymentProof(managementToken, changeId, fields) {
+  const form = new FormData()
+  form.append('amount', fields.amount)
+  form.append('externalReference', fields.externalReference)
+  form.append('idempotencyKey', fields.idempotencyKey)
+  form.append('file', fields.file)
+  return apiRequest(
+    `/public/booking-management/requests/${encodeURIComponent(changeId)}/payment-submissions`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${managementToken}` },
+      body: form,
+      timeout: 30000,
+    },
   )
 }

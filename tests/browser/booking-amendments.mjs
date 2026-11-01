@@ -67,6 +67,7 @@ try {
       withdrawals: [],
       historyFail: false,
       withdrawFail: false,
+      paymentProofs: [],
     }
     await page.route('**/*', async (route) => {
       const request = route.request()
@@ -189,7 +190,7 @@ try {
             bookingVersion: state.version,
             proposal: body.kind === 'CANCELLATION' ? null : proposal,
             feeQuote: {
-              version: 1,
+              version: 2,
               configuredFee: '123.45',
               appliedFee: '123.45',
               refundableBeforeFee: '0.00',
@@ -201,8 +202,25 @@ try {
             },
             balanceDue: '1735.79',
             maximumRefund: body.kind === 'CANCELLATION' ? '3076.55' : '0.00',
+            paymentOption: body.kind === 'AMENDMENT' ? body.paymentOption : null,
+            acceptedPaymentAmounts: body.kind === 'AMENDMENT' ? [] : null,
+            requiredPayment: body.kind === 'AMENDMENT' ? '1735.79' : null,
+            paymentShortfall: body.kind === 'AMENDMENT' ? '0.00' : null,
+            fullPaymentAmount: body.kind === 'AMENDMENT' ? '1735.79' : null,
+            refundTimingOptions: [],
+            refundTiming: body.refundTiming ?? null,
+            submissionEligibility: {
+              canSubmit: true,
+              reason: null,
+              cutoffAt: null,
+              serverNow: new Date((await page.evaluate(() => Date.now()))).toISOString(),
+            },
           }
         }
+      } else if (path.endsWith('/payment-submissions')) {
+        assert.match(request.headers().authorization ?? '', /^Bearer [ab]{64}$/)
+        state.paymentProofs.push({ body: request.postData(), token: request.headers().authorization })
+        data = { id: 'payment-proof-1', status: 'PENDING' }
       } else if (path.endsWith('/withdraw')) {
         state.withdrawals.push(path)
         const item = state.pending
@@ -387,6 +405,7 @@ try {
     await flow.review()
     assert.deepEqual(state.previews[0], {
       kind: 'AMENDMENT',
+      paymentOption: 'FULL',
       details: {
         packageId: alternateId,
         startDate: '2030-12-03',
@@ -504,6 +523,48 @@ try {
       await flow.modal.getByRole('button', { name: 'Review changes and fees' }).count(),
       0,
     )
+    await flow.done()
+  }
+  {
+    const flow = await setup(375)
+    const paymentRequest = {
+      id: 'change-payment',
+      kind: 'AMENDMENT',
+      status: 'AWAITING_PAYMENT',
+      source: 'GUEST',
+      bookingVersion: 7,
+      guestReason: 'We need to move our stay.',
+      guestMessage: 'Your change was approved. Please complete payment.',
+      createdAt: '2026-10-24T04:00:00Z',
+      decidedAt: '2026-10-24T05:00:00Z',
+      feeQuote: null,
+      settlement: null,
+      paymentDueAt: '2030-01-10T04:00:00Z',
+      acceptedPaymentAmounts: ['1735.79'],
+      requiredPayment: '1735.79',
+      paymentShortfall: '1735.79',
+      fullPaymentAmount: '1735.79',
+      paymentOption: 'FULL',
+      depositPercentage: null,
+    }
+    flow.state.history = [paymentRequest]
+    const history = flow.page.getByRole('region', { name: 'Requests & refunds' })
+    await history.getByRole('button', { name: 'Refresh history' }).click()
+    await history.getByText('Payment needed for approved change', { exact: true }).waitFor()
+    await history.getByText('Payment deadline:', { exact: false }).waitFor()
+    await history.getByLabel('Payment reference', { exact: true }).fill('CHANGE-173579')
+    await history.getByLabel('Payment proof image', { exact: true }).setInputFiles({
+      name: 'proof.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('payment proof'),
+    })
+    await history.getByRole('button', { name: 'Submit payment proof', exact: true }).click()
+    await history.getByText(/Payment proof submitted for staff review/).waitFor()
+    assert.equal(flow.state.paymentProofs.length, 1)
+    assert.match(flow.state.paymentProofs[0].body, /name="amount"[\s\S]*1735\.79/)
+    assert.match(flow.state.paymentProofs[0].body, /name="externalReference"[\s\S]*CHANGE-173579/)
+    assert.match(flow.state.paymentProofs[0].body, /name="idempotencyKey"/)
+    assert.equal(flow.state.paymentProofs[0].token, `Bearer ${'a'.repeat(64)}`)
     await flow.done()
   }
   for (const width of [1366, 375]) {

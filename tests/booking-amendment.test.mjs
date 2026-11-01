@@ -61,6 +61,19 @@ test('preview validation refuses incomplete financial values instead of turning 
     proposal: booking,
     balanceDue: '123.45',
     maximumRefund: '0.00',
+    paymentOption: 'FULL',
+    acceptedPaymentAmounts: [],
+    requiredPayment: '123.45',
+    paymentShortfall: '0.00',
+    fullPaymentAmount: '123.45',
+    refundTimingOptions: [],
+    refundTiming: null,
+    submissionEligibility: {
+      canSubmit: true,
+      reason: null,
+      cutoffAt: null,
+      serverNow: new Date().toISOString(),
+    },
     feeQuote: Object.fromEntries(
       [
         'configuredFee',
@@ -74,6 +87,7 @@ test('preview validation refuses incomplete financial values instead of turning 
       ].map((key) => [key, '123.45']),
     ),
   }
+  preview.feeQuote.version = 2
   assert.equal(isAmendmentPreview(preview), true)
   assert.equal(
     isAmendmentPreview({

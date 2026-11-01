@@ -853,6 +853,7 @@ export default function ManageBookingPage() {
                 onUnauthorized={clearManagement}
                 onRecords={setChangeRecords}
                 uncertainKind={uncertainKind}
+                onUncertainChange={setUncertainKind}
               />
             </div>
           ) : null}

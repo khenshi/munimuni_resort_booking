@@ -12,7 +12,7 @@ import GuestCounter from '../../components/shared/inputs/GuestCounter'
 import BookingPackageOverview from '../../components/booking/layout/BookingPackageOverview'
 import useTodayISODate from '../offers/hooks/useTodayISODate'
 import { addDaysToISODate, isValidISODate } from '../offers/utils/availability'
-import { formatBookingDate } from './format'
+import { formatBookingDate, formatPaymentOption } from './format'
 import { formatMoney, packagePriceLabel, toOffer } from '../offers/utils/public-package'
 import {
   SavedBookingExtras,
@@ -43,6 +43,13 @@ function requestError(error) {
   if (error?.status === 400 || error?.status === 422)
     return error.message || 'Check the highlighted fields.'
   return 'We could not finish this request. Check your connection and try again.'
+}
+
+function refundTimingLabel(value) {
+  return {
+    NOW: 'As soon as staff records the refund',
+    CHECK_IN_DAY: 'On check-in day',
+  }[value] ?? value.replaceAll('_', ' ').toLowerCase()
 }
 
 function AmendmentSection({ title, summary, children }) {
@@ -92,6 +99,10 @@ export default function BookingAmendmentPanel({
   const [pending, setPending] = useState(null)
   const [preview, setPreview] = useState(null)
   const [acknowledged, setAcknowledged] = useState(false)
+  const [paymentOption, setPaymentOption] = useState(
+    reservation.deposit?.paymentOption === 'DOWNPAYMENT' ? 'DOWNPAYMENT' : 'FULL',
+  )
+  const [refundTiming, setRefundTiming] = useState(null)
   const [reason, setReason] = useState('')
   const [attempt, setAttempt] = useState(null)
   const [submitted, setSubmitted] = useState(null)
@@ -113,6 +124,19 @@ export default function BookingAmendmentPanel({
       : packages.find((item) => item.id === draft.packageId)
   const packageType = selectedPackage?.type
   const catalogPackage = packages.find((item) => item.id === draft.packageId)
+  const depositPercentage = reservation.deposit?.percentage
+  const paymentOptions = [
+    { value: 'FULL', label: 'Full payment' },
+    ...(reservation.deposit?.paymentOption === 'DOWNPAYMENT' ||
+    (Number.isInteger(depositPercentage) && depositPercentage > 0 && depositPercentage < 100)
+      ? [
+          {
+            value: 'DOWNPAYMENT',
+            label: formatPaymentOption('DOWNPAYMENT', depositPercentage) ?? 'Downpayment',
+          },
+        ]
+      : []),
+  ]
   const hasPackageRate =
     catalogPackage &&
     (catalogPackage.pricingMode === 'PER_PERSON'
@@ -124,15 +148,31 @@ export default function BookingAmendmentPanel({
     Date.parse(preview.expiresAt) > now &&
     (reservation.bookingVersion === undefined ||
       preview.bookingVersion === reservation.bookingVersion)
+  const refundTimingOptions = Array.isArray(preview?.refundTimingOptions)
+    ? preview.refundTimingOptions
+    : []
+  const previewPaymentLabel = formatPaymentOption(
+    preview?.paymentOption,
+    preview?.depositPercentage,
+  )
+  const previewChoicesReady =
+    !refundTimingOptions.length ||
+    (Boolean(refundTiming) && preview?.refundTiming === refundTiming)
+  const previewReady =
+    Boolean(previewCurrent) &&
+    previewChoicesReady &&
+    preview?.submissionEligibility?.canSubmit !== false
   const activeSession = session && Date.parse(session.expiresAt) > now
   const submittedTitle =
     {
       PENDING: 'Request sent for staff review',
       AWAITING_CONTACT: 'Please contact the resort about your request',
+      AWAITING_PAYMENT: 'Payment needed for approved change',
       APPROVED: cancellation ? 'Cancellation approved' : 'Booking change approved',
       REJECTED: 'Request not approved',
       WITHDRAWN: 'Request withdrawn',
       SUPERSEDED: 'Request replaced by a newer change',
+      EXPIRED: 'Payment window expired',
     }[submitted?.status] ?? 'Request received'
 
   useEffect(() => {
@@ -182,10 +222,12 @@ export default function BookingAmendmentPanel({
       if (label === 'preview' && failure?.status === 409) {
         setPreview(null)
         setAcknowledged(false)
+        setRefundTiming(null)
       }
       if (failure?.status === 409 && failure?.code === 'VOUCHER_UNAVAILABLE') {
         setPreview(null)
         setAcknowledged(false)
+        setRefundTiming(null)
       }
       if (failure?.status === 401) onUnauthorized()
       else {
@@ -275,7 +317,16 @@ export default function BookingAmendmentPanel({
     setDraft((current) => ({ ...current, [field]: value }))
     setPreview(null)
     setAcknowledged(false)
+    setRefundTiming(null)
     setErrors({})
+    setError('')
+  }
+
+  const changePaymentOption = (value) => {
+    setPaymentOption(value)
+    setPreview(null)
+    setRefundTiming(null)
+    setAcknowledged(false)
     setError('')
   }
 
@@ -291,6 +342,26 @@ export default function BookingAmendmentPanel({
     if (next) void loadExtras(next.type)
   }
 
+  const requestPreview = (nextRefundTiming = refundTiming) =>
+    run('preview', async (current) => {
+      const result = cancellation
+        ? await previewBookingCancellation(session.managementToken)
+        : await previewBookingAmendment(
+            session.managementToken,
+            amendmentDetails(draft, packageType),
+            {
+              paymentOption,
+              ...(nextRefundTiming ? { refundTiming: nextRefundTiming } : {}),
+            },
+          )
+      if (!current()) return
+      if (!isBookingChangePreview(result, kind)) throw new Error('Invalid preview response')
+      setPreview(result)
+      setRefundTiming(result.refundTiming ?? nextRefundTiming ?? null)
+      setNow(Date.now())
+      setAcknowledged(false)
+    })
+
   const review = (event) => {
     event.preventDefault()
     if ((!cancellation && (extrasBusy || extras.type !== packageType)) || !catalogReady || blocked)
@@ -301,19 +372,7 @@ export default function BookingAmendmentPanel({
       setErrors(validation)
       return
     }
-    void run('preview', async (current) => {
-      const result = cancellation
-        ? await previewBookingCancellation(session.managementToken)
-        : await previewBookingAmendment(
-            session.managementToken,
-            amendmentDetails(draft, packageType),
-          )
-      if (!current()) return
-      if (!isBookingChangePreview(result, kind)) throw new Error('Invalid preview response')
-      setPreview(result)
-      setNow(Date.now())
-      setAcknowledged(false)
-    })
+    void requestPreview()
   }
 
   const refreshBooking = async (current) => {
@@ -328,7 +387,7 @@ export default function BookingAmendmentPanel({
   const submit = () => {
     if (
       !attempt &&
-      (!acknowledged || !previewCurrent || Date.parse(preview.expiresAt) <= Date.now())
+      (!acknowledged || !previewReady || Date.parse(preview.expiresAt) <= Date.now())
     )
       return
     const payload = attempt ?? {
@@ -457,7 +516,11 @@ export default function BookingAmendmentPanel({
                 <p className="text-sm text-ink/70">
                   {submitted.status === 'APPROVED'
                     ? 'Check the latest booking summary for the approved result.'
-                    : 'Your booking stays unchanged unless staff approves the request. Submitting a request does not take a payment.'}
+                    : submitted.status === 'AWAITING_PAYMENT'
+                      ? 'Staff approved the request. Submit the exact payment shown in request history before the deadline.'
+                      : submitted.status === 'EXPIRED'
+                        ? 'The payment or request window expired. Start a fresh preview if you still need this change.'
+                        : 'Your booking stays unchanged unless staff approves the request. Submitting a request does not take a payment.'}
                 </p>
                 {submitted.guestMessage ? (
                   <p className="text-sm">{submitted.guestMessage}</p>
@@ -543,22 +606,83 @@ export default function BookingAmendmentPanel({
                       <dd className="mt-1 font-semibold">{formatMoney(amount)}</dd>
                     </div>
                   ))}
+                  {!cancellation && previewPaymentLabel ? (
+                    <div>
+                      <dt className="text-xs text-ink/55">Payment option</dt>
+                      <dd className="mt-1 font-semibold">{previewPaymentLabel}</dd>
+                    </div>
+                  ) : null}
+                  {!cancellation && preview.requiredPayment ? (
+                    <div>
+                      <dt className="text-xs text-ink/55">Payment required</dt>
+                      <dd className="mt-1 font-semibold">
+                        {formatMoney(preview.requiredPayment)}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {!cancellation && preview.paymentShortfall ? (
+                    <div>
+                      <dt className="text-xs text-ink/55">Payment shortfall</dt>
+                      <dd className="mt-1 font-semibold">
+                        {formatMoney(preview.paymentShortfall)}
+                      </dd>
+                    </div>
+                  ) : null}
                 </dl>
                 <p className="mt-3 text-xs text-ink/60">
                   {cancellation
                     ? 'Refunds are arranged separately after approval. This is an estimate, not a paid refund.'
                     : 'A refund estimate is not a paid refund. Staff must approve the change and confirm settlement.'}
                 </p>
+                {!cancellation && refundTimingOptions.length ? (
+                  <fieldset className="mt-5 rounded-xl border border-ink/10 p-4" disabled={Boolean(busy)}>
+                    <legend className="px-1 text-sm font-semibold">Refund timing</legend>
+                    <div className="mt-2 grid gap-2">
+                      {refundTimingOptions.map((option) => (
+                        <label key={option} className="flex items-start gap-3 text-sm">
+                          <input
+                            className="mt-1 size-4 accent-cyan"
+                            type="radio"
+                            name={`${prefix}-refund-timing`}
+                            value={option}
+                            checked={refundTiming === option}
+                            onChange={() => setRefundTiming(option)}
+                          />
+                          <span>{refundTimingLabel(option)}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {preview.refundTiming !== refundTiming ? (
+                      <button
+                        type="button"
+                        className="ui-button ui-button-secondary mt-3"
+                        disabled={!refundTiming || Boolean(busy)}
+                        onClick={() => void requestPreview(refundTiming)}
+                      >
+                        Update preview with refund timing
+                      </button>
+                    ) : null}
+                  </fieldset>
+                ) : null}
+                {preview.submissionEligibility?.canSubmit === false ? (
+                  <p className="ui-field-error mt-4" role="status">
+                    {preview.submissionEligibility.reason ||
+                      'This request is outside the allowed booking-change window.'}
+                  </p>
+                ) : null}
                 <p className="mt-4 break-words text-sm">Reason: {reason}</p>
                 {attempt ? (
                   <p className="mt-4 text-sm text-ink/70" role="status">
                     We could not confirm the result. Keep this page open and retry the same request
                     before making other changes.
                   </p>
-                ) : !previewCurrent ? (
+                ) : !previewReady ? (
                   <p className="ui-field-error mt-4" role="status">
-                    This preview expired or your booking changed. Review a fresh preview before
-                    submitting.
+                    {previewCurrent && !previewChoicesReady
+                      ? 'Choose a refund timing and update the preview before submitting.'
+                      : preview.submissionEligibility?.canSubmit === false
+                        ? 'This request cannot be submitted in its current state.'
+                        : 'This preview expired or your booking changed. Review a fresh preview before submitting.'}
                   </p>
                 ) : (
                   <label className="mt-5 flex items-start gap-3 text-sm">
@@ -577,7 +701,7 @@ export default function BookingAmendmentPanel({
                   <button
                     type="button"
                     className="ui-button ui-button-primary"
-                    disabled={Boolean(busy) || (!attempt && (!acknowledged || !previewCurrent))}
+                    disabled={Boolean(busy) || (!attempt && (!acknowledged || !previewReady))}
                     onClick={submit}
                   >
                     {busy === 'submit'
@@ -594,6 +718,7 @@ export default function BookingAmendmentPanel({
                       onClick={() => {
                         setPreview(null)
                         setAcknowledged(false)
+                        setRefundTiming(null)
                         setError('')
                       }}
                     >
@@ -909,6 +1034,29 @@ export default function BookingAmendmentPanel({
                         </div>
                       </AmendmentSection>
                     </>
+                  ) : null}
+                  {!cancellation ? (
+                    <fieldset className="rounded-xl border border-ink/10 bg-white p-4">
+                      <legend className="px-1 text-sm font-semibold">Payment option</legend>
+                      <p className="mt-1 text-xs text-ink/60">
+                        The resort will use this choice when reviewing any additional payment.
+                      </p>
+                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        {paymentOptions.map((option) => (
+                          <label key={option.value} className="flex items-start gap-3 text-sm">
+                            <input
+                              className="mt-1 size-4 accent-cyan"
+                              type="radio"
+                              name={`${prefix}-payment-option`}
+                              value={option.value}
+                              checked={paymentOption === option.value}
+                              onChange={(event) => changePaymentOption(event.target.value)}
+                            />
+                            <span>{option.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
                   ) : null}
                   <div>
                     <label className="ui-label" htmlFor={`${prefix}-reason`}>

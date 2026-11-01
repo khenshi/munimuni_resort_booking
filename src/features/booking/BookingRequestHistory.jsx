@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { listBookingChanges, withdrawBookingChange } from '../../api/booking-management'
 import { formatMoney } from '../offers/utils/public-package'
 import { formatManilaDateTime } from './format'
+import BookingChangePaymentPanel from './BookingChangePaymentPanel'
 import {
   canWithdrawRequest,
   requestKinds,
@@ -17,6 +18,7 @@ export default function BookingRequestHistory({
   onUnauthorized,
   onRecords,
   uncertainKind,
+  onUncertainChange,
 }) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -144,6 +146,24 @@ export default function BookingRequestHistory({
     }
   }
 
+  const refreshAfterMutation = async () => {
+    if (working.current || refreshing) return
+    onRecords(null)
+    setError('')
+    setBookingError('')
+    setRefreshing(true)
+    try {
+      await refresh()
+    } catch {
+      setBookingError(
+        'The latest booking could not be loaded. Refresh again before making another request.',
+      )
+    } finally {
+      setReload((value) => value + 1)
+      setRefreshing(false)
+    }
+  }
+
   // Verification lives in the management card. Avoid a second empty prompt below it.
   if (!token && eligible) return null
 
@@ -234,6 +254,16 @@ export default function BookingRequestHistory({
                     <p className="mt-3 text-sm text-ink/65">
                       No refund agreement recorded for this request.
                     </p>
+                  ) : null}
+                  {request.status === 'AWAITING_PAYMENT' ? (
+                    <BookingChangePaymentPanel
+                      session={session}
+                      request={request}
+                      onUnauthorized={onUnauthorized}
+                      onRefresh={refreshAfterMutation}
+                      uncertainKind={uncertainKind}
+                      onUncertainChange={onUncertainChange}
+                    />
                   ) : null}
                   {canWithdrawRequest(request) ? (
                     <div className="mt-4">

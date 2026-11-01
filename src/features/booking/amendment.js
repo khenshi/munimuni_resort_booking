@@ -80,11 +80,41 @@ export function amendmentFieldErrors(error) {
 /** Refuse incomplete financial previews instead of displaying missing money as zero. */
 export function isBookingChangePreview(result, kind = 'AMENDMENT') {
   const money = (value) => typeof value === 'string' && /^(?:0|[1-9]\d*)\.\d{2}$/.test(value)
+  const nullableMoney = (value) => value === null || value === undefined || money(value)
+  const validDate = (value) => Number.isFinite(Date.parse(value))
+  const eligibility = result?.submissionEligibility
+  const validEligibility = Boolean(
+    eligibility &&
+    typeof eligibility.canSubmit === 'boolean' &&
+    (eligibility.reason === null || typeof eligibility.reason === 'string') &&
+    (eligibility.cutoffAt === null || validDate(eligibility.cutoffAt)) &&
+    validDate(eligibility.serverNow),
+  )
+  const acceptedAmounts = result?.acceptedPaymentAmounts
+  const validAcceptedAmounts =
+    acceptedAmounts === undefined ||
+    acceptedAmounts === null ||
+    (Array.isArray(acceptedAmounts) && acceptedAmounts.every(money))
+  const refundTimingOptions = result?.refundTimingOptions
+  const validRefundTimingOptions =
+    refundTimingOptions === undefined ||
+    (Array.isArray(refundTimingOptions) && refundTimingOptions.every((option) => typeof option === 'string'))
+  const validPaymentOption =
+    kind === 'CANCELLATION' || ['FULL', 'DOWNPAYMENT'].includes(result?.paymentOption)
   return (
     result?.kind === kind &&
     /^[a-f0-9]{64}$/.test(result.previewToken) &&
+    validDate(result.expiresAt) &&
     Date.parse(result.expiresAt) > Date.now() &&
     Number.isInteger(result.bookingVersion) &&
+    result.feeQuote?.version === 2 &&
+    validEligibility &&
+    validPaymentOption &&
+    validAcceptedAmounts &&
+    validRefundTimingOptions &&
+    nullableMoney(result.requiredPayment) &&
+    nullableMoney(result.paymentShortfall) &&
+    nullableMoney(result.fullPaymentAmount) &&
     (kind === 'CANCELLATION'
       ? result.proposal === null
       : Boolean(
