@@ -1,6 +1,18 @@
 # Project State
 
-Last updated: 2026-10-30
+Last updated: 2026-11-02
+
+Frontend integration guide update (2026-11-02): the handoff guide now focuses on
+the customer and staff booking-management contract, including the guest OTP to
+preview to approval journey, payment-gated amendments, all request states, and
+staff refund handling. The existing customer SPA covers the original OTP,
+amendment, cancellation, history, withdrawal, and refund-information flow, and
+now implements the change-specific payment-proof flow plus the guide's
+`AWAITING_PAYMENT` and `EXPIRED` handling. Focused unit tests pass; browser/build
+and live API verification remain outstanding because dependencies are not
+installed and fixture runs do not prove deployment behavior. `docs/current.md`
+records the implementation and verification plan. Staff/admin screens remain
+outside this customer repository.
 
 Voucher customer booking integration (2026-10-30): public quotes and checkout
 holds carry the entered voucher code; amendment previews preserve and revalidate
@@ -62,7 +74,7 @@ The customer booking SPA implements server-timed checkout holds followed by paym
 - Calendar/guest-control audit: shared editable −/+ guest counters now cover landing search, catalogue, offer details and checkout, with one-to-1,000/API capacity limits and invalid typed values kept visible for correction. Booking dates refresh at Manila midnight and tab resume; date-only arithmetic uses UTC, past/malformed/non-increasing stays are blocked, old deep links open the current calendar month, and keyboard selection crosses months. Landing no longer silently converts equal-date overnight stays to day tours, and stored catalogue dates are not silently moved to today. Birth dates retain past-date support but reject invalid/future values before guest-save requests.
 - Availability recovery now includes debounced catalogue checks, failure notices/retry, blocking unknown or stale results (including returning to a previous selection), checkout quote retry, default one guest for direct booking, and storage-failure tolerance. All 55 tests and full checks pass. Browser checks covered narrow and desktop layouts, past dates at every entry, invalid guest counts, keyboard/cross-month ranges, Manila-midnight rollover, failed checks/retry, delayed old quotes, extras/pricing/schedule changes, both checkout types, receipt validation/retention, stable retries, duplicate submission, guest birth dates and exact balance proofs. Mutations were intercepted; no real booking/payment/guest records were created.
 
-- FAQ and policies now describe the available customer flow: staff-reviewed full/downpayment checkout, resort-assisted pre-check-in changes/cancellations, confirmed fees and separate refund payouts, with no invented free-cancellation windows or payout times. `docs/current.md` now records implemented lifecycle/checkout work, 46 passing tests and fixture verification limits, and the remaining OTP, fee-preview, amendment/cancellation, history/withdrawal and settlement work. Future booking-management UI is still planned, not advertised as available.
+- FAQ and policies now describe the available customer flow: staff-reviewed full/downpayment checkout, resort-assisted pre-check-in changes/cancellations, confirmed fees and separate refund payouts, with no invented free-cancellation windows or payout times. This records the pre-booking-management rollout state; the current customer implementation and verification limits are recorded at the top of this file and in `docs/current.md`.
 
 - Aligned customer booking with the backend's 2026-10-16 unified-review plan and current DTO/services, inspected read-only. Removed retired pending/rejected/expired reservation handling and deadline timers/copy; retained pending/rejected proof and request statuses. Requests and reservations are looked up through their own public routes, malformed references are blocked locally, stale lookup responses cannot overwrite a newer selection, and missing contact email prevents unsupported mutations. Public guest editing is read-only after check-in/cancellation/checkout; refreshed occupant changes update the editor even when the guest count is unchanged, and saves guard duplicate clicks.
 - Booking-flow fixes preserve a selected receipt when returning to Review & Pay, clear server file errors when replacing it, stop payment errors trapping the Guest step, preserve local validation after server errors, route special-request errors to Stay, validate malformed calendar dates, accept backend-supported Unicode/single-character names and international phones, enforce contact limits, and allow the API's 1,000-guest limit. Initial request summaries/printouts no longer show the retired method field or assume inventory holds. Approved requests direct guests to the reservation for current status/balance; rejected/reconciliation copy asks guests to contact the resort before further payments. FAQ payment copy now allows server-configured downpayments.
