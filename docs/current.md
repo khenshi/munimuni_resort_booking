@@ -1,6 +1,6 @@
 # Booking-management frontend: current plan
 
-Updated: 2026-11-02
+Updated: 2026-11-03
 
 ## Scope and current position
 
@@ -12,16 +12,17 @@ payment-gate, refund, error, and acceptance rules.
 This repository contains the customer-facing booking SPA. The customer side
 now implements OTP access, fee-policy loading, amendment and cancellation
 previews, request submission, request history, withdrawal, guest-safe refund
-information, and payment-gated amendment proof submission. The remaining work is
-runtime/build verification against the target API:
+information, and payment-gated amendment proof submission. Local implementation
+and runtime/build verification are complete. The remaining work is controlled
+verification against the target API and deployment:
 
-| Area | Current position | Next work |
-| --- | --- | --- |
-| OTP and management session | Implemented with a memory-only token | Verify the protected payment-proof request against the target API. |
-| Fee policy and previews | Implemented with payment/refund choices and fee quote v2 validation | Run browser coverage and live contract verification. |
-| Request history | Implemented with all guide statuses | Verify server response fields and refresh behavior. |
-| Payment-gated amendment | Implemented with exact server amounts, deadline checks, Bearer auth, and same-key retries | Verify proof storage and staff review transitions. |
-| Staff/admin review | Not part of this customer SPA | Keep the guide as the handoff contract for the admin frontend. |
+| Area                       | Current position                                                                          | Next work                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| OTP and management session | Implemented with a memory-only token                                                      | Verify the protected payment-proof request against the target API.         |
+| Fee policy and previews    | Implemented with payment/refund choices and fee quote v2 validation                       | Run live contract verification.                                            |
+| Request history            | Implemented with all guide statuses                                                       | Verify server response fields and refresh behavior against the target API. |
+| Payment-gated amendment    | Implemented with exact server amounts, deadline checks, Bearer auth, and same-key retries | Verify proof storage and staff review transitions against the target API.  |
+| Staff/admin review         | Not part of this customer SPA                                                             | Keep the guide as the handoff contract for the admin frontend.             |
 
 The backend, OpenAPI document, and Zod DTOs remain authoritative. The browser
 must not calculate authoritative money, availability, cutoff, payment, or refund
@@ -87,16 +88,16 @@ Load all request-history pages with the same token. Only guest-origin unresolved
 requests that the server says are eligible may be withdrawn. Withdrawal leaves
 the booking unchanged and must refresh both history and booking data.
 
-| Status | Guest-facing behavior |
-| --- | --- |
-| `PENDING` | Submitted for staff review; show refresh and eligible withdrawal. |
-| `AWAITING_CONTACT` | Staff needs contact or clarification; do not promise approval. |
+| Status             | Guest-facing behavior                                                        |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `PENDING`          | Submitted for staff review; show refresh and eligible withdrawal.            |
+| `AWAITING_CONTACT` | Staff needs contact or clarification; do not promise approval.               |
 | `AWAITING_PAYMENT` | Show the deadline and accepted amounts; the original booking remains active. |
-| `APPROVED` | Show the final result and any refund obligation or due date. |
-| `REJECTED` | Show only the guest-safe message; allow a fresh preview when appropriate. |
-| `EXPIRED` | Explain that the request/payment window expired; require a fresh preview. |
-| `WITHDRAWN` | Show the request as closed. |
-| `SUPERSEDED` | Show it as historical and point to the newer request. |
+| `APPROVED`         | Show the final result and any refund obligation or due date.                 |
+| `REJECTED`         | Show only the guest-safe message; allow a fresh preview when appropriate.    |
+| `EXPIRED`          | Explain that the request/payment window expired; require a fresh preview.    |
+| `WITHDRAWN`        | Show the request as closed.                                                  |
+| `SUPERSEDED`       | Show it as historical and point to the newer request.                        |
 
 ### 5. Pay an approved amendment when required
 
@@ -162,15 +163,15 @@ is settled separately by staff through the payment refund flow.
   states. Refresh server state after stale, duplicate, late, or invalid-state
   mutations.
 
-### Phase 5: Verify the handoff — remaining
+### Phase 5: Verify the handoff — local verification complete
 
-- Add focused API/validation tests for preview choices, exact payment amounts,
-  authorization, idempotent retries, status rendering, and stale recovery.
-- Add intercepted desktop/mobile browser scenarios for the complete guest flow,
-  including an `AWAITING_PAYMENT` amendment and proof rejection/retry.
-- Run `npm run check` and the focused booking tests. Record live deployment
-  verification separately; fixtures do not prove OTP delivery, inventory
-  locking, proof storage, staff approval, or refund settlement.
+- [x] Add focused API/validation tests for preview choices, exact payment amounts,
+      authorization, idempotent retries, status rendering, and stale recovery.
+- [x] Add intercepted desktop/mobile browser scenarios for the complete guest flow,
+      including an `AWAITING_PAYMENT` amendment and proof rejection/retry.
+- [x] Run `npm run check` and the focused booking tests. Record live deployment
+      verification separately; fixtures do not prove OTP delivery, inventory
+      locking, proof storage, staff approval, or refund settlement.
 
 ## Staff/admin boundary
 
@@ -187,16 +188,16 @@ admin flow owns, especially `bookingVersion`, `paymentDueAt`, `feeQuote` version
 All paths are under `/api/v1` and protected routes require the management Bearer
 token after OTP verification.
 
-| Route | Purpose |
-| --- | --- |
-| `POST /public/booking-management/otp` | Request a guest email OTP. |
-| `POST /public/booking-management/otp/verify` | Verify OTP and receive a short-lived token. |
-| `GET /public/booking-management/fee-policy` | Read current change/cancellation policy. |
-| `POST /public/booking-management/preview` | Preview an amendment or cancellation. |
-| `POST /public/booking-management/requests` | Submit an acknowledged request. |
-| `GET /public/booking-management/requests` | Load guest-safe request history. |
-| `POST /public/booking-management/requests/:changeId/withdraw` | Withdraw an eligible request. |
-| `POST /public/booking-management/requests/:changeId/payment-submissions` | Submit proof for a gated amendment. |
+| Route                                                                    | Purpose                                     |
+| ------------------------------------------------------------------------ | ------------------------------------------- |
+| `POST /public/booking-management/otp`                                    | Request a guest email OTP.                  |
+| `POST /public/booking-management/otp/verify`                             | Verify OTP and receive a short-lived token. |
+| `GET /public/booking-management/fee-policy`                              | Read current change/cancellation policy.    |
+| `POST /public/booking-management/preview`                                | Preview an amendment or cancellation.       |
+| `POST /public/booking-management/requests`                               | Submit an acknowledged request.             |
+| `GET /public/booking-management/requests`                                | Load guest-safe request history.            |
+| `POST /public/booking-management/requests/:changeId/withdraw`            | Withdraw an eligible request.               |
+| `POST /public/booking-management/requests/:changeId/payment-submissions` | Submit proof for a gated amendment.         |
 
 Use only public customer endpoints from this repository. Never add staff routes,
 staff tokens, or secrets to the customer bundle.
@@ -212,15 +213,14 @@ staff tokens, or secrets to the customer bundle.
 - [x] Change-specific proof submission uses exact accepted amounts and safe
       idempotent retries.
 - [x] No customer code calls staff/admin endpoints.
-- [ ] Focused tests, browser scenarios, `npm run check`, and the final diff pass.
+- [x] Focused tests, browser scenarios, `npm run check`, and the final diff pass.
 
 ## Verification limits and known risks
 
-The focused amendment and booking-management unit tests pass, and the browser
-scenario is implemented but could not run in this environment because the
-project dependencies are not installed. Real OTP delivery, target-deployment
-configuration, simultaneous inventory contention, private proof storage, staff
-review, payment-gated amendment finalization, and refund payouts still require
+The focused tests and intercepted browser scenarios pass locally, and
+`npm run check` is green. Real OTP delivery, target-deployment configuration,
+simultaneous inventory contention, private proof storage, staff review,
+payment-gated amendment finalization, and refund payouts still require
 controlled live verification with test data and cleanup.
 
 The guide and implementation must be checked against the deployed OpenAPI/DTO

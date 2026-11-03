@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-11-02
+Last updated: 2026-11-03
 
 Frontend integration guide update (2026-11-02): the handoff guide now focuses on
 the customer and staff booking-management contract, including the guest OTP to
@@ -8,11 +8,20 @@ preview to approval journey, payment-gated amendments, all request states, and
 staff refund handling. The existing customer SPA covers the original OTP,
 amendment, cancellation, history, withdrawal, and refund-information flow, and
 now implements the change-specific payment-proof flow plus the guide's
-`AWAITING_PAYMENT` and `EXPIRED` handling. Focused unit tests pass; browser/build
-and live API verification remain outstanding because dependencies are not
-installed and fixture runs do not prove deployment behavior. `docs/current.md`
-records the implementation and verification plan. Staff/admin screens remain
-outside this customer repository.
+`AWAITING_PAYMENT` and `EXPIRED` handling. Focused unit tests and local
+browser/build verification pass; fixture runs do not prove deployment behavior,
+so live API verification remains outstanding. `docs/current.md` records the
+implementation and verification plan. Staff/admin screens remain outside this
+customer repository.
+
+Plan verification completion (2026-11-03): local implementation and verification
+are complete. `npm run check`, 71 standalone tests, the eight-scenario booking-
+management browser suite, and the checkout browser regression suite pass. The
+change-payment panel now has complete hook dependency lint coverage, and the
+browser fixtures cover the request-first, `AWAITING_PAYMENT`, multipart proof,
+and proof-review handoff without calling real APIs. Target deployment contract
+verification, OTP delivery, private proof storage, staff approval/finalization,
+inventory concurrency, and refund settlement remain unverified.
 
 Voucher customer booking integration (2026-10-30): public quotes and checkout
 holds carry the entered voucher code; amendment previews preserve and revalidate

@@ -150,24 +150,24 @@ For amendments:
 
 The preview response includes:
 
-| Field | Frontend meaning |
-| --- | --- |
-| `previewToken` | Required to submit this exact preview. |
-| `expiresAt` | Preview expiry; disable or refresh after expiry. |
-| `bookingVersion` | Version used for stale-booking protection. |
-| `proposal` | Proposed amendment snapshot, or `null` for cancellation. |
-| `feeQuote` | Fee version `2` and the complete financial calculation. |
-| `maximumRefund` | Maximum refund before the selected outcome is approved. |
-| `balanceDue` | Current balance represented by the preview. |
-| `paymentOption` | Selected `FULL` or `DOWNPAYMENT`, or `null`. |
-| `depositPercentage` | Saved booking deposit percentage for an amendment. |
-| `requiredPayment` | Payment required for the selected option. |
-| `paymentShortfall` | Additional payment needed before the amendment can settle. |
-| `fullPaymentAmount` | Full accepted payment amount for a gated amendment. |
-| `acceptedPaymentAmounts` | Server-approved amounts the customer may submit. |
-| `refundTimingOptions` | Available refund choices. |
-| `refundTiming` | Selected refund timing, or `null`. |
-| `submissionEligibility` | `{ canSubmit, reason, cutoffAt, serverNow }`. |
+| Field                    | Frontend meaning                                           |
+| ------------------------ | ---------------------------------------------------------- |
+| `previewToken`           | Required to submit this exact preview.                     |
+| `expiresAt`              | Preview expiry; disable or refresh after expiry.           |
+| `bookingVersion`         | Version used for stale-booking protection.                 |
+| `proposal`               | Proposed amendment snapshot, or `null` for cancellation.   |
+| `feeQuote`               | Fee version `2` and the complete financial calculation.    |
+| `maximumRefund`          | Maximum refund before the selected outcome is approved.    |
+| `balanceDue`             | Current balance represented by the preview.                |
+| `paymentOption`          | Selected `FULL` or `DOWNPAYMENT`, or `null`.               |
+| `depositPercentage`      | Saved booking deposit percentage for an amendment.         |
+| `requiredPayment`        | Payment required for the selected option.                  |
+| `paymentShortfall`       | Additional payment needed before the amendment can settle. |
+| `fullPaymentAmount`      | Full accepted payment amount for a gated amendment.        |
+| `acceptedPaymentAmounts` | Server-approved amounts the customer may submit.           |
+| `refundTimingOptions`    | Available refund choices.                                  |
+| `refundTiming`           | Selected refund timing, or `null`.                         |
+| `submissionEligibility`  | `{ canSubmit, reason, cutoffAt, serverNow }`.              |
 
 If `submissionEligibility.canSubmit` is `false`, disable submission and explain
 the cutoff. The server repeats this check, so the frontend must handle a late
@@ -218,16 +218,16 @@ Authorization: Bearer <managementToken>
 
 ### 4. Handle request states
 
-| State | Customer behavior |
-| --- | --- |
-| `PENDING` | Show “submitted for staff review”; allow refresh and eligible withdrawal. |
-| `AWAITING_CONTACT` | Show that staff needs contact or clarification; do not promise approval. |
+| State              | Customer behavior                                                                 |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `PENDING`          | Show “submitted for staff review”; allow refresh and eligible withdrawal.         |
+| `AWAITING_CONTACT` | Show that staff needs contact or clarification; do not promise approval.          |
 | `AWAITING_PAYMENT` | Show the payment deadline and accepted amounts; keep the original booking active. |
-| `APPROVED` | Show the final result and any refund obligation or due date. |
-| `REJECTED` | Show the guest-safe rejection message and allow a new preview if appropriate. |
-| `EXPIRED` | Show that the payment/request window expired; require a fresh preview. |
-| `WITHDRAWN` | Show the request as closed. |
-| `SUPERSEDED` | Show it as historical and direct the customer to the newer request. |
+| `APPROVED`         | Show the final result and any refund obligation or due date.                      |
+| `REJECTED`         | Show the guest-safe rejection message and allow a new preview if appropriate.     |
+| `EXPIRED`          | Show that the payment/request window expired; require a fresh preview.            |
+| `WITHDRAWN`        | Show the request as closed.                                                       |
+| `SUPERSEDED`       | Show it as historical and direct the customer to the newer request.               |
 
 ### 5. Pay an approved amendment when required
 
@@ -298,12 +298,12 @@ Content-Type: application/json
 
 Booking-management settings are:
 
-| Field | Valid range / behavior |
-| --- | --- |
-| `bookingChangeFee` | Decimal string. |
-| `bookingCancellationFee` | Decimal string. |
-| `bookingChangeCutoffDays` | Whole number, `0`–`365`. |
-| `bookingCancellationCutoffDays` | Whole number, `0`–`365`. |
+| Field                               | Valid range / behavior    |
+| ----------------------------------- | ------------------------- |
+| `bookingChangeFee`                  | Decimal string.           |
+| `bookingCancellationFee`            | Decimal string.           |
+| `bookingChangeCutoffDays`           | Whole number, `0`–`365`.  |
+| `bookingCancellationCutoffDays`     | Whole number, `0`–`365`.  |
 | `bookingChangePaymentWindowMinutes` | Whole number, `1`–`1440`. |
 
 Permission: `settings:update`. Policy changes affect new previews and new
