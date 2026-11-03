@@ -98,7 +98,8 @@ export function isBookingChangePreview(result, kind = 'AMENDMENT') {
   const refundTimingOptions = result?.refundTimingOptions
   const validRefundTimingOptions =
     refundTimingOptions === undefined ||
-    (Array.isArray(refundTimingOptions) && refundTimingOptions.every((option) => typeof option === 'string'))
+    (Array.isArray(refundTimingOptions) &&
+      refundTimingOptions.every((option) => typeof option === 'string'))
   const validPaymentOption =
     kind === 'CANCELLATION' || ['FULL', 'DOWNPAYMENT'].includes(result?.paymentOption)
   return (

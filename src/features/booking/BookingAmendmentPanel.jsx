@@ -46,10 +46,12 @@ function requestError(error) {
 }
 
 function refundTimingLabel(value) {
-  return {
-    NOW: 'As soon as staff records the refund',
-    CHECK_IN_DAY: 'On check-in day',
-  }[value] ?? value.replaceAll('_', ' ').toLowerCase()
+  return (
+    {
+      NOW: 'As soon as staff records the refund',
+      CHECK_IN_DAY: 'On check-in day',
+    }[value] ?? value.replaceAll('_', ' ').toLowerCase()
+  )
 }
 
 function AmendmentSection({ title, summary, children }) {
@@ -156,8 +158,7 @@ export default function BookingAmendmentPanel({
     preview?.depositPercentage,
   )
   const previewChoicesReady =
-    !refundTimingOptions.length ||
-    (Boolean(refundTiming) && preview?.refundTiming === refundTiming)
+    !refundTimingOptions.length || (Boolean(refundTiming) && preview?.refundTiming === refundTiming)
   const previewReady =
     Boolean(previewCurrent) &&
     previewChoicesReady &&
@@ -385,10 +386,7 @@ export default function BookingAmendmentPanel({
   }
 
   const submit = () => {
-    if (
-      !attempt &&
-      (!acknowledged || !previewReady || Date.parse(preview.expiresAt) <= Date.now())
-    )
+    if (!attempt && (!acknowledged || !previewReady || Date.parse(preview.expiresAt) <= Date.now()))
       return
     const payload = attempt ?? {
       previewToken: preview.previewToken,
@@ -615,9 +613,7 @@ export default function BookingAmendmentPanel({
                   {!cancellation && preview.requiredPayment ? (
                     <div>
                       <dt className="text-xs text-ink/55">Payment required</dt>
-                      <dd className="mt-1 font-semibold">
-                        {formatMoney(preview.requiredPayment)}
-                      </dd>
+                      <dd className="mt-1 font-semibold">{formatMoney(preview.requiredPayment)}</dd>
                     </div>
                   ) : null}
                   {!cancellation && preview.paymentShortfall ? (
@@ -635,7 +631,10 @@ export default function BookingAmendmentPanel({
                     : 'A refund estimate is not a paid refund. Staff must approve the change and confirm settlement.'}
                 </p>
                 {!cancellation && refundTimingOptions.length ? (
-                  <fieldset className="mt-5 rounded-xl border border-ink/10 p-4" disabled={Boolean(busy)}>
+                  <fieldset
+                    className="mt-5 rounded-xl border border-ink/10 p-4"
+                    disabled={Boolean(busy)}
+                  >
                     <legend className="px-1 text-sm font-semibold">Refund timing</legend>
                     <div className="mt-2 grid gap-2">
                       {refundTimingOptions.map((option) => (

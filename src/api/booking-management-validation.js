@@ -11,7 +11,8 @@ const statuses = [
 const money = (value) => typeof value === 'string' && /^(?:0|[1-9]\d{0,9})\.\d{2}$/.test(value)
 const nullableText = (value) => value === null || typeof value === 'string'
 const nullableMoney = (value) => value === null || value === undefined || money(value)
-const nullableDate = (value) => value === null || value === undefined || Number.isFinite(Date.parse(value))
+const nullableDate = (value) =>
+  value === null || value === undefined || Number.isFinite(Date.parse(value))
 const fail = () => {
   throw new Error('The booking request response could not be read. Please refresh.')
 }

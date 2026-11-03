@@ -145,12 +145,6 @@ test('amendment previews require payment choices and server eligibility', () => 
     },
   }
   assert.equal(isBookingChangePreview(value), true)
-  assert.equal(
-    isBookingChangePreview({ ...value, submissionEligibility: undefined }),
-    false,
-  )
-  assert.equal(
-    isBookingChangePreview({ ...value, acceptedPaymentAmounts: ['500'] }),
-    false,
-  )
+  assert.equal(isBookingChangePreview({ ...value, submissionEligibility: undefined }), false)
+  assert.equal(isBookingChangePreview({ ...value, acceptedPaymentAmounts: ['500'] }), false)
 })
