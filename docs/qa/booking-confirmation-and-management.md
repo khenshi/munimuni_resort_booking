@@ -3,7 +3,16 @@
 Status: `Ready for execution`
 
 Execution note: this document was written from the current repository and public
-contract on 2026-11-02. No case below has been executed in this drafting pass.
+contract on 2026-11-02. No manual target-environment case below has been
+executed in this drafting pass.
+
+Local automated evidence (2026-11-03): `npm run test:booking-amendments` passed
+8 browser scenarios, including amendment request submission, `AWAITING_PAYMENT`,
+multipart change-payment proof submission, exact amount/reference handling,
+retries, cancellation requests, withdrawal, history, and recovery. The suite
+uses intercepted public APIs; it does not prove live OTP delivery, private proof
+storage, staff approval/finalization, or refund settlement. Manual cases below
+remain `Ready for execution`.
 
 ## Scope
 

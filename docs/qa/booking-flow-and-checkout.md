@@ -3,7 +3,15 @@
 Status: `Ready for execution`
 
 Execution note: this document was written from the current repository and public
-contract on 2026-11-02. No case below has been executed in this drafting pass.
+contract on 2026-11-02. No manual target-environment case below has been
+executed in this drafting pass.
+
+Local automated evidence (2026-11-03): `npm run test:browser` passed the
+checkout regression suite, and `node --test tests/*.test.mjs` passed 71 tests.
+The automated suite covers downpayment checkout, hold expiry/restart, proof
+submission and retry recovery, cancellation races, and inventory conflicts
+against intercepted APIs. This evidence does not mark the manual cases below
+as Pass and does not prove live backend, storage, or staff-review behavior.
 
 ## Scope
 

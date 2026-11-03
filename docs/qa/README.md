@@ -56,3 +56,17 @@ Pass`, `Executed: Fail`, `Blocked`, or `Not applicable`.
 The catalog, booking-flow, confirmation/management, and shared
 content/error-recovery subsystems are ready below. Any further work should be
 execution updates or newly introduced customer routes.
+
+### Local automated evidence
+
+As of 2026-11-03, local automated coverage is available for the implemented
+booking flows, but it does not change the manual case statuses below:
+
+| Subsystem                    | Local evidence                                                                                                                                                             | Boundary                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Booking flow and checkout    | `npm run test:browser` passed the checkout regression suite; `node --test tests/*.test.mjs` passed 71 tests.                                                               | Public APIs were intercepted; no live booking, payment, or staff review was used.                     |
+| Confirmation and management  | `npm run test:booking-amendments` passed 8 browser scenarios, including request submission, `AWAITING_PAYMENT`, multipart proof submission, retries, and history/recovery. | Public APIs were intercepted; no live OTP, proof storage, amendment approval, or settlement was used. |
+| Catalog and content/recovery | No new execution evidence was collected in this pass.                                                                                                                      | Cases remain ready for target-environment execution.                                                  |
+
+Manual cases remain `Ready for execution` until a tester records target
+environment, browser/device, API build, date, and fixture evidence.
