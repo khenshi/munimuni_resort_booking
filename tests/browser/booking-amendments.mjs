@@ -77,7 +77,11 @@ try {
         return url.origin === origin ? route.continue() : route.abort()
       let data
       let status = 200
-      const body = request.postData() ? request.postDataJSON() : null
+      const contentType = request.headers()['content-type'] ?? ''
+      const body =
+        request.postData() && contentType.includes('application/json')
+          ? request.postDataJSON()
+          : null
       if (
         path.includes('/booking-management/') &&
         !path.endsWith('/otp') &&
@@ -213,13 +217,16 @@ try {
               canSubmit: true,
               reason: null,
               cutoffAt: null,
-              serverNow: new Date((await page.evaluate(() => Date.now()))).toISOString(),
+              serverNow: new Date(await page.evaluate(() => Date.now())).toISOString(),
             },
           }
         }
       } else if (path.endsWith('/payment-submissions')) {
         assert.match(request.headers().authorization ?? '', /^Bearer [ab]{64}$/)
-        state.paymentProofs.push({ body: request.postData(), token: request.headers().authorization })
+        state.paymentProofs.push({
+          body: request.postData(),
+          token: request.headers().authorization,
+        })
         data = { id: 'payment-proof-1', status: 'PENDING' }
       } else if (path.endsWith('/withdraw')) {
         state.withdrawals.push(path)
@@ -416,6 +423,7 @@ try {
         email: 'new@example.com',
         phone: '+639181234567',
         specialRequests: 'A quiet room, please.',
+        voucherCode: null,
         selectedExtras: [{ extraId, quantity: 3 }, { extraId: flatId }],
       },
     })
@@ -550,7 +558,9 @@ try {
     flow.state.history = [paymentRequest]
     const history = flow.page.getByRole('region', { name: 'Requests & refunds' })
     await history.getByRole('button', { name: 'Refresh history' }).click()
-    await history.getByText('Payment needed for approved change', { exact: true }).waitFor()
+    await history
+      .getByRole('heading', { name: 'Payment needed for approved change', exact: true })
+      .waitFor()
     await history.getByText('Payment deadline:', { exact: false }).waitFor()
     await history.getByLabel('Payment reference', { exact: true }).fill('CHANGE-173579')
     await history.getByLabel('Payment proof image', { exact: true }).setInputFiles({

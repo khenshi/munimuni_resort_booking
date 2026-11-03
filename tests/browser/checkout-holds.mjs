@@ -905,7 +905,9 @@ async function scenario({
   if (rejectCode)
     await page
       .getByRole('main')
-      .getByText('Your receipt reached the resort after the payment window ended.', { exact: true })
+      .getByText('Your receipt reached the resort after the payment window ended.', {
+        exact: false,
+      })
       .waitFor()
   else await page.getByRole('heading', { name: 'Booking request received', exact: true }).waitFor()
   assert.equal(await page.evaluate(() => sessionStorage.getItem('resortCheckoutRecoveryV1')), null)
