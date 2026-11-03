@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  getBookingChange,
-  submitBookingChangePaymentProof,
-} from '../../api/booking-management'
+import { getBookingChange, submitBookingChangePaymentProof } from '../../api/booking-management'
 import { formatManilaDateTime } from './format'
 import { requestStatuses } from './booking-changes'
 import { getPaymentProofError, getPaymentReferenceError } from './payment'
 import { formatMoney } from '../offers/utils/public-package'
 
 function paymentError(error) {
-  if (error?.status === 401) return 'Your verification expired. Verify your email again to continue.'
+  if (error?.status === 401)
+    return 'Your verification expired. Verify your email again to continue.'
   if (error?.status === 409)
     return 'The payment request changed or expired. Refresh the request before trying again.'
   if (error?.status === 429) return 'Too many attempts. Please wait before trying again.'
@@ -68,7 +66,9 @@ export default function BookingChangePaymentPanel({
       if (owner !== generation.current) return
       if (!result) throw new Error('Request not found')
       setCurrent(result)
-      setAmount((value) => paymentAmounts(result).includes(value) ? value : paymentAmounts(result)[0] ?? '')
+      setAmount((value) =>
+        paymentAmounts(result).includes(value) ? value : (paymentAmounts(result)[0] ?? ''),
+      )
       setErrors({})
       setError('')
       if (result.status !== 'AWAITING_PAYMENT') {
@@ -82,7 +82,7 @@ export default function BookingChangePaymentPanel({
     } finally {
       if (owner === generation.current) setLoaded(true)
     }
-  }, [onUnauthorized, request.id, token])
+  }, [onUnauthorized, onUncertainChange, request.id, token])
 
   useEffect(() => {
     void loadRequest()
@@ -118,13 +118,12 @@ export default function BookingChangePaymentPanel({
     event.preventDefault()
     if (busy || (uncertainKind && uncertainKind !== 'PAYMENT')) return
     if (!attempt && !validate()) return
-    const payload =
-      attempt ?? {
-        amount,
-        externalReference: externalReference.trim(),
-        file,
-        idempotencyKey: crypto.randomUUID(),
-      }
+    const payload = attempt ?? {
+      amount,
+      externalReference: externalReference.trim(),
+      file,
+      idempotencyKey: crypto.randomUUID(),
+    }
     setAttempt(payload)
     onUncertainChange?.('PAYMENT')
     setBusy(true)
@@ -194,12 +193,11 @@ export default function BookingChangePaymentPanel({
       ) : (
         <form className="mt-3 grid gap-4" onSubmit={submit}>
           <p className="text-sm text-ink/65">
-            Submit the exact amount accepted by the resort before the payment deadline. Your
-            current booking remains active until staff approves the proof.
+            Submit the exact amount accepted by the resort before the payment deadline. Your current
+            booking remains active until staff approves the proof.
           </p>
           <p className="text-sm">
-            Payment deadline:{' '}
-            <strong>{dueAt ? formatManilaDateTime(dueAt) : 'Unavailable'}</strong>
+            Payment deadline: <strong>{dueAt ? formatManilaDateTime(dueAt) : 'Unavailable'}</strong>
           </p>
           {amounts.length ? (
             <fieldset disabled={Boolean(busy)} className="grid gap-2 border-0 p-0">
@@ -237,7 +235,9 @@ export default function BookingChangePaymentPanel({
               onChange={(event) => setExternalReference(event.target.value)}
               aria-invalid={Boolean(errors.externalReference)}
             />
-            {errors.externalReference ? <p className="ui-field-error">{errors.externalReference}</p> : null}
+            {errors.externalReference ? (
+              <p className="ui-field-error">{errors.externalReference}</p>
+            ) : null}
           </div>
           <div>
             <label className="ui-label" htmlFor={`change-proof-${current.id}`}>
@@ -254,8 +254,16 @@ export default function BookingChangePaymentPanel({
             />
             {errors.file ? <p className="ui-field-error">{errors.file}</p> : null}
           </div>
-          {errors.form ? <p className="ui-field-error" role="alert">{errors.form}</p> : null}
-          {error ? <p className="ui-field-error" role="alert">{error}</p> : null}
+          {errors.form ? (
+            <p className="ui-field-error" role="alert">
+              {errors.form}
+            </p>
+          ) : null}
+          {error ? (
+            <p className="ui-field-error" role="alert">
+              {error}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-3">
             <button
               type="submit"
