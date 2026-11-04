@@ -1,3 +1,4 @@
+import BookingVoucherField from '../BookingVoucherField'
 import GuestCounter from '../../shared/inputs/GuestCounter'
 import { isValidISODate } from '../../../features/offers/utils/availability'
 import OvernightAvailabilityCalendar from '../../packages/details/OvernightAvailabilityCalendar'
@@ -62,35 +63,6 @@ export default function BookingStepStayDetails({
         </span>{' '}
         Required fields
       </p>
-
-      <div className="col-span-full grid gap-2">
-        <label className={labelClass} htmlFor="voucherCode">
-          Voucher code <span className="font-normal text-ink/50">(optional)</span>
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <input
-            id="voucherCode"
-            className={`${inputClass} min-w-0 flex-1 uppercase`}
-            value={formData.voucherCode ?? ''}
-            onChange={(event) => onChange('voucherCode', event.target.value)}
-            placeholder="Enter voucher code"
-            autoComplete="off"
-            aria-invalid={Boolean(quoteInputError)}
-            aria-describedby={quoteInputError ? 'voucherCode-error' : 'voucherCode-help'}
-          />
-          <span
-            className="inline-flex min-h-11 items-center px-2 text-xs text-ink/60"
-            id="voucherCode-help"
-          >
-            Price updates automatically
-          </span>
-        </div>
-        {quoteInputError ? (
-          <p className={errorClass} id="voucherCode-error" role="alert">
-            {quoteInputError}
-          </p>
-        ) : null}
-      </div>
 
       {/* Check-in Date */}
       <div className={fieldClass}>
@@ -230,8 +202,16 @@ export default function BookingStepStayDetails({
             </p>
           ) : null}
         </div>
-        <details className="group/request" open={Boolean(guestInfoErrors?.specialRequest)}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium text-ocean focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan [&::-webkit-details-marker]:hidden">
+      </div>
+
+      <div className="col-span-full grid grid-cols-[minmax(0,1fr)_minmax(0,.8fr)] items-start gap-x-6 gap-y-2 max-[720px]:grid-cols-1">
+        <BookingVoucherField
+          value={formData.voucherCode}
+          onChange={(value) => onChange('voucherCode', value)}
+          error={quoteInputError}
+        />
+        <details className="group/request min-w-0" open={Boolean(guestInfoErrors?.specialRequest)}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-ocean focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="group-open/request:hidden">
               +
             </span>

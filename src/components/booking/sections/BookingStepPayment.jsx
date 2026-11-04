@@ -1,3 +1,4 @@
+import BookingVoucherField from '../BookingVoucherField'
 import { formatBookingDate } from '../../../features/booking/format'
 import { isValidISODate } from '../../../features/offers/utils/availability'
 import { Link } from 'react-router-dom'
@@ -74,23 +75,18 @@ export default function BookingStepPayment({
       </details>
 
       {!hold ? (
-        <div className="grid gap-2">
-          <label className="text-[13px] font-semibold text-ink/75" htmlFor="reviewVoucherCode">
-            Voucher code <span className="font-normal text-ink/50">(optional)</span>
-          </label>
-          <input
-            id="reviewVoucherCode"
-            className={`${inputClass} uppercase`}
-            value={formData.voucherCode ?? ''}
-            onChange={(event) => onChange('voucherCode', event.target.value)}
-            autoComplete="off"
-            placeholder="Enter voucher code"
-          />
-          <p className="text-xs text-ink/60">The server quote refreshes after the code changes.</p>
-        </div>
+        <BookingVoucherField
+          id="reviewVoucherCode"
+          value={formData.voucherCode}
+          onChange={(value) => onChange('voucherCode', value)}
+        />
       ) : null}
       {!hold ? (
-        <VoucherPricingEvidence pricing={quote?.pricing} requestedCode={formData.voucherCode} />
+        <VoucherPricingEvidence
+          compact
+          pricing={quote?.pricing}
+          requestedCode={formData.voucherCode}
+        />
       ) : null}
 
       {!hold ? (
