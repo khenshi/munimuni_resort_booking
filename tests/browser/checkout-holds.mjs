@@ -98,7 +98,7 @@ async function scenario({
       ['firstName', 'Test'],
       ['lastName', 'Guest'],
       ['email', 'test@example.com'],
-      ['phone', '+639171234567'],
+      ['phone', '9171234567'],
     ])
       await page.locator('#' + id).fill(value)
   }
