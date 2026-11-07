@@ -755,7 +755,7 @@ test('lookup references route to their own public record type', async () => {
     assert.equal(getBookingReferenceKind(value), null)
 })
 
-test('checkout accepts backend-supported international contact data and enforces contract limits', async () => {
+test('checkout normalizes Philippine phone numbers and enforces contact limits', async () => {
   const {
     getGuestInfoErrors,
     sanitizePhoneInput,
@@ -765,12 +765,18 @@ test('checkout accepts backend-supported international contact data and enforces
   const guest = {
     firstName: '李',
     lastName: 'Dela Peña',
-    phone: '+14155552671',
+    phone: '+639171234567',
     email: 'guest@example.com',
   }
   assert.ok(Object.values(getGuestInfoErrors(guest)).every((value) => !value))
-  assert.equal(sanitizePhoneInput('+1 (415) 555-2671'), '+14155552671')
-  assert.equal(sanitizePhoneInput('+123456789012345'), '+123456789012345')
+  assert.equal(sanitizePhoneInput('0'), '')
+  assert.equal(sanitizePhoneInput('000'), '')
+  assert.equal(sanitizePhoneInput('0917 123 4567'), '+639171234567')
+  assert.equal(sanitizePhoneInput('+63 917 123 4567'), '+639171234567')
+  assert.equal(sanitizePhoneInput('917123456789'), '+639171234567')
+  assert.equal(sanitizePhoneInput('9a17-123-4567'), '+639171234567')
+  assert.ok(getGuestInfoErrors({ ...guest, phone: '+630171234567' }).phone)
+  assert.ok(getGuestInfoErrors({ ...guest, phone: '+63917123456' }).phone)
   assert.ok(getGuestInfoErrors({ ...guest, firstName: 'x'.repeat(101) }).firstName)
   assert.ok(getGuestInfoErrors({ ...guest, phone: '+123' }).phone)
   assert.equal(sanitizeGuestCountInput('1000', 1000), '1000')
@@ -784,4 +790,16 @@ test('malformed checkout dates are blocked before requesting a quote', async () 
   for (const date of ['2026-02-30', 'not-a-date', '2026-1-2'])
     assert.match(getCheckInValidationMessage(date, '2026-01-01'), /valid/)
   assert.equal(getCheckInValidationMessage('2026-11-20', '2026-10-16'), '')
+})
+
+test('voucher summaries hide empty zero discounts but preserve requested and historical evidence', async () => {
+  const { default: VoucherPricingEvidence } = await server.ssrLoadModule(
+    '/src/features/booking/VoucherPricingEvidence.jsx',
+  )
+  const render = (pricing, requestedCode = '') =>
+    renderToStaticMarkup(createElement(VoucherPricingEvidence, { pricing, requestedCode }))
+  assert.equal(render({ discountAmount: '0.00' }), '')
+  assert.match(render({ discountAmount: '0.00' }, 'STAY10'), /has not been applied/)
+  assert.match(render({ discountAmount: '25.00' }), /₱25.00/)
+  assert.match(render({ discountAmount: '25.00' }), /<details/)
 })

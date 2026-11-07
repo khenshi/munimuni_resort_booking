@@ -45,13 +45,12 @@ export function sanitizeGuestCountInput(rawValue, maxAllowedGuests) {
 }
 
 export function sanitizePhoneInput(rawValue) {
-  const normalizedValue = String(rawValue ?? '')
-  if (normalizedValue.startsWith('+')) {
-    const digitsAfterPlus = normalizedValue.slice(1).replace(/\D/g, '').slice(0, 15)
-    return `+${digitsAfterPlus}`
-  }
-
-  return normalizedValue.replace(/\D/g, '').slice(0, 15)
+  const normalizedValue = String(rawValue ?? '').trim()
+  const nationalNumber = normalizedValue.startsWith('+63')
+    ? normalizedValue.slice(3)
+    : normalizedValue
+  const digits = nationalNumber.replace(/\D/g, '').replace(/^0+/, '').slice(0, 10)
+  return digits ? `+63${digits}` : ''
 }
 
 export function getGuestValidationMessage(guests, maxAllowedGuests) {
@@ -91,8 +90,8 @@ export function getGuestInfoErrors({ firstName, lastName, phone, email }) {
   }
 
   const phoneValue = String(phone ?? '').trim()
-  if (phoneValue && !/^\+?\d{7,15}$/.test(phoneValue)) {
-    errors.phone = 'Use a phone number with 7 to 15 digits, optionally starting with +.'
+  if (phoneValue && !/^\+63[1-9]\d{9}$/.test(phoneValue)) {
+    errors.phone = 'Enter 10 digits after +63, without a leading 0.'
   }
 
   const emailValue = String(email ?? '').trim()

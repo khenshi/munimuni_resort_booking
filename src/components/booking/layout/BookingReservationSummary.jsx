@@ -318,6 +318,7 @@ export default function BookingReservationSummary({
                 </div>
               </dl>
               <VoucherPricingEvidence
+                compact
                 pricing={quote.pricing}
                 requestedCode={formData.voucherCode}
               />

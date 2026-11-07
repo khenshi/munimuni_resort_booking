@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-11-03
+Last updated: 2026-11-04
 
 Frontend integration guide update (2026-11-02): the handoff guide now focuses on
 the customer and staff booking-management contract, including the guest OTP to
@@ -38,6 +38,8 @@ Focused tests pass. Live backend workflow remains unverified.
 The customer booking SPA implements server-timed checkout holds followed by payment-proof submission with full payment or a backend-configured downpayment and one private proof image for staff review. Confirmed customers can submit the exact outstanding balance online or settle at the front desk before check-in. Reservations use CONFIRMED, CHECKED_IN, CHECKED_OUT and CANCELLED; only confirmed reservations accept online balance proofs, and public occupant edits close at check-in. Payment requests retain their separate review lifecycle without automatic expiry.
 
 ## Completed
+
+- Booking form polish (2026-11-04): voucher entry now expands beside special requests below dates/guests and uses the same disclosure on Review & pay. Empty zero-discount cards are hidden; applied voucher codes and savings stay compact with expandable backend pricing evidence. The checkout phone field has a fixed +63 prefix, ignores leading zeros, accepts ten national digits and submits the full international value. Local component browser checks cover desktop/mobile layout, disclosure editing and phone normalization; live API verification is blocked by local-origin CORS.
 
 - Customer amendment form (2026-10-24): reuses the booking flow's package photo/gallery card with the current selection and catalog rate. Stay, Extras and Contact now have expandable summaries; all three start compact so guests can open only the part they want to change. Dates and guests share one desktop row, and saved details remain editable without a separate wizard. Native and server validation reveal the affected section before focus; the existing preview/acknowledgement, pending-request guards and exact-payload retry behavior remain. Images come only from the public package catalog with the shared missing-photo fallback. Cancellation keeps its short reason/review flow. Intercepted desktop/mobile browser checks cover actual photo loading, collapsed contact fields, hidden required-field recovery and the existing amendment payload/retry flows. Backend unchanged.
 

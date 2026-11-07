@@ -82,20 +82,37 @@ export default function BookingStepGuestInfo({
             *
           </span>
         </label>
-        <input
-          id="phone"
-          type="tel"
-          className={inputClass}
-          inputMode="tel"
-          autoComplete="tel"
-          maxLength={16}
-          value={formData.phone}
-          onChange={(e) => onChange('phone', e.target.value)}
-          placeholder="e.g. +639171234567"
-          aria-invalid={Boolean(guestInfoErrors?.phone)}
-          aria-describedby={guestInfoErrors?.phone ? 'phone-error' : undefined}
-          required
-        />
+        <div className="relative">
+          <span
+            className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[13px] font-medium text-ink/75"
+            aria-hidden="true"
+          >
+            +63
+          </span>
+          <input
+            id="phone"
+            type="tel"
+            className={`${inputClass} pl-14`}
+            inputMode="numeric"
+            autoComplete="tel-national"
+            maxLength={10}
+            minLength={10}
+            pattern="[1-9][0-9]{9}"
+            value={formData.phone.startsWith('+63') ? formData.phone.slice(3) : formData.phone}
+            onChange={(e) => onChange('phone', e.target.value)}
+            onPaste={(event) => {
+              event.preventDefault()
+              onChange('phone', event.clipboardData.getData('text'))
+            }}
+            placeholder="9171234567"
+            aria-invalid={Boolean(guestInfoErrors?.phone)}
+            aria-describedby={guestInfoErrors?.phone ? 'phone-error phone-help' : 'phone-help'}
+            required
+          />
+        </div>
+        <p className="text-xs text-ink/55" id="phone-help">
+          Philippines (+63) · 10 digits, without the leading 0
+        </p>
         {guestInfoErrors?.phone ? (
           <p className={errorClass} id="phone-error" role="alert">
             {guestInfoErrors.phone}
