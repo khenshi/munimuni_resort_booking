@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { LandingFooter } from '../../components/landing'
+import IncludedAccommodations from '../../components/packages/details/IncludedAccommodations'
 import { getPackage } from '../../api/packages'
 import { publicErrorMessage } from '../../api/client'
 import { packagePriceLabel, toOffer } from '../../features/offers/utils/public-package'
@@ -12,7 +13,7 @@ import {
 } from '../../components/packages/details'
 import { PackageDetailsLoadingSkeleton } from '../../components/shared/loading/LoadingSkeletons'
 
-export default function PackageOfferDetailsPage() {
+function PackageOfferDetails() {
   const { offerType, offerId } = useParams()
   const location = useLocation()
   const query = new URLSearchParams(location.search)
@@ -33,12 +34,6 @@ export default function PackageOfferDetailsPage() {
       .then((item) => {
         if (!active) return
         const offer = toOffer(item)
-        const galleryImages = [
-          ...(item.images ?? []),
-          ...(item.requirements ?? []).flatMap(
-            (requirement) => requirement.accommodationType.images ?? [],
-          ),
-        ].map((image) => image.url)
         setDetail({
           ...offer,
           title: item.name,
@@ -46,7 +41,7 @@ export default function PackageOfferDetailsPage() {
           priceInfo: packagePriceLabel(item),
           details: item.inclusions,
           requirements: item.requirements,
-          galleryImages,
+          galleryImages: offer.galleryImages,
         })
       })
       .catch((requestError) => {
@@ -110,7 +105,10 @@ export default function PackageOfferDetailsPage() {
                       initialGuests={prefillGuests}
                     />
                   </aside>
-                  <PackageOfferDetailsList details={detail.details} />
+                  <div className="min-w-0 space-y-8">
+                    <IncludedAccommodations key={detail.apiId} requirements={detail.requirements} />
+                    <PackageOfferDetailsList details={detail.details} />
+                  </div>
                 </div>
               ) : null}
             </>
@@ -120,4 +118,9 @@ export default function PackageOfferDetailsPage() {
       <LandingFooter />
     </div>
   )
+}
+
+export default function PackageOfferDetailsPage() {
+  const { offerId } = useParams()
+  return <PackageOfferDetails key={offerId} />
 }

@@ -185,3 +185,54 @@ Booking summary placement: pricing-applied badge now sits inside Stay details di
 Guest-facing pricing badges now replace internal rule names with a display-only percentage off the regular package rate for uniform discounted rates. Percentages use integer cents and round down to avoid overstating savings. Mixed nights, increases or unavailable comparisons show “Seasonal rate”; only the primary package/unit is compared, excluding entrance lines and extras. Catalog, offer panel and booking summary pass the regular package context. Backend amounts and payment payloads are unchanged.
 
 Booking summary hierarchy: keep the prominent booking total, group discounted nightly prices with a struck-through regular price and quiet percentage, hide repetitive breakdowns for single/uniform stays without added charges, and show a simple nights × rate line for uniform multi-night stays. Mixed nights and extra/entrance charges retain details. Schedule times have a separate “Stay schedule” label, and the final Due now/downpayment row always displays the backend payment amount.
+
+## Inherited accommodation content (2026-11-16)
+
+- Package/landing covers and all package galleries now share promotional-first,
+  accommodation-cover fallback behavior. Package details deduplicate the same
+  image ID or URL instead of concatenating duplicate entries.
+- Package details include linked accommodation quantities, per-unit/combined
+  capacity, photos, and active amenities. Amenities load from the existing public
+  accommodation-type catalog with loading, missing-data and retry states;
+  failure does not block the booking controls. Package inclusions remain separate.
+- Backend unchanged. An arbitrary accommodation photo cannot be saved as a
+  package-specific cover reference with the existing API. Manage the inherited
+  cover on its accommodation, or use an optional package promotional cover.
+- Booking repository is on main and matched freshly fetched origin/main at
+  835064e before implementation. All changes remain uncommitted.
+
+Verification: 13 focused gallery/details tests, lint, typecheck and production
+build pass. Collaborative-browser synthetic reads verified inherited cover,
+room quantities/capacities, active-only amenities, failed-read retry recovery,
+and no horizontal page overflow at the measured narrow viewport (468 px).
+No real booking, payment or catalog mutation was performed. Full `npm run check`
+stops at an existing formatting issue in
+`docs/qa/runs/2026-11-04-customer-frontend.md`; changed files pass formatting.
+
+Customer package detail layout (2026-11-17): replaced accommodation cards with
+compact photo-and-details rows, removed combined-capacity repetition and amenity
+pill surfaces, and simplified package inclusions to an unboxed list. The main
+gallery retains all package/accommodation photos; each room row uses its cover.
+Layout validation: 13 focused gallery/details tests, lint, typecheck and production
+build pass. Narrow collaborative-browser fixture inspection found no horizontal
+overflow. Full repository formatting remains blocked by the existing QA markdown
+format issue noted above. Hover/focus interaction was not re-tested in the browser.
+
+Package amenity icon treatment (2026-11-17): enlarged Included accommodations
+heading, added matching inline outline SVG icons for amenities and guest capacity,
+and replaced inclusion checkmarks with contextual icons on small tinted tiles.
+Unknown catalog labels retain their text and use a neutral check. No icon
+package or backend change is required; the compact unboxed layout is retained.
+Validation: 13 focused tests, lint, typecheck, changed-file formatting and build
+pass. The collaborative browser verified a 24 px accommodation heading, three
+amenity icons, three contextual inclusion icons, and no narrow-layout overflow.
+The browser host disconnected before desktop resize/visual inspection; desktop
+and hover/focus browser checks were not verified.
+
+Package icons removed (2026-11-17): per user preference, amenities, capacity and
+inclusions now render as plain text. Removed the custom SVG icon component and
+keyword matching entirely; larger section headings and compact layout remain.
+
+Universal feature markers (2026-11-17): every amenity uses the same small outline
+diamond and every inclusion uses the same checkmark. No label parsing for icon
+selection, custom per-feature icons, or icon background tiles are used.

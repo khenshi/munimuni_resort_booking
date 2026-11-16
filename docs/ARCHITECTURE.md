@@ -56,3 +56,19 @@ There are no customer accounts or JWTs. Public restoration requires only the ref
 - Money remains a backend decimal string until display formatting. Booking dates use `YYYY-MM-DD`; displayed timestamps use `Asia/Manila`.
 - Customer email and booking credentials stay out of query strings, persistent storage, logs, and analytics. Email links may carry a validated reference in a URL fragment for prefilling; Manage Booking immediately removes it with history replacement. It stays in component memory, and guests select View status to load details. Fragments are not sent to HTTP servers or Referer headers; forwarded links still reveal the reference to their recipient.
 - Proof URLs are private, short-lived, and must not be treated as permanent assets.
+
+## Package accommodation presentation
+
+`getPackageGallery` resolves promotional photos and directly linked accommodation
+photos with one cover policy: a package cover/first package photo takes priority,
+otherwise use the first linked accommodation's cover/first photo. The offer
+adapter, landing cards, catalog, checkout overview, and package details share
+this resolution. Repeated image IDs or exact URLs are shown once per gallery;
+separately uploaded copies with different identities cannot be reliably detected.
+
+Package details load amenities separately through the existing public
+`/public/accommodation-types` endpoint. `IncludedAccommodations` matches only
+linked type IDs and groups quantity, capacity, room photos and active amenities
+by type. A failed amenity read exposes retry without blocking package pricing or
+booking. Editable package inclusions remain separate benefits; amenities are
+never copied into them. No backend contracts or historical booking data change.
