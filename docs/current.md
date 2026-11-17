@@ -1,6 +1,12 @@
 # Booking-management frontend: current plan
 
-Updated: 2026-11-03
+Updated: 2026-11-18
+
+## Reservation guest details (2026-11-18)
+
+Manage Booking requires a date of birth for every guest and sends no category
+field. The backend derives `ADULT` or `MINOR` from the birth date on the
+reservation `startDate`; any returned label is display-only.
 
 ## Scope and current position
 

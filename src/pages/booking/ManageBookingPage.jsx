@@ -34,7 +34,6 @@ import { getSubmissionAttempt } from '../../components/booking/utils/booking-req
 const newGuest = () => ({
   firstName: '',
   lastName: '',
-  category: 'ADULT',
   dateOfBirth: '',
   email: '',
   phone: '',
@@ -378,8 +377,7 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
   const initialGuests = registration.occupants.map((guest) => ({
     firstName: guest.firstName,
     lastName: guest.lastName,
-    category: guest.category,
-    dateOfBirth: guest.dateOfBirth || '',
+    dateOfBirth: guest.dateOfBirth,
     email: guest.email || '',
     phone: guest.phone || '',
   }))
@@ -405,12 +403,11 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
     if (disabled || saveInFlight.current) return
     const dateErrors = Object.fromEntries(
       guests.flatMap((guest, index) =>
-        guest.dateOfBirth &&
-        (!isValidISODate(guest.dateOfBirth) || guest.dateOfBirth > getTodayISODate())
+        !isValidISODate(guest.dateOfBirth) || guest.dateOfBirth > getTodayISODate()
           ? [
               [
                 `occupants.${index}.dateOfBirth`,
-                'Date of birth cannot be invalid or in the future.',
+                'Date of birth is required and cannot be invalid or in the future.',
               ],
             ]
           : [],
@@ -424,8 +421,7 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
     const occupants = guests.map((guest) => ({
       firstName: guest.firstName.trim(),
       lastName: guest.lastName.trim(),
-      category: guest.category,
-      ...(guest.dateOfBirth ? { dateOfBirth: guest.dateOfBirth } : {}),
+      dateOfBirth: guest.dateOfBirth,
       ...(guest.email ? { email: guest.email.trim() } : {}),
       ...(guest.phone ? { phone: guest.phone.trim() } : {}),
     }))
@@ -502,21 +498,11 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
                 </label>
               ))}
               <label className="ui-label">
-                Category
-                <select
-                  className="ui-field mt-1"
-                  value={guest.category}
-                  onChange={(event) => update(index, 'category', event.target.value)}
-                >
-                  <option value="ADULT">Adult</option>
-                  <option value="MINOR">Minor</option>
-                </select>
-              </label>
-              <label className="ui-label">
-                Date of birth <span className="font-normal text-ink/45">(optional)</span>
+                Date of birth
                 <input
                   className="ui-field mt-1"
                   type="date"
+                  required
                   max={todayISODate}
                   aria-invalid={Boolean(errors[`occupants.${index}.dateOfBirth`])}
                   value={guest.dateOfBirth}

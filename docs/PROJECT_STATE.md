@@ -25,7 +25,7 @@ scrolling.
   booking-management tests pass, but these do not establish deployed behavior.
   No backend behavior or test files were changed.
 
-Last updated: 2026-11-17
+Last updated: 2026-11-18
 
 Manage Booking overview (2026-11-17): the main page uses the booking flow's header,
 page width, neutral background and card styling. The stay and authoritative package,
@@ -82,6 +82,10 @@ money owed again. An approved change with one accepted payment amount shows that
 amount directly; multiple allowed amounts explain the required top-up versus paying
 the whole remaining balance. Backend payment thresholds and credit calculations are
 unchanged.
+Reservation guest details (2026-11-18): guest birth dates are required when
+editing a reservation. The customer no longer submits or edits category; the
+backend derives the read-only Adult/Minor label from each birth date and the
+reservation start date.
 
 Frontend integration guide update (2026-11-02): the handoff guide now focuses on
 the customer and staff booking-management contract, including the guest OTP to

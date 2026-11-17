@@ -648,6 +648,7 @@ test('booking print record includes current finances, guest registration, and pr
         firstName: 'Sample',
         lastName: 'Occupant',
         category: 'ADULT',
+        dateOfBirth: '1990-01-01',
         email: 'occupant@example.com',
       },
     ],
