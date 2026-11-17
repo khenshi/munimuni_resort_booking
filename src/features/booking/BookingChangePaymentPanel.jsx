@@ -1,3 +1,4 @@
+import ReceiptImageUpload from '../../components/booking/ReceiptImageUpload'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getBookingChange, submitBookingChangePaymentProof } from '../../api/booking-management'
 import { formatManilaDateTime } from './format'
@@ -94,6 +95,7 @@ export default function BookingChangePaymentPanel({
   useEffect(() => () => onUncertainChange?.(null), [onUncertainChange])
 
   const amounts = paymentAmounts(current)
+  const AmountChoice = amounts.length > 1 ? 'label' : 'div'
   const dueAt = current?.paymentDueAt
   const paymentExpired = !dueAt || Date.parse(dueAt) <= now
 
@@ -193,27 +195,36 @@ export default function BookingChangePaymentPanel({
       ) : (
         <form className="mt-3 grid gap-4" onSubmit={submit}>
           <p className="text-sm text-ink/65">
-            Submit the exact amount accepted by the resort before the payment deadline. Your current
-            booking remains active until staff approves the proof.
+            Your earlier payments are already accounted for. Pay the additional amount shown for
+            this approved change, then upload proof of that payment.
           </p>
           <p className="text-sm">
             Payment deadline: <strong>{dueAt ? formatManilaDateTime(dueAt) : 'Unavailable'}</strong>
           </p>
           {amounts.length ? (
             <fieldset disabled={Boolean(busy)} className="grid gap-2 border-0 p-0">
-              <legend className="ui-label">Accepted payment amount</legend>
+              <legend className="ui-label">Amount to pay</legend>
               {amounts.map((option) => (
-                <label key={option} className="flex min-h-11 items-center gap-3 text-sm">
-                  <input
-                    className="size-4 accent-cyan"
-                    type="radio"
-                    name={`change-payment-${current.id}`}
-                    value={option}
-                    checked={amount === option}
-                    onChange={(event) => setAmount(event.target.value)}
-                  />
-                  <span className="font-medium">{formatMoney(option)}</span>
-                </label>
+                <AmountChoice key={option} className="flex min-h-11 items-center gap-3 text-sm">
+                  {amounts.length > 1 && (
+                    <input
+                      className="size-4 accent-cyan"
+                      type="radio"
+                      name={`change-payment-${current.id}`}
+                      value={option}
+                      checked={amount === option}
+                      onChange={(event) => setAmount(event.target.value)}
+                    />
+                  )}
+                  <span>
+                    <span className="block text-sm font-semibold">{formatMoney(option)}</span>
+                    <span className="mt-0.5 block text-xs text-ink/60">
+                      {option === current.fullPaymentAmount
+                        ? 'Pay the remaining balance'
+                        : 'Required to confirm this change'}
+                    </span>
+                  </span>
+                </AmountChoice>
               ))}
               {errors.amount ? <p className="ui-field-error">{errors.amount}</p> : null}
             </fieldset>
@@ -240,17 +251,14 @@ export default function BookingChangePaymentPanel({
             ) : null}
           </div>
           <div>
-            <label className="ui-label" htmlFor={`change-proof-${current.id}`}>
-              Payment proof image
-            </label>
-            <input
+            <ReceiptImageUpload
               id={`change-proof-${current.id}`}
-              className="ui-field mt-1 w-full"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
+              label="Payment proof image"
+              file={attempt?.file ?? file}
               disabled={Boolean(busy || attempt)}
+              invalid={Boolean(errors.file)}
+              required={false}
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              aria-invalid={Boolean(errors.file)}
             />
             {errors.file ? <p className="ui-field-error">{errors.file}</p> : null}
           </div>
