@@ -33,7 +33,7 @@ export default function App() {
           }
         />
         <Route path="/booking-confirmation" element={<BookingConfirmationPage />} />
-        <Route path="/manage-booking" element={<ManageBookingPage />} />
+        <Route path="/manage-booking/*" element={<ManageBookingPage />} />
         <Route path="/payment" element={<Navigate to="/manage-booking" replace />} />
         <Route path="/packages" element={<PackagesLayout />}>
           <Route index element={<PackagesPage />} />

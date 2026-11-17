@@ -29,6 +29,7 @@ export default function BookingAccessPanel({
   setSession,
   uncertainKind,
   onUncertainChange,
+  workspaceTarget,
 }) {
   const email = contactEmail?.trim().toLowerCase() ?? ''
   const at = email.lastIndexOf('@')
@@ -163,7 +164,7 @@ export default function BookingAccessPanel({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <h2 id="booking-access-heading" className="m-0 font-body text-xl font-medium text-ink">
-              Booking management
+              Changes &amp; cancellations
             </h2>
             {session ? (
               <span
@@ -272,8 +273,10 @@ export default function BookingAccessPanel({
       ) : (
         <div className="mt-5 border-t border-ink/10 pt-4">
           {policy ? (
-            <div>
-              <h3 className="text-sm font-semibold text-ink">Change &amp; cancellation fees</h3>
+            <details>
+              <summary className="cursor-pointer text-sm font-medium text-ocean focus-visible:outline-2 focus-visible:outline-cyan">
+                Change &amp; cancellation fees
+              </summary>
               <dl className="mt-3 grid grid-cols-2 gap-4 rounded-xl bg-ink/3 p-4 text-sm">
                 <div>
                   <dt className="text-xs text-ink/55">Booking change</dt>
@@ -288,8 +291,11 @@ export default function BookingAccessPanel({
                   </dd>
                 </div>
               </dl>
-              <p className="mt-3 text-xs text-ink/55">Final fees are subject to staff review.</p>
-            </div>
+              <p className="mt-3 text-xs text-ink/55">
+                Your payments carry over. Any change fee is included in the review before you
+                submit.
+              </p>
+            </details>
           ) : busy ? (
             <p className="text-sm text-ink/55" role="status">
               Loading fees…
@@ -315,6 +321,7 @@ export default function BookingAccessPanel({
               uncertainKind={uncertainKind}
               onUncertainChange={onUncertainChange}
               reservation={reservation}
+              workspaceTarget={workspaceTarget}
               session={session}
               refresh={refresh}
               onUnauthorized={() => {

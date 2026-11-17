@@ -1,10 +1,10 @@
+import ReceiptImageUpload from '../../components/booking/ReceiptImageUpload'
 import useTodayISODate from '../../features/offers/hooks/useTodayISODate'
 import { getTodayISODate, isValidISODate } from '../../features/offers/utils/availability'
 import { LandingFooter } from '../../components/landing'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import InnerPageHeader from '../../components/shared/layout/InnerPageHeader'
-import resortImage from '../../assets/resort_sectionbg.jpg'
+import BookingPageHeader from '../../components/booking/layout/BookingPageHeader'
 import { publicErrorMessage } from '../../api/client'
 import {
   getApprovedBookingReference,
@@ -13,7 +13,7 @@ import {
 import { lookupReservation } from '../../api/reservations'
 import { lookupOccupants, replaceOccupants } from '../../api/occupants'
 import { lookupPaymentSubmissions, submitPaymentProof } from '../../api/payment-submissions'
-import ReservationSummary from '../../features/booking/ReservationSummary'
+import ManageBookingOverview from '../../features/booking/ManageBookingOverview'
 import PaymentRequestReceipt from '../../features/booking/PaymentRequestReceipt'
 import BookingReceipt from '../../features/booking/BookingReceipt'
 import BookingAccessPanel from '../../features/booking/BookingAccessPanel'
@@ -193,81 +193,99 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
           {busy ? 'Updating…' : 'Refresh'}
         </button>
       </div>
-      {paidInFull && reservation.pricing?.totalAmount != null ? (
-        <dl className="mt-3 flex items-baseline justify-between gap-4 text-sm">
-          <dt className="text-ink/60">Booking total</dt>
-          <dd className="text-xl font-semibold tabular-nums text-ink">
-            {formatMoney(reservation.pricing.totalAmount)}
-          </dd>
-        </dl>
-      ) : null}
-      {!balance.disabled ? (
-        <p className="mt-2 text-[13px] leading-relaxed text-ink/60">
-          Upload your receipt for the remaining balance, or settle at the front desk before
-          check-in.
+      {paidInFull && (
+        <p className="mt-3 text-sm text-ink/65">
+          Your booking is fully paid. No payment is needed.
         </p>
+      )}
+      {!balance.disabled ? (
+        <div className="mt-4 rounded-xl border border-cyan/15 bg-cyan/[.04] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-ink/70">Remaining balance</p>
+            <p className="text-xl font-semibold tabular-nums text-ocean">
+              {formatMoney(balance.amount)}
+            </p>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-ink/65">
+            Already transferred? Upload your receipt for staff verification. You can also settle at
+            the front desk before check-in.
+          </p>
+        </div>
       ) : null}
       {!disabled ? (
-        <form className="mt-5 grid items-start gap-6 md:grid-cols-2 md:gap-8" onSubmit={submit}>
-          <PaymentAccountInstructions compact />
-          <fieldset
-            className="grid min-w-0 content-start gap-4 rounded-xl border border-ink/10 bg-sand-soft/20 p-4 sm:p-5"
-            disabled={busy}
-          >
-            <legend className="sr-only">Submit your payment receipt</legend>
-            <div>
-              <p className="ui-label">Remaining balance to pay</p>
-              <p className="mt-1 text-xl font-semibold text-ink" aria-live="polite">
-                {formatMoney(balance.amount)}
-              </p>
-              <p className="mt-1 text-sm text-ink/65">Online proof must cover this exact amount.</p>
-              <ErrorText errors={errors} path="amount" />
-            </div>
-            <label className="ui-label">
-              Transaction reference (required)
-              <input
-                className="ui-field mt-1"
-                maxLength="150"
-                required
-                aria-invalid={Boolean(errors.externalReference)}
-                value={form.externalReference}
-                onChange={(event) => {
-                  setForm({ ...form, externalReference: event.target.value })
-                }}
-              />
-              <ErrorText errors={errors} path="externalReference" />
-            </label>
-            <label className="ui-label">
-              Receipt image
-              <input
-                className="ui-field mt-1 file:mr-3"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                required
-                aria-invalid={Boolean(errors.file) || staleProof}
-                onChange={(event) => {
-                  setForm({
-                    ...form,
-                    file: event.target.files?.[0] ?? null,
-                    fileBalance: balance.amount,
-                  })
-                }}
-              />
-              <ErrorText errors={errors} path="file" />
-              {staleProof ? (
-                <p className="ui-field-error" role="alert">
-                  The balance changed. Select a receipt for the current balance.
+        <details id="manage-payment-entry" className="mt-4">
+          <summary className="ui-button ui-button-secondary w-fit list-none gap-2 [&::-webkit-details-marker]:hidden">
+            <svg
+              aria-hidden="true"
+              className="size-4"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <path d="M10 13V3m-4 4 4-4 4 4M4 12v5h12v-5" />
+            </svg>
+            Upload payment receipt
+          </summary>
+          <form className="mt-5 grid items-start gap-5" onSubmit={submit}>
+            <PaymentAccountInstructions compact />
+            <fieldset
+              className="grid min-w-0 content-start gap-4 rounded-xl border border-ink/10 bg-sand-soft/20 p-4 sm:p-5"
+              disabled={busy}
+            >
+              <legend className="sr-only">Submit your payment receipt</legend>
+              <div>
+                <p className="ui-label">Remaining balance to pay</p>
+                <p className="mt-1 text-xl font-semibold text-ink" aria-live="polite">
+                  {formatMoney(balance.amount)}
                 </p>
-              ) : null}
-            </label>
-            <p className="text-xs leading-[1.5] text-ink/55">
-              Collected only to verify this reservation payment. Maximum 5 MB.
-            </p>
-            <button className="ui-button ui-button-primary" disabled={busy || staleProof}>
-              {busy ? 'Uploading…' : 'Submit for review'}
-            </button>
-          </fieldset>
-        </form>
+                <p className="mt-1 text-sm text-ink/65">
+                  Online proof must cover this exact amount.
+                </p>
+                <ErrorText errors={errors} path="amount" />
+              </div>
+              <label className="ui-label">
+                Transaction reference (required)
+                <input
+                  className="ui-field mt-1"
+                  maxLength="150"
+                  required
+                  aria-invalid={Boolean(errors.externalReference)}
+                  value={form.externalReference}
+                  onChange={(event) => {
+                    setForm({ ...form, externalReference: event.target.value })
+                  }}
+                />
+                <ErrorText errors={errors} path="externalReference" />
+              </label>
+              <div>
+                <ReceiptImageUpload
+                  file={form.file}
+                  invalid={Boolean(errors.file) || staleProof}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      file: event.target.files?.[0] ?? null,
+                      fileBalance: balance.amount,
+                    })
+                  }
+                />
+                <ErrorText errors={errors} path="file" />
+                {staleProof && (
+                  <p className="ui-field-error" role="alert">
+                    The balance changed. Select a receipt for the current balance.
+                  </p>
+                )}
+              </div>
+              <p className="text-xs leading-[1.5] text-ink/55">
+                Collected only to verify this reservation payment. Maximum 5 MB.
+              </p>
+              <button className="ui-button ui-button-primary" disabled={busy || staleProof}>
+                {busy ? 'Uploading…' : 'Submit for review'}
+              </button>
+            </fieldset>
+          </form>
+        </details>
       ) : !paidInFull || needsRefresh || awaitingRefresh ? (
         <p className="mt-3 text-sm leading-relaxed text-ink/65">
           {needsRefresh
@@ -340,7 +358,9 @@ export function PaymentProofPanel({ credentials, reservation, submissions, refre
           </ul>
         </div>
       ) : !paidInFull ? (
-        <p className="mt-4 text-xs text-ink/55">No receipts submitted.</p>
+        <p className="mt-4 text-xs text-ink/55">
+          Your submitted receipts and their review status will appear here.
+        </p>
       ) : null}
       {hasRefund ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-4 text-sm">
@@ -435,7 +455,7 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
         </div>
         {!disabled && guests.length < reservation.stay.guestCount ? (
           <button
-            className={`ui-button ${guests.length ? 'ui-button-secondary' : 'ui-button-primary'}`}
+            className="ui-button ui-button-secondary"
             type="button"
             onClick={() => setGuests([...guests, newGuest()])}
           >
@@ -443,6 +463,23 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
           </button>
         ) : null}
       </div>
+      {registration.expectedCount > 0 && (
+        <div
+          className="mt-4 h-1.5 overflow-hidden rounded-full bg-ink/5"
+          role="progressbar"
+          aria-label="Guest registration"
+          aria-valuemin={0}
+          aria-valuemax={registration.expectedCount}
+          aria-valuenow={Math.min(registration.registeredCount, registration.expectedCount)}
+        >
+          <div
+            className="h-full rounded-full bg-cyan"
+            style={{
+              width: `${Math.min(100, Math.max(0, (registration.registeredCount / registration.expectedCount) * 100))}%`,
+            }}
+          />
+        </div>
+      )}
       {disabled ? (
         <p className="mt-4 text-[13px] leading-relaxed text-ink/65">
           Guest details are read-only for this booking. Contact the resort for corrections.
@@ -520,7 +557,7 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
       </div>
       {!guests.length && !disabled ? (
         <p className="mt-4 max-w-md text-sm leading-relaxed text-ink/60">
-          Add the guests joining your stay before arrival.
+          Who’s joining your stay? Add each guest’s details before arrival for a smoother check-in.
         </p>
       ) : null}
       {errors.form ? <p className="ui-field-error mt-3">{errors.form}</p> : null}
@@ -545,6 +582,7 @@ export function OccupantsPanel({ credentials, reservation, registration, refresh
 
 export default function ManageBookingPage() {
   const location = useLocation()
+  const isChangePage = location.pathname === '/manage-booking/change'
   const navigate = useNavigate()
   const [emailReference] = useState(() => getEmailBookingReference(location.hash))
   const initial = emailReference
@@ -556,6 +594,7 @@ export default function ManageBookingPage() {
   const [paymentRequest, setPaymentRequest] = useState(null)
   const [registration, setRegistration] = useState(null)
   const [registrationRevision, setRegistrationRevision] = useState(0)
+  const [changeWorkspace, setChangeWorkspace] = useState(null)
   const registrationSnapshot = useRef(null)
   const [submissions, setSubmissions] = useState([])
   const [error, setError] = useState('')
@@ -576,7 +615,10 @@ export default function ManageBookingPage() {
   const lookupSequence = useRef(0)
   const activeReference = useRef(null)
   const hasManagementTools = reservation?.status === 'CONFIRMED'
-  const hasBalancePanel = hasManagementTools && reservation.paymentSummary?.balanceDue !== '0.00'
+  const paymentAction = reservation ? getBalancePaymentState(reservation, submissions) : null
+  const canPayBalance = Boolean(
+    paymentAction && !paymentAction.disabled && activeCredentials?.email,
+  )
 
   const refresh = useCallback(
     async (nextCredentials = activeCredentials, sequence = lookupSequence.current) => {
@@ -684,73 +726,100 @@ export default function ManageBookingPage() {
     }
   }, [location.hash, location.pathname, location.search, location.state, navigate])
 
+  // A direct visit/refresh has no in-memory verification. Return to secure lookup.
+  useEffect(() => {
+    if (isChangePage && !reservation && !loading) navigate('/manage-booking', { replace: true })
+  }, [isChangePage, reservation, loading, navigate])
+
   return (
     <div
-      className={`inner-page-shell flex flex-col${paymentRequest || (reservation && registration) ? ' payment-request-document-page' : ''}`}
+      className={`inner-page-shell flex flex-col bg-[#fafbfc]${paymentRequest || (reservation && registration) ? ' payment-request-document-page' : ''}`}
       id="top"
     >
-      <InnerPageHeader brandLabel="Return to MuniMuni home" contentClassName="justify-between">
-        <nav className="flex items-center gap-2" aria-label="Booking navigation">
-          <Link
-            to="/packages"
-            className="px-2 py-2 text-xs font-medium text-ink/65 no-underline hover:text-cyan max-[520px]:hidden"
-          >
-            All packages
-          </Link>
-          <Link
-            to="/"
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/50 px-4 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/70 no-underline transition hover:border-cyan/40 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80"
-          >
-            <span aria-hidden="true">←</span> Resort home
-          </Link>
-        </nav>
-      </InnerPageHeader>
-      <main className="flex-1 pt-[68px] max-[860px]:pt-[60px]">
-        <header className="relative isolate flex h-[240px] items-center overflow-hidden bg-ocean pb-12 max-[600px]:h-[180px]">
-          <img
-            src={resortImage}
-            alt=""
-            className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_55%]"
-            fetchPriority="high"
-          />
-          <div className="absolute inset-0 -z-10 bg-black/50" aria-hidden="true" />
-          <div className="inner-page-container text-center">
-            <h1 className="m-0 font-display text-[clamp(36px,4vw,52px)] leading-tight font-medium tracking-[-.025em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,.35)]">
+      <BookingPageHeader
+        detailsTo={isChangePage ? '/manage-booking' : '/'}
+        detailsLabel={isChangePage ? 'Back to booking' : 'Resort home'}
+        compactDetailsLabel={isChangePage ? 'Booking' : 'Home'}
+      />
+      <main
+        hidden={isChangePage}
+        className="inner-page-container w-full max-w-[1100px] flex-1 pt-[104px] pb-12 max-[900px]:pt-[90px] max-[900px]:pb-8"
+      >
+        <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="m-0 font-body text-[26px] leading-tight font-medium tracking-[-.025em] text-ink max-[560px]:text-[23px]">
               Manage your booking
             </h1>
+            <p className="mt-2 text-sm text-ink/60">
+              Review your stay, payments and guest details in one place.
+            </p>
           </div>
-        </header>
-        <div className="inner-page-container relative -mt-12 max-w-[1080px] pb-12 sm:pb-16">
-          <div className="mb-5 rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_6px_24px_rgba(22,32,51,.04)] sm:p-6">
-            {!reservation && !paymentRequest ? (
-              <p className="mb-5 text-sm leading-relaxed text-ink/65">
-                Check your booking or payment request using your reference.
-              </p>
-            ) : null}
-            <form
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 max-[640px]:grid-cols-1"
-              onSubmit={lookup}
+          {reservation && activeCredentials && (
+            <button
+              type="button"
+              className="ui-button ui-button-secondary"
+              disabled={loading}
+              onClick={async () => {
+                setLoading(true)
+                setError('')
+                try {
+                  await refresh()
+                } catch (failure) {
+                  setError(publicErrorMessage(failure, 'The booking could not be refreshed.'))
+                } finally {
+                  setLoading(false)
+                }
+              }}
             >
-              <label className="ui-label">
-                Booking or payment-request reference
-                <input
-                  className="ui-field mt-2 uppercase"
-                  placeholder="Enter your reference"
-                  aria-invalid={Boolean(fieldErrors.bookingReference)}
-                  required
-                  autoComplete="off"
-                  value={credentials.bookingReference}
-                  onChange={(event) =>
-                    setCredentials({ ...credentials, bookingReference: event.target.value })
-                  }
-                />
-                <ErrorText errors={fieldErrors} path="bookingReference" />
-              </label>
-              <button className="ui-button ui-button-primary" disabled={loading}>
-                {loading ? 'Looking up…' : 'View status'}
-              </button>
-            </form>
-          </div>
+              {loading ? 'Refreshing…' : 'Refresh booking'}
+            </button>
+          )}
+        </header>
+        <div>
+          <details
+            open={!reservation && !paymentRequest}
+            className="mb-5 rounded-[20px] border border-ink/10 bg-white p-5 sm:p-6"
+          >
+            <summary
+              className={
+                reservation || paymentRequest
+                  ? 'cursor-pointer text-sm font-medium text-ocean focus-visible:outline-2 focus-visible:outline-cyan'
+                  : 'sr-only'
+              }
+            >
+              Look up another booking
+            </summary>
+            <div className={reservation || paymentRequest ? 'mt-4' : ''}>
+              {!reservation && !paymentRequest ? (
+                <p className="mb-5 text-sm leading-relaxed text-ink/65">
+                  Check your booking or payment request using your reference.
+                </p>
+              ) : null}
+              <form
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 max-[640px]:grid-cols-1"
+                onSubmit={lookup}
+              >
+                <label className="ui-label">
+                  Booking or payment-request reference
+                  <input
+                    className="ui-field mt-2 uppercase"
+                    placeholder="Enter your reference"
+                    aria-invalid={Boolean(fieldErrors.bookingReference)}
+                    required
+                    autoComplete="off"
+                    value={credentials.bookingReference}
+                    onChange={(event) =>
+                      setCredentials({ ...credentials, bookingReference: event.target.value })
+                    }
+                  />
+                  <ErrorText errors={fieldErrors} path="bookingReference" />
+                </label>
+                <button className="ui-button ui-button-primary" disabled={loading}>
+                  {loading ? 'Looking up…' : 'View status'}
+                </button>
+              </form>
+            </div>
+          </details>
           {error ? (
             <p className="ui-field-error mt-3" role="alert">
               {error}
@@ -795,14 +864,33 @@ export default function ManageBookingPage() {
               ) : null}
             </div>
           ) : null}
-          {!loading && reservation && registration ? (
+          {reservation && registration ? (
             <div className="mt-5 grid gap-5">
-              <ReservationSummary reservation={reservation} />
+              <ManageBookingOverview
+                reservation={reservation}
+                canPay={canPayBalance}
+                needsGuestDetails={
+                  reservation.status === 'CONFIRMED' &&
+                  registration.registeredCount < registration.expectedCount
+                }
+                onPayment={() => {
+                  const entry = document.getElementById('manage-payment-entry')
+                  if (entry && canPayBalance) entry.open = true
+                  document
+                    .getElementById('manage-payments')
+                    ?.scrollIntoView({ block: 'start', behavior: 'auto' })
+                }}
+                onGuests={() =>
+                  document
+                    .getElementById('manage-guests')
+                    ?.scrollIntoView({ block: 'start', behavior: 'auto' })
+                }
+              />
               <div
-                className={`grid items-start gap-5 ${hasManagementTools ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : ''}`}
+                className={`grid items-start gap-4 ${hasManagementTools ? 'lg:grid-cols-[minmax(0,1fr)_344px]' : ''}`}
               >
-                <div className={hasBalancePanel ? 'contents' : 'grid min-w-0 gap-5'}>
-                  <div className={hasBalancePanel ? 'min-w-0 lg:col-span-2' : 'min-w-0'}>
+                <div className="grid min-w-0 gap-4">
+                  <div id="manage-payments" className="min-w-0 scroll-mt-[88px]">
                     <PaymentProofPanel
                       key={reservation.bookingReference}
                       credentials={activeCredentials}
@@ -811,7 +899,7 @@ export default function ManageBookingPage() {
                       refresh={refresh}
                     />
                   </div>
-                  <div className="min-w-0">
+                  <div id="manage-guests" className="min-w-0 scroll-mt-[88px]">
                     <OccupantsPanel
                       key={`${reservation.bookingReference}-${registrationRevision}`}
                       credentials={activeCredentials}
@@ -823,9 +911,7 @@ export default function ManageBookingPage() {
                 </div>
                 {hasManagementTools ? (
                   <aside
-                    className={
-                      hasBalancePanel ? 'min-w-0 lg:col-start-2 lg:row-start-2' : 'min-w-0'
-                    }
+                    className="min-w-0 lg:sticky lg:top-[88px]"
                     aria-label="Booking management tools"
                   >
                     {reservation.status === 'CONFIRMED' ? (
@@ -834,6 +920,7 @@ export default function ManageBookingPage() {
                         bookingReference={reservation.bookingReference}
                         contactEmail={reservation.contact?.email}
                         reservation={reservation}
+                        workspaceTarget={changeWorkspace}
                         refresh={refresh}
                         session={managementSession}
                         setSession={updateManagementSession}
@@ -875,6 +962,12 @@ export default function ManageBookingPage() {
             </div>
           ) : null}
         </div>
+      </main>
+      <main
+        hidden={!isChangePage}
+        className="inner-page-container w-full max-w-[1100px] flex-1 pt-[104px] pb-12 max-[900px]:pt-[90px] max-[900px]:pb-8"
+      >
+        <div id="booking-change-workspace" ref={setChangeWorkspace} />
       </main>
       <LandingFooter />
       {paymentRequest ? <PaymentRequestReceipt request={paymentRequest} /> : null}
