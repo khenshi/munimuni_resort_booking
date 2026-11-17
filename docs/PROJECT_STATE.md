@@ -5,6 +5,26 @@ list so scrolling can continue onto the page when the cards fit or the list
 reaches either end. Longer lists retain their existing height cap and internal
 scrolling.
 
+## Booking-change initial estimate (2026-11-17)
+
+- An untouched pricing selection now shows “No price changes yet” with guidance
+  instead of “Estimate unavailable”. No automatic preview is requested until
+  dates, package, guest count, voucher or extras change. Reverting those edits
+  restores the initial state and cancels a pending estimate request.
+- Failed requests now say “Couldn’t update estimate”. Estimates and final-review
+  banners translate known failures into guest-facing guidance instead of showing
+  raw server messages. Accommodation failures suggest trying again or contacting
+  the resort; validation and network failures have their own next steps. Unknown
+  failures use a general recovery message. Expired estimates offer refresh.
+- Lint, typecheck and build pass. A browser fixture verified the initial,
+  updating and reverted states, including zero requests for unchanged selections.
+  The full check still stops on the existing QA Markdown formatting issue.
+- The guest confirmed that overlapping date changes return “No matching units
+  are available”, while dates outside the saved stay succeed. The cause remains
+  unresolved; the local allocator excludes the original reservation and its 44
+  booking-management tests pass, but these do not establish deployed behavior.
+  No backend behavior or test files were changed.
+
 Last updated: 2026-11-17
 
 Manage Booking overview (2026-11-17): the main page uses the booking flow's header,

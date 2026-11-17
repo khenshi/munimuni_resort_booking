@@ -20,6 +20,17 @@ export default function BookingChangeSidebar({
   const pricing = preview ?? estimate?.data
   const revisedTotal = pricing?.feeQuote?.revisedPayable
   const currentTotal = reservation.pricing?.totalAmount
+  const estimateHeading = isUpdating
+    ? 'Updating…'
+    : estimate?.status === 'unchanged'
+      ? 'No price changes yet'
+      : estimate?.status === 'incomplete'
+        ? 'Complete your selections'
+        : estimate?.status === 'expired'
+          ? 'Refresh your estimate'
+          : estimate?.status === 'error'
+            ? 'Couldn’t update estimate'
+            : 'Ready when you are'
   const row = (label, value) => (
     <div className="flex items-baseline justify-between gap-4">
       <dt className="text-xs text-ink/60">{label}</dt>
@@ -39,11 +50,7 @@ export default function BookingChangeSidebar({
         <span className="text-left">
           <span className="block text-xs text-ink/60">Estimated new total</span>
           <span className="mt-1 block text-lg font-semibold text-ink">
-            {revisedTotal
-              ? formatMoney(revisedTotal)
-              : isUpdating
-                ? 'Updating…'
-                : 'Estimate unavailable'}
+            {revisedTotal ? formatMoney(revisedTotal) : estimateHeading}
           </span>
         </span>
         <span className="text-xs text-ocean">{isOpen ? 'Hide summary −' : 'View summary +'}</span>
@@ -59,15 +66,7 @@ export default function BookingChangeSidebar({
           <p
             className={`${revisedTotal ? 'text-[30px]' : 'text-xl'} mt-2 leading-tight font-semibold tracking-[-.02em] text-ink`}
           >
-            {revisedTotal
-              ? formatMoney(revisedTotal)
-              : isUpdating
-                ? 'Updating…'
-                : estimate?.status === 'incomplete'
-                  ? 'Complete your selections'
-                  : estimate?.status === 'expired'
-                    ? 'Estimate expired'
-                    : 'Estimate unavailable'}
+            {revisedTotal ? formatMoney(revisedTotal) : estimateHeading}
           </p>
           {pricing ? (
             <>
@@ -78,12 +77,14 @@ export default function BookingChangeSidebar({
             </>
           ) : (
             <p className="mt-2 text-xs leading-relaxed text-ink/60">
-              {estimate?.error ||
-                (isUpdating
-                  ? 'Checking pricing and availability for your selections…'
-                  : estimate?.status === 'expired'
-                    ? 'Refresh the estimate for current pricing.'
-                    : 'Choose valid dates, guests and extras to see your updated price.')}
+              {estimate?.status === 'unchanged'
+                ? 'Change your dates, package, guests, voucher or extras to see an updated estimate.'
+                : estimate?.error ||
+                  (isUpdating
+                    ? 'Checking pricing and availability for your selections…'
+                    : estimate?.status === 'expired'
+                      ? 'Refresh to see the latest price for your changes.'
+                      : 'Choose valid dates, guests and extras to see your updated price.')}
             </p>
           )}
           {!pricing && ['error', 'expired'].includes(estimate?.status) && estimate.canRetry && (
@@ -92,7 +93,7 @@ export default function BookingChangeSidebar({
               className="ui-button ui-button-secondary mt-3"
               onClick={estimate.retry}
             >
-              Retry estimate
+              {estimate?.status === 'expired' ? 'Refresh estimate' : 'Try again'}
             </button>
           )}
           {currentTotal != null && (

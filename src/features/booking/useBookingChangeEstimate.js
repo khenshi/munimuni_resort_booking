@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react'
 import { previewBookingAmendment } from '../../api/booking-management'
 import { isBookingChangePreview } from './amendment'
+import { bookingChangeErrorMessage } from './booking-change-errors'
 
 function estimateError(error) {
-  if (error?.status === 401) return 'Verify your email again to see updated pricing.'
-  if (error?.status === 429) return 'Pricing requests are temporarily limited. Try again shortly.'
-  if (error?.status === 409) return error.message || 'These selections are no longer available.'
-  return 'We couldn’t update the estimate. Try again before reviewing your changes.'
+  return bookingChangeErrorMessage(
+    error,
+    'We couldn’t calculate your updated total. Please try again. If this continues, contact the resort.',
+  )
 }
 
 /** A pricing-only preview never advances the editor or authorizes submission. */
-export default function useBookingChangeEstimate({ enabled, token, request, bookingVersion, now }) {
-  const key = request ? JSON.stringify({ request, bookingVersion }) : null
+export default function useBookingChangeEstimate({
+  enabled,
+  token,
+  request,
+  bookingVersion,
+  now,
+  hasChanges = true,
+}) {
+  const key = hasChanges && request ? JSON.stringify({ request, bookingVersion }) : null
   const [result, setResult] = useState(null)
   const [revision, setRevision] = useState(0)
 
@@ -43,17 +51,19 @@ export default function useBookingChangeEstimate({ enabled, token, request, book
   const current = result?.key === key && result.revision === revision ? result : null
   const expired = current?.data && Date.parse(current.data.expiresAt) <= now
   return {
-    status: !key
-      ? 'incomplete'
-      : current?.error
-        ? 'error'
-        : expired
-          ? 'expired'
-          : current?.data
-            ? 'ready'
-            : enabled
-              ? 'loading'
-              : 'idle',
+    status: !hasChanges
+      ? 'unchanged'
+      : !key
+        ? 'incomplete'
+        : current?.error
+          ? 'error'
+          : expired
+            ? 'expired'
+            : current?.data
+              ? 'ready'
+              : enabled
+                ? 'loading'
+                : 'idle',
     data: !expired ? current?.data : null,
     error: current?.error,
     canRetry: enabled && Boolean(key),

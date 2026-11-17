@@ -21,6 +21,7 @@ import { sanitizePhoneInput } from '../../components/booking/utils/booking-form-
 import BookingChangeSidebar from './BookingChangeSidebar'
 import BookingChangePaymentSummary from './BookingChangePaymentSummary'
 import useBookingChangeEstimate from './useBookingChangeEstimate'
+import { bookingChangeErrorMessage } from './booking-change-errors'
 import BookingPackageOverview from '../../components/booking/layout/BookingPackageOverview'
 import useTodayISODate from '../offers/hooks/useTodayISODate'
 import { adjustedCheckOutDate } from '../offers/utils/availability'
@@ -40,21 +41,10 @@ import {
 } from './amendment'
 
 function requestError(error) {
-  if (error?.status === 503 || error?.status === 410)
-    return 'Booking changes are currently unavailable. Please try later or contact the resort.'
-  if (error?.status === 429) return 'Too many attempts. Please wait and try again.'
-  if (error?.status === 409 && error?.code === 'VOUCHER_UNAVAILABLE')
-    return 'This voucher is unavailable. Request a fresh amendment preview before continuing.'
-  if (
-    error?.status === 409 &&
-    ['VOUCHER_ALREADY_HELD', 'VOUCHER_ALREADY_CONSUMED'].includes(error?.code)
+  return bookingChangeErrorMessage(
+    error,
+    'We couldn’t complete your request. Please try again. If this continues, contact the resort.',
   )
-    return 'This voucher is unavailable. Request a fresh amendment preview before continuing.'
-  if (error?.status === 409)
-    return `${error.message || 'Booking details changed.'} Review the latest information before trying again.`
-  if (error?.status === 400 || error?.status === 422)
-    return error.message || 'Check the highlighted fields.'
-  return 'We could not finish this request. Check your connection and try again.'
 }
 
 function refundTimingLabel(value) {
@@ -174,6 +164,22 @@ export default function BookingAmendmentPanel({
     phone: reservation.contact.phone,
     specialRequests: reservation.specialRequests ?? '',
   }
+  const priceSelection = (value) => ({
+    packageId: value.packageId,
+    startDate: value.startDate,
+    endDate: value.endDate || '',
+    guestCount: Number(value.guestCount),
+    voucherCode: value.voucherCode.trim().toUpperCase(),
+    selectedExtras: value.selectedExtras
+      .map((extra) => ({
+        extraId: extra.extraId,
+        quantity: extra.quantity === undefined ? null : Number(extra.quantity),
+      }))
+      .sort((a, b) => a.extraId.localeCompare(b.extraId)),
+  })
+  const hasPriceChanges =
+    JSON.stringify(priceSelection(draft)) !==
+    JSON.stringify(priceSelection(amendmentDraft(reservation)))
   const estimateRequest =
     packageType &&
     !extrasBusy &&
@@ -182,6 +188,7 @@ export default function BookingAmendmentPanel({
       ? { details: amendmentDetails(estimateDraft, packageType), paymentOption }
       : null
   const estimate = useBookingChangeEstimate({
+    hasChanges: hasPriceChanges,
     enabled:
       expanded &&
       Boolean(activeSession) &&
