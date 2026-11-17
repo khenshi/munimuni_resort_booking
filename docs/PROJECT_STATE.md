@@ -1,5 +1,10 @@
 # Project State
 
+Extras scroll behavior (2026-11-17): removed scroll containment from the extras
+list so scrolling can continue onto the page when the cards fit or the list
+reaches either end. Longer lists retain their existing height cap and internal
+scrolling.
+
 Last updated: 2026-11-17
 
 Manage Booking overview (2026-11-17): the main page uses the booking flow's header,
