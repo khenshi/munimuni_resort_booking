@@ -1,17 +1,26 @@
 import { bookingPanelClass } from './booking-styles'
-import { stepLabels } from '../utils/booking-utils'
+import { stepLabels as defaultStepLabels } from '../utils/booking-utils'
 
 const stepNavClass =
   'flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] border-0 bg-transparent p-0 text-xs font-medium focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-cyan max-[560px]:flex-col max-[560px]:gap-1.5 max-[560px]:text-[10px]'
 
-const titles = ['Dates & guests', 'Extras for your stay', 'Your details', 'Review & pay']
+const defaultTitles = ['Dates & guests', 'Extras for your stay', 'Your details', 'Review & pay']
 
-export default function BookingStepsIndicator({ step, onStepClick, children, locked = false }) {
+export default function BookingStepsIndicator({
+  step,
+  onStepClick,
+  children,
+  locked = false,
+  stepLabels = defaultStepLabels,
+  titles = defaultTitles,
+  headingId = 'booking-active-step-heading',
+  ariaLabel = 'Booking steps',
+}) {
   return (
-    <section className={bookingPanelClass} aria-labelledby="booking-active-step-heading">
+    <section className={bookingPanelClass} aria-labelledby={headingId}>
       <ol
         className="m-0 grid list-none grid-cols-4 gap-3 px-5 pt-5 pb-4 max-[560px]:gap-1.5 max-[560px]:px-3 max-[560px]:pt-4"
-        aria-label="Booking steps"
+        aria-label={ariaLabel}
       >
         {stepLabels.map((label, index) => {
           const number = index + 1
@@ -50,7 +59,7 @@ export default function BookingStepsIndicator({ step, onStepClick, children, loc
       <div className="mx-5 border-t border-ink/20 pt-[22px] pb-5 max-[560px]:mx-4 max-[560px]:pt-5 max-[560px]:pb-4">
         <h2
           className={`m-0 font-body text-[22px] leading-snug font-medium tracking-[-.02em] text-ink ${step === 2 ? 'mb-1.5' : 'mb-5'}`}
-          id="booking-active-step-heading"
+          id={headingId}
         >
           {titles[step - 1]}
         </h2>

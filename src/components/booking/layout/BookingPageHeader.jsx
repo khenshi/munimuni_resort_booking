@@ -4,7 +4,11 @@ import InnerPageHeader from '../../shared/layout/InnerPageHeader'
 const headerLinkClass =
   'inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-3.5 py-2 font-body text-[12px] font-medium tracking-[.04em] text-ink/65 no-underline transition-colors duration-150 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80 max-[560px]:px-2.5 max-[560px]:text-[11px] max-[400px]:px-2'
 
-export default function BookingPageHeader({ detailsTo = '/packages' }) {
+export default function BookingPageHeader({
+  detailsTo = '/packages',
+  detailsLabel = 'Back to offer',
+  compactDetailsLabel = 'Offer',
+}) {
   return (
     <InnerPageHeader
       brandLabel="Return to MuniMuni home"
@@ -20,8 +24,8 @@ export default function BookingPageHeader({ detailsTo = '/packages' }) {
         </Link>
         <Link to={detailsTo} className={headerLinkClass}>
           <span aria-hidden="true">←</span>{' '}
-          <span className="max-[440px]:hidden">Back to offer</span>
-          <span className="hidden max-[440px]:inline">Offer</span>
+          <span className="max-[440px]:hidden">{detailsLabel}</span>
+          <span className="hidden max-[440px]:inline">{compactDetailsLabel}</span>
         </Link>
       </nav>
     </InnerPageHeader>

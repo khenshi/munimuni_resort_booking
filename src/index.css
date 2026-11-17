@@ -49,6 +49,24 @@
     font-family: inherit;
   }
 
+  :is(
+      button,
+      select,
+      summary,
+      [role='button'],
+      [role='combobox'],
+      input[type='button'],
+      input[type='submit'],
+      input[type='reset']
+    ):not(:disabled):not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  :is(button, select, input):disabled,
+  :is([role='button'], [role='combobox'])[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
   :where(a, button, input, select, textarea):focus-visible {
     outline-color: var(--color-cyan);
   }

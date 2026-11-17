@@ -3,21 +3,26 @@ export default function GuestCounter({
   value,
   onChange,
   min = 1,
-  max = 1000,
+  max: maximum = 1000,
   required = true,
   disabled = false,
   ...inputProps
 }) {
+  const max =
+    maximum !== null && maximum !== '' && Number.isFinite(Number(maximum)) ? Number(maximum) : 1000
+  const hasCapacity = max >= min
   const count = Number(value)
   const hasValue = String(value).trim() !== ''
   const valid = hasValue && Number.isInteger(count) && count >= min && count <= max
   const invalid = hasValue && !valid
-  const step = (direction) =>
+  const step = (direction) => {
+    if (!hasCapacity) return
     onChange(
       String(
         hasValue && Number.isInteger(count) ? Math.min(max, Math.max(min, count + direction)) : min,
       ),
     )
+  }
   const buttonClass =
     'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sm font-medium text-ink/70 transition-colors duration-150 hover:bg-sand-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-cyan disabled:cursor-not-allowed disabled:opacity-35'
   return (
@@ -25,7 +30,7 @@ export default function GuestCounter({
       <button
         type="button"
         className={buttonClass}
-        disabled={disabled || !hasValue || (Number.isFinite(count) && count <= min)}
+        disabled={disabled || !hasCapacity || !hasValue || (Number.isFinite(count) && count <= min)}
         aria-label="Decrease guests"
         onClick={() => step(-1)}
       >
@@ -49,7 +54,7 @@ export default function GuestCounter({
       <button
         type="button"
         className={buttonClass}
-        disabled={disabled || (hasValue && Number.isFinite(count) && count >= max)}
+        disabled={disabled || !hasCapacity || (hasValue && Number.isFinite(count) && count >= max)}
         aria-label="Increase guests"
         onClick={() => step(1)}
       >

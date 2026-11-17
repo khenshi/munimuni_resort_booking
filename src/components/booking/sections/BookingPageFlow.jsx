@@ -248,7 +248,7 @@ export default function BookingPageFlow({
                   </section>
                 ) : null}
 
-                <div className="mt-6 flex items-center gap-3 border-t border-ink/12 pt-5 max-[980px]:sticky max-[980px]:bottom-0 max-[980px]:z-20 max-[980px]:grid max-[980px]:grid-cols-[minmax(0,.7fr)_minmax(0,1.3fr)] max-[980px]:bg-white max-[980px]:pt-3">
+                <div className="mt-6 flex items-center gap-3 border-t border-ink/12 pt-5 max-[980px]:sticky max-[980px]:bottom-0 max-[980px]:z-20 max-[980px]:grid max-[980px]:grid-cols-[minmax(0,.7fr)_minmax(0,1.3fr)] max-[980px]:bg-white max-[980px]:pt-3 max-[980px]:pb-[max(.75rem,env(safe-area-inset-bottom))]">
                   {checkout?.canCancel ? (
                     <CancelCheckoutButton
                       checkout={checkout}
