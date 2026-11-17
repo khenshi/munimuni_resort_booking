@@ -1,3 +1,5 @@
+import { TRANSACTION_REFERENCE_MAX_LENGTH } from './input-limits.js'
+
 const moneyPattern = /^(?:0|[1-9]\d{0,9})\.\d{2}$/
 
 export function isPositiveMoney(value) {
@@ -30,7 +32,10 @@ export function getInitialPayment(quote, requestedOption = 'FULL') {
 }
 
 export function getPaymentReferenceError(reference) {
-  return !reference?.trim() ? 'Enter the transaction reference for your online payment.' : ''
+  if (!reference?.trim()) return 'Enter the transaction reference for your online payment.'
+  return reference.length > TRANSACTION_REFERENCE_MAX_LENGTH
+    ? `Use ${TRANSACTION_REFERENCE_MAX_LENGTH} characters or fewer for the transaction reference.`
+    : ''
 }
 
 export function getPaymentProofError(file) {

@@ -22,6 +22,23 @@ export function addDaysToISODate(isoDate, daysToAdd) {
   return isValidISODate(result) ? result : ''
 }
 
+/** Keep a valid departure when an existing stay is moved forward. */
+export function adjustedCheckOutDate(checkInDate, previousCheckIn, previousCheckOut) {
+  if (!isValidISODate(checkInDate)) return ''
+  if (isValidISODate(previousCheckOut) && previousCheckOut > checkInDate) return previousCheckOut
+  const nights =
+    isValidISODate(previousCheckIn) &&
+    isValidISODate(previousCheckOut) &&
+    previousCheckOut > previousCheckIn
+      ? Math.round(
+          (Date.parse(`${previousCheckOut}T00:00:00Z`) -
+            Date.parse(`${previousCheckIn}T00:00:00Z`)) /
+            86400000,
+        )
+      : 1
+  return addDaysToISODate(checkInDate, nights)
+}
+
 export function isItemAvailableForDate(item, checkInDate) {
   if (!checkInDate) return false
 

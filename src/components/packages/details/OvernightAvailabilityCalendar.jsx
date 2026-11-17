@@ -2,6 +2,7 @@ import useTodayISODate from '../../../features/offers/hooks/useTodayISODate'
 import { useEffect, useRef, useState } from 'react'
 import {
   addDaysToISODate,
+  adjustedCheckOutDate,
   getTodayISODate,
   isValidISODate,
 } from '../../../features/offers/utils/availability'
@@ -31,7 +32,12 @@ function displayDate(value) {
     : 'Select date'
 }
 
-export default function OvernightAvailabilityCalendar({ checkInDate, checkOutDate, onChange }) {
+export default function OvernightAvailabilityCalendar({
+  checkInDate,
+  checkOutDate,
+  onChange,
+  autoAdjustCheckOut = false,
+}) {
   const todayISODate = useTodayISODate()
   const [viewDate, setViewDate] = useState(() =>
     parseDate(
@@ -71,7 +77,12 @@ export default function OvernightAvailabilityCalendar({ checkInDate, checkOutDat
       checkInDate < getTodayISODate() ||
       value <= checkInDate
     ) {
-      onChange({ checkInDate: value, checkOutDate: '' })
+      onChange({
+        checkInDate: value,
+        checkOutDate: autoAdjustCheckOut
+          ? adjustedCheckOutDate(value, checkInDate, checkOutDate)
+          : '',
+      })
       setTarget('checkout')
     } else {
       onChange({ checkInDate, checkOutDate: value })

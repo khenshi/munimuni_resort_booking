@@ -260,7 +260,12 @@ export default function BookingRequestHistory({
                       session={session}
                       request={request}
                       onUnauthorized={onUnauthorized}
-                      onRefresh={refreshAfterMutation}
+                      onRefresh={async () => {
+                        setNotice(
+                          'Payment proof submitted for staff review. The amendment remains pending until staff approves the proof.',
+                        )
+                        await refreshAfterMutation()
+                      }}
                       uncertainKind={uncertainKind}
                       onUncertainChange={onUncertainChange}
                     />

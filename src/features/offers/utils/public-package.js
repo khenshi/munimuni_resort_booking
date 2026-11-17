@@ -1,3 +1,5 @@
+import { getPackageGallery } from './package-gallery'
+
 export function formatMoney(value) {
   if (value === null || value === undefined) return ''
   return new Intl.NumberFormat('en-PH', {
@@ -16,7 +18,8 @@ export function packagePriceLabel(item) {
 }
 
 export function toOffer(item) {
-  const cover = item.images?.find((image) => image.isCover) ?? item.images?.[0]
+  const gallery = getPackageGallery({ ...item, title: item.name })
+  const cover = gallery[0]
   const capacity = item.maxGuests ?? item.includedGuests
   return {
     ...item,
@@ -32,7 +35,7 @@ export function toOffer(item) {
     paxLabel: capacity ? `Up to ${capacity} guests` : 'Per guest',
     imageUrl: cover?.url,
     imageAlt: cover?.altText || item.name,
-    galleryImages: item.images?.map((image) => image.url) ?? [],
+    galleryImages: gallery.map((image) => image.url),
     details: item.inclusions ?? [],
     offerType: item.type === 'OVERNIGHT' ? 'overnight' : 'daytour',
   }

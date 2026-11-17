@@ -1,6 +1,6 @@
 // Shared Tailwind recipes keep the booking surfaces and breakpoints consistent.
 export const bookingPanelClass =
-  'min-w-0 overflow-hidden rounded-[20px] border border-ink/10 bg-white'
+  'min-w-0 overflow-clip rounded-[20px] border border-ink/10 bg-white'
 
 export const bookingGridClass =
   'grid grid-cols-[minmax(0,1fr)_344px] grid-rows-[min-content_1fr] items-start gap-4 max-[980px]:grid-cols-1 max-[980px]:grid-rows-none'

@@ -226,7 +226,12 @@ export default function BookingStepExtras({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+        <div
+          role="region"
+          aria-label="Available booking extras"
+          tabIndex={0}
+          className="grid max-h-[744px] auto-rows-[minmax(236px,max-content)] grid-cols-1 gap-3 overflow-y-auto p-1 [scrollbar-gutter:stable] focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-cyan max-[980px]:max-h-[58dvh] min-[640px]:grid-cols-2"
+        >
           {filteredExtras.map((extra) => {
             const isSelected = selectedById.has(extra.id)
             const isQuantity = isQuantityExtra(extra)

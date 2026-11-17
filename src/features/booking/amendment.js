@@ -1,5 +1,15 @@
 import { getTodayISODate, isValidISODate } from '../offers/utils/availability.js'
 
+/** Keep the saved payment arrangement when editing an existing booking. */
+export function existingBookingPaymentOption(reservation) {
+  const deposit = reservation.deposit
+  if (deposit?.paymentOption === 'FULL' || deposit?.paymentOption === 'DOWNPAYMENT')
+    return deposit.paymentOption
+  return Number.isInteger(deposit?.percentage) && deposit.percentage > 0 && deposit.percentage < 100
+    ? 'DOWNPAYMENT'
+    : 'FULL'
+}
+
 export function amendmentDraft(reservation) {
   return {
     packageId: reservation.package.id,

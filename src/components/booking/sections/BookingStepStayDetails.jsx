@@ -1,3 +1,8 @@
+import {
+  countWords,
+  limitSpecialRequest,
+  SPECIAL_REQUEST_WORD_LIMIT,
+} from '../../../features/booking/input-limits'
 import BookingVoucherField from '../BookingVoucherField'
 import GuestCounter from '../../shared/inputs/GuestCounter'
 import { isValidISODate } from '../../../features/offers/utils/availability'
@@ -5,6 +10,7 @@ import OvernightAvailabilityCalendar from '../../packages/details/OvernightAvail
 
 export default function BookingStepStayDetails({
   embedded = false,
+  autoAdjustCheckOut = false,
   formData,
   minCheckInDate,
   checkInValidationMessage,
@@ -19,7 +25,13 @@ export default function BookingStepStayDetails({
   guestInfoErrors,
   quoteInputError,
 }) {
-  const maxGuests = Number.isFinite(Number(maxAllowedGuests)) ? Number(maxAllowedGuests) : undefined
+  const maxGuests =
+    maxAllowedGuests !== null &&
+    maxAllowedGuests !== undefined &&
+    maxAllowedGuests !== '' &&
+    Number.isFinite(Number(maxAllowedGuests))
+      ? Number(maxAllowedGuests)
+      : undefined
   const fieldClass = 'flex flex-col gap-1.5'
   const labelClass = 'text-[13px] font-semibold text-ink/75'
   const inputClass = 'ui-field text-[13px]'
@@ -111,6 +123,7 @@ export default function BookingStepStayDetails({
             </summary>
             <div className="mt-4">
               <OvernightAvailabilityCalendar
+                autoAdjustCheckOut={autoAdjustCheckOut}
                 checkInDate={formData.checkInDate}
                 checkOutDate={formData.checkOutDate}
                 onChange={({ checkInDate, checkOutDate }) => {
@@ -231,9 +244,13 @@ export default function BookingStepStayDetails({
               maxLength={2000}
               className={`${inputClass} resize-y leading-relaxed`}
               value={formData.specialRequest}
-              onChange={(e) => onChange('specialRequest', e.target.value)}
+              onChange={(e) => onChange('specialRequest', limitSpecialRequest(e.target.value))}
+              aria-describedby="special-request-count"
               placeholder="Any requests for your visit"
             />
+            <p id="special-request-count" className="text-right text-[11px] text-ink/50">
+              {countWords(formData.specialRequest)} / {SPECIAL_REQUEST_WORD_LIMIT} words
+            </p>
             {guestInfoErrors?.specialRequest ? (
               <p className={errorClass} role="alert">
                 {guestInfoErrors.specialRequest}

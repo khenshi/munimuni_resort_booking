@@ -3,6 +3,7 @@ export default function BookingStepGuestInfo({
   guestInfoErrors,
   onChange,
   embedded = false,
+  showAddress = true,
 }) {
   const fieldClass = 'flex flex-col gap-1.5'
   const labelClass = 'text-[13px] font-semibold text-ink/75'
@@ -148,20 +149,22 @@ export default function BookingStepGuestInfo({
       </div>
 
       {/* Address */}
-      <div className={`${fieldClass} col-span-full`}>
-        <label className={labelClass} htmlFor="address">
-          Address
-        </label>
-        <input
-          id="address"
-          type="text"
-          className={inputClass}
-          autoComplete="street-address"
-          value={formData.address}
-          onChange={(e) => onChange('address', e.target.value)}
-          placeholder="City, Province or complete address"
-        />
-      </div>
+      {showAddress && (
+        <div className={`${fieldClass} col-span-full`}>
+          <label className={labelClass} htmlFor="address">
+            Address
+          </label>
+          <input
+            id="address"
+            type="text"
+            className={inputClass}
+            autoComplete="street-address"
+            value={formData.address}
+            onChange={(e) => onChange('address', e.target.value)}
+            placeholder="City, Province or complete address"
+          />
+        </div>
+      )}
     </div>
   )
 }

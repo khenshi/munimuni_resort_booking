@@ -1,3 +1,5 @@
+import ReceiptImageUpload from '../ReceiptImageUpload'
+import { TRANSACTION_REFERENCE_MAX_LENGTH } from '../../../features/booking/input-limits'
 import BookingVoucherField from '../BookingVoucherField'
 import { formatBookingDate } from '../../../features/booking/format'
 import { isValidISODate } from '../../../features/offers/utils/availability'
@@ -186,13 +188,17 @@ export default function BookingStepPayment({
               <input
                 id="externalReference"
                 className={inputClass}
-                maxLength="150"
+                maxLength={TRANSACTION_REFERENCE_MAX_LENGTH}
+                aria-describedby="payment-reference-count"
                 value={formData.externalReference}
                 onChange={(event) => onChange('externalReference', event.target.value)}
                 placeholder="e.g. GCash Ref No. / Bank Ref"
                 required
                 aria-invalid={Boolean(paymentErrors?.externalReference)}
               />
+              <p id="payment-reference-count" className="text-right text-[11px] text-ink/50">
+                {formData.externalReference.length} / {TRANSACTION_REFERENCE_MAX_LENGTH} characters
+              </p>
               {paymentErrors?.externalReference ? (
                 <p className="ui-field-error" role="alert">
                   {paymentErrors.externalReference}
@@ -202,33 +208,18 @@ export default function BookingStepPayment({
 
             {/* Payment receipt upload */}
             <div className="flex min-w-0 flex-col gap-1.5">
-              <label className={labelClass} htmlFor="paymentProof">
-                Receipt image{' '}
-                <span className="text-red-700" aria-hidden="true">
-                  *
-                </span>
-              </label>
-              <input
+              <ReceiptImageUpload
                 id="paymentProof"
-                className={`${inputClass} file:mr-3 file:cursor-pointer file:rounded-[8px] file:border file:border-ink/15 file:bg-sand-soft file:px-3 file:py-1 file:font-body file:text-xs file:font-semibold file:text-ink hover:file:bg-white`}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                aria-invalid={Boolean(paymentErrors?.file)}
-                onChange={(event) => onChange('paymentProof', event.target.files?.[0] ?? null)}
+                file={formData.paymentProof}
+                invalid={Boolean(paymentErrors?.file)}
                 required={!formData.paymentProof}
+                onChange={(event) => onChange('paymentProof', event.target.files?.[0] ?? null)}
               />
-              {paymentErrors?.file ? (
+              {paymentErrors?.file && (
                 <p className="ui-field-error" role="alert">
                   {paymentErrors.file}
                 </p>
-              ) : (
-                <p className="text-xs text-ink/50">JPEG, PNG, or WebP · Up to 5 MB</p>
               )}
-              {formData.paymentProof && !paymentErrors?.file ? (
-                <p className="text-xs font-medium text-ocean">
-                  Attached: {formData.paymentProof.name}
-                </p>
-              ) : null}
             </div>
           </section>
 

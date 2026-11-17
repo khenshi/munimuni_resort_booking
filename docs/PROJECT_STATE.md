@@ -1,6 +1,87 @@
 # Project State
 
-Last updated: 2026-11-04
+Extras scroll behavior (2026-11-17): removed scroll containment from the extras
+list so scrolling can continue onto the page when the cards fit or the list
+reaches either end. Longer lists retain their existing height cap and internal
+scrolling.
+
+## Booking-change initial estimate (2026-11-17)
+
+- An untouched pricing selection now shows “No price changes yet” with guidance
+  instead of “Estimate unavailable”. No automatic preview is requested until
+  dates, package, guest count, voucher or extras change. Reverting those edits
+  restores the initial state and cancels a pending estimate request.
+- Failed requests now say “Couldn’t update estimate”. Estimates and final-review
+  banners translate known failures into guest-facing guidance instead of showing
+  raw server messages. Accommodation failures suggest trying again or contacting
+  the resort; validation and network failures have their own next steps. Unknown
+  failures use a general recovery message. Expired estimates offer refresh.
+- Lint, typecheck and build pass. A browser fixture verified the initial,
+  updating and reverted states, including zero requests for unchanged selections.
+  The full check still stops on the existing QA Markdown formatting issue.
+- The guest confirmed that overlapping date changes return “No matching units
+  are available”, while dates outside the saved stay succeed. The cause remains
+  unresolved; the local allocator excludes the original reservation and its 44
+  booking-management tests pass, but these do not establish deployed behavior.
+  No backend behavior or test files were changed.
+
+Last updated: 2026-11-17
+
+Manage Booking overview (2026-11-17): the main page uses the booking flow's header,
+page width, neutral background and card styling. The stay and authoritative package,
+net-paid and remaining-balance values lead the page. Package & extras is explicitly
+labeled because it excludes separately recorded fees/adjustments; the browser does
+not derive an all-in total. Lookup, saved details, payment entry and fee policy use
+progressive disclosure. Payment/guest cards share a column beside management tools;
+mobile dates and money rows remain compact. Refresh retains mounted guest/payment
+forms, verification and draft references. Existing payment eligibility, staff review,
+request history and dedicated print receipt are preserved. Fixture browser checks
+cover disclosure, draft retention, desktop/mobile OTP and amendment/cancellation flows.
+
+Overview polish (2026-11-17): package photos load by matching the saved package ID
+against the public catalog and share the existing cover/accommodation fallback.
+Catalog failure or unavailable photos never block lookup; failed image URLs are
+skipped. Catalog data supplies imagery only, never saved booking prices or dates.
+The Payments card separates receipt upload from payment and highlights its current
+server balance. Guest registration shows progress and a secondary Add guest action.
+
+Receipt upload (2026-11-17): checkout, balance payments and amendment payment proof
+share an accessible image-upload panel with clear instructions, file selection and
+local thumbnail preview. Native file-input validation and submission gates remain;
+previews use temporary object URLs that are revoked when replaced or unmounted.
+Selecting an image never submits a payment or stores it in browser persistence.
+
+Change-workspace mount fix (2026-11-17): Manage Booking owns the portal target via
+a callback ref and passes it to amendment editors. Amendments never fall back to
+`document.body`; a management-access remount keeps the editor inside its main page,
+above the footer. Expired verification shows a focused recovery card and button,
+without stale package/estimate panels. Thirteen browser scenarios now include a
+server contact-change refresh that remounts access while the change route is open.
+
+Booking-change editor (2026-11-17): verified guests use the dedicated
+`/manage-booking/change` page. It shares the booking flow’s header, two-column layout,
+package overview, four-step navigation, stay controls, compact overnight calendar,
+and contact fields. The sidebar leads with a live, server-calculated new total,
+including the change fee, and keeps the saved total as a smaller comparison.
+Financial selections trigger a debounced estimate; loading, incomplete, expired and
+failed estimates never fall back to the saved price. Retry is explicit and late
+responses cannot replace a newer selection’s price. Estimates do not advance the
+form or authorize submission; final review still requests a fresh preview. Mobile summaries collapse to keep the form accessible. The common
+management route preserves verification, drafts and uncertain retries in memory
+across Back/Forward; a direct visit or refresh returns to secure lookup. No token or
+customer draft is put in URLs or persistent browser storage. Check-out adjustment
+remains enabled for amendments. Cancellation retains its focused dialog. Payment-proof
+confirmation now survives the history refresh that follows a successful submission.
+
+Booking-change payment clarity (2026-11-17): amendments automatically retain the
+saved full-payment/deposit arrangement. The guest no longer chooses a new payment
+plan when changing a paid booking. Estimate and review share one breakdown of the
+updated charge, fee, prior payments, remaining balance/refund and any additional
+amount required after approval. The original deposit threshold is never shown as
+money owed again. An approved change with one accepted payment amount shows that
+amount directly; multiple allowed amounts explain the required top-up versus paying
+the whole remaining balance. Backend payment thresholds and credit calculations are
+unchanged.
 
 Frontend integration guide update (2026-11-02): the handoff guide now focuses on
 the customer and staff booking-management contract, including the guest OTP to
@@ -185,3 +266,71 @@ Booking summary placement: pricing-applied badge now sits inside Stay details di
 Guest-facing pricing badges now replace internal rule names with a display-only percentage off the regular package rate for uniform discounted rates. Percentages use integer cents and round down to avoid overstating savings. Mixed nights, increases or unavailable comparisons show “Seasonal rate”; only the primary package/unit is compared, excluding entrance lines and extras. Catalog, offer panel and booking summary pass the regular package context. Backend amounts and payment payloads are unchanged.
 
 Booking summary hierarchy: keep the prominent booking total, group discounted nightly prices with a struck-through regular price and quiet percentage, hide repetitive breakdowns for single/uniform stays without added charges, and show a simple nights × rate line for uniform multi-night stays. Mixed nights and extra/entrance charges retain details. Schedule times have a separate “Stay schedule” label, and the final Due now/downpayment row always displays the backend payment amount.
+
+## Inherited accommodation content (2026-11-16)
+
+- Package/landing covers and all package galleries now share promotional-first,
+  accommodation-cover fallback behavior. Package details deduplicate the same
+  image ID or URL instead of concatenating duplicate entries.
+- Package details include linked accommodation quantities, per-unit/combined
+  capacity, photos, and active amenities. Amenities load from the existing public
+  accommodation-type catalog with loading, missing-data and retry states;
+  failure does not block the booking controls. Package inclusions remain separate.
+- Backend unchanged. An arbitrary accommodation photo cannot be saved as a
+  package-specific cover reference with the existing API. Manage the inherited
+  cover on its accommodation, or use an optional package promotional cover.
+- Booking repository is on main and matched freshly fetched origin/main at
+  835064e before implementation. All changes remain uncommitted.
+
+Verification: 13 focused gallery/details tests, lint, typecheck and production
+build pass. Collaborative-browser synthetic reads verified inherited cover,
+room quantities/capacities, active-only amenities, failed-read retry recovery,
+and no horizontal page overflow at the measured narrow viewport (468 px).
+No real booking, payment or catalog mutation was performed. Full `npm run check`
+stops at an existing formatting issue in
+`docs/qa/runs/2026-11-04-customer-frontend.md`; changed files pass formatting.
+
+Customer package detail layout (2026-11-17): replaced accommodation cards with
+compact photo-and-details rows, removed combined-capacity repetition and amenity
+pill surfaces, and simplified package inclusions to an unboxed list. The main
+gallery retains all package/accommodation photos; each room row uses its cover.
+Layout validation: 13 focused gallery/details tests, lint, typecheck and production
+build pass. Narrow collaborative-browser fixture inspection found no horizontal
+overflow. Full repository formatting remains blocked by the existing QA markdown
+format issue noted above. Hover/focus interaction was not re-tested in the browser.
+
+Package amenity icon treatment (2026-11-17): enlarged Included accommodations
+heading, added matching inline outline SVG icons for amenities and guest capacity,
+and replaced inclusion checkmarks with contextual icons on small tinted tiles.
+Unknown catalog labels retain their text and use a neutral check. No icon
+package or backend change is required; the compact unboxed layout is retained.
+Validation: 13 focused tests, lint, typecheck, changed-file formatting and build
+pass. The collaborative browser verified a 24 px accommodation heading, three
+amenity icons, three contextual inclusion icons, and no narrow-layout overflow.
+The browser host disconnected before desktop resize/visual inspection; desktop
+and hover/focus browser checks were not verified.
+
+Package icons removed (2026-11-17): per user preference, amenities, capacity and
+inclusions now render as plain text. Removed the custom SVG icon component and
+keyword matching entirely; larger section headings and compact layout remain.
+
+Universal feature markers (2026-11-17): every amenity uses the same small outline
+diamond and every inclusion uses the same checkmark. No label parsing for icon
+selection, custom per-feature icons, or icon background tiles are used.
+
+## Booking input and navigation density (2026-11-17)
+
+- Special requests accept up to 100 words and retain the API's 2000-character
+  bound, with a visible word counter and paste limiting. Transaction references
+  show the existing 150-character API limit; payment validation rejects longer
+  restored/programmatic values without altering a financial reference.
+- Extras remain selectable in a keyboard-focusable scroll region capped at about
+  three desktop rows and 58dvh on smaller screens. Longer cards may reduce the
+  number of fully visible rows. Mobile navigation keeps its sticky positioning
+  and adds safe-area padding; panel overflow uses clip to avoid intercepting
+  viewport sticky positioning.
+- Lint, typecheck, build and changed-file formatting pass. Browser fixtures
+  verified 100-word paste limiting, all 14 extras retained in a bounded scroll
+  region, and visible sticky navigation without horizontal overflow at 390px.
+  No tests were added, edited or committed. No live booking/payment mutation was
+  performed. Full formatting check retains the pre-existing QA markdown issue.
