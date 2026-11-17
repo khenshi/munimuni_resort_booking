@@ -33,6 +33,34 @@ Form data stays in React memory. A bounded session recovery record stores only c
 
 Overnight details use a single range picker. Calendar navigation and partial selections make no API requests; the editor debounces availability for the complete selected range and guest count. Responses are tied to that selection, and errors require explicit retry. The calendar does not infer per-day availability from a failed request or mark unqueried dates as available.
 
+The `/manage-booking/*` route keeps one management component mounted across its
+summary and `/manage-booking/change` views. The verified access panel owns amendment
+state, and renders the editor into the change page’s workspace. The summary view is
+hidden while editing, preserving the in-memory session, draft and idempotency key
+without URL credentials or persistent storage. Direct change-page visits return to
+lookup when no booking context exists. The change page reuses the booking header,
+grid, package overview, configurable step indicator, stay controls and contact fields;
+its sidebar presents amendment-specific saved/revised amounts from backend evidence.
+`useBookingChangeEstimate` debounces complete financial selections for 600ms through
+the existing amendment-preview endpoint, using saved contact details so contact
+editing does not repeatedly requote the stay. Results are keyed to the selection
+and booking version; stale responses are ignored, and expired/error results require
+retry. The old booking total is never an estimate fallback. These pricing-only
+previews do not advance steps or supply submission tokens: explicit review always
+requests its own fresh preview with the edited contact and refund preference.
+Amendments carry forward the reservation’s saved payment option (with its saved
+percentage as a legacy fallback), rather than offering a new checkout plan.
+`BookingChangePaymentSummary` is shared by the estimate and final review. It shows
+backend `availablePayments`, `balanceDue`, `maximumRefund` and `paymentShortfall`;
+`preview.requiredPayment` is the deposit/full-payment threshold before existing
+payment credit, and is not presented as another customer payment. A positive shortfall is part of the
+remaining balance and becomes payable after approval, not an additional charge.
+
+Cancellations retain the native dialog. The shared overnight calendar has an opt-in
+check-out adjustment for amendments; its default booking/offer behavior is unchanged.
+Moving arrival past departure preserves the current number of nights, with a
+one-night fallback. Every change still requires a fresh backend preview.
+
 Booking date limits share `useTodayISODate`, which refreshes at Manila midnight
 and tab focus/visibility changes. Date-only arithmetic uses UTC calendar days;
 selection and submission guards reject past/malformed dates and non-increasing
@@ -47,7 +75,7 @@ currently observed server past-date gap is recorded in PROJECT_STATE.
 
 ## Identity and Authorization
 
-There are no customer accounts or JWTs. Public restoration requires only the reference. Confirmed-booking management uses a separate email OTP exchange under `/public/booking-management`. Manage Booking keeps the opaque management token only in page component memory, uses it as a Bearer credential to read fee policy, and clears local access at server-returned expiry or HTTP 401, on lookup changes, reload or navigation. Code-request responses remain generic; a local 60-second resend cooldown supplements backend limits. `BookingAmendmentPanel` opens a native modal from the verified card and retains its draft, backend preview and uncertain submission payload in component memory, even while OTP credentials expire and are reissued. It uses only protected public preview/request endpoints, checks unresolved requests before editing, and refreshes existing reservation/occupant/payment reads after confirmed submission. Catalogs are public package/extras data; day tours omit end dates and saved selections are never silently discarded. The browser displays decimal preview amounts without deriving fees or balances. Uncertain retries reuse the same preview/reason/acknowledgement/UUID; definite rejections permit a new preview and acknowledgement. The same request modal supports cancellation-only previews and submissions, without directly cancelling reservations. A shared uncertain-intent guard blocks conflicting requests and withdrawal until the original result is recovered. `BookingRequestHistory` reads all protected public request pages, projects only guest-safe fields, offers eligible confirmed withdrawal and refreshes the reservation after mutations or manual refresh. It displays backend settlement decimals per request without deriving totals. Verified loaded history is shared with the printable receipt and cleared on expiry, 401, lookup changes or failed refresh. Closed-booking detailed history is unavailable under existing backend OTP/authorization rules; the UI displays the public paid-refund total and directs guests to the resort. Mutations continue to submit the booking contact email returned by reservation lookup. Staff authentication/routes are outside this repository and must never be called by this application.
+There are no customer accounts or JWTs. Public restoration requires only the reference. Confirmed-booking management uses a separate email OTP exchange under `/public/booking-management`. Manage Booking keeps the opaque management token only in page component memory, uses it as a Bearer credential to read fee policy, and clears local access at server-returned expiry or HTTP 401, on lookup changes, reload or navigation. Code-request responses remain generic; a local 60-second resend cooldown supplements backend limits. `BookingAmendmentPanel` opens the dedicated change workspace (or a native cancellation dialog) from the verified card and retains its draft, backend preview and uncertain submission payload in component memory, even while OTP credentials expire and are reissued. It uses only protected public preview/request endpoints, checks unresolved requests before editing, and refreshes existing reservation/occupant/payment reads after confirmed submission. Catalogs are public package/extras data; day tours omit end dates and saved selections are never silently discarded. The browser displays decimal preview amounts without deriving fees or balances. Uncertain retries reuse the same preview/reason/acknowledgement/UUID; definite rejections permit a new preview and acknowledgement. The same request modal supports cancellation-only previews and submissions, without directly cancelling reservations. A shared uncertain-intent guard blocks conflicting requests and withdrawal until the original result is recovered. `BookingRequestHistory` reads all protected public request pages, projects only guest-safe fields, offers eligible confirmed withdrawal and refreshes the reservation after mutations or manual refresh. It displays backend settlement decimals per request without deriving totals. Verified loaded history is shared with the printable receipt and cleared on expiry, 401, lookup changes or failed refresh. Closed-booking detailed history is unavailable under existing backend OTP/authorization rules; the UI displays the public paid-refund total and directs guests to the resort. Mutations continue to submit the booking contact email returned by reservation lookup. Staff authentication/routes are outside this repository and must never be called by this application.
 
 ## Constraints
 
@@ -72,3 +100,13 @@ linked type IDs and groups quantity, capacity, room photos and active amenities
 by type. A failed amenity read exposes retry without blocking package pricing or
 booking. Editable package inclusions remain separate benefits; amenities are
 never copied into them. No backend contracts or historical booking data change.
+
+Booking panel overflow uses `clip` so rounded surfaces do not create an unwanted
+scroll container for the mobile sticky navigation. Extras own their bounded
+scroll region; input word/reference limits live in `features/booking/input-limits`.
+
+The main Manage Booking screen uses `ManageBookingOverview` for its stay/payment
+summary; `ReservationSummary` remains the print receipt's detailed snapshot.
+Overview actions reveal and scroll to the existing payment or guest sections.
+Native disclosures keep lookup, bank instructions and saved detail out of the
+initial overview. Refresh keeps the loaded view mounted to retain form drafts.
