@@ -13,6 +13,7 @@ import {
 export default function BookingRequestHistory({
   session,
   reservation,
+  submissions,
   revision,
   refresh,
   onUnauthorized,
@@ -27,12 +28,14 @@ export default function BookingRequestHistory({
   const [confirmId, setConfirmId] = useState(null)
   const [busyId, setBusyId] = useState(null)
   const [notice, setNotice] = useState('')
+  const [submittedProof, setSubmittedProof] = useState(null)
   const [bookingError, setBookingError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const generation = useRef(0)
   const working = useRef(false)
   const token = session?.managementToken
-  const eligible = reservation.status === 'CONFIRMED'
+  const canAct = reservation.status === 'CONFIRMED'
+  const eligible = canAct || reservation.status === 'CANCELLED'
   const currentResult =
     result && result.token === token && result.revision === revision && result.reload === reload
       ? result
@@ -164,9 +167,6 @@ export default function BookingRequestHistory({
     }
   }
 
-  // Verification lives in the management card. Avoid a second empty prompt below it.
-  if (!token && eligible) return null
-
   return (
     <section
       className="min-w-0 rounded-[20px] border border-ink/10 bg-white p-5 sm:p-6"
@@ -194,7 +194,7 @@ export default function BookingRequestHistory({
         </p>
       ) : !token ? (
         <p className="mt-3 text-sm text-ink/65">
-          Verify your email to view requests and refund agreements.
+          Verify your email in the booking management panel to view requests and refund agreements.
         </p>
       ) : currentResult ? (
         <>
@@ -224,6 +224,16 @@ export default function BookingRequestHistory({
                       {requestStatuses[request.status]}
                     </span>
                   </div>
+                  {request.status === 'PENDING' ? (
+                    <p className="mt-3 text-sm text-ink/65">
+                      Staff will review your request. Your current booking stays in effect.
+                    </p>
+                  ) : null}
+                  {request.decidedAt ? (
+                    <p className="mt-3 text-xs text-ink/65">
+                      Decision recorded {formatManilaDateTime(request.decidedAt)}
+                    </p>
+                  ) : null}
                   {request.guestReason ? (
                     <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink/70">
                       Reason: {request.guestReason}
@@ -255,22 +265,27 @@ export default function BookingRequestHistory({
                       No refund agreement recorded for this request.
                     </p>
                   ) : null}
-                  {request.status === 'AWAITING_PAYMENT' ? (
+                  {canAct && request.status === 'AWAITING_PAYMENT' ? (
                     <BookingChangePaymentPanel
                       session={session}
                       request={request}
+                      proofStatus={
+                        submittedProof?.bookingChangeId === request.id &&
+                        !submissions.some((proof) => proof.id === submittedProof.id)
+                          ? submittedProof.status
+                          : submissions.find((proof) => proof.bookingChangeId === request.id)
+                              ?.status
+                      }
                       onUnauthorized={onUnauthorized}
-                      onRefresh={async () => {
-                        setNotice(
-                          'Payment proof submitted for staff review. The amendment remains pending until staff approves the proof.',
-                        )
+                      onRefresh={async (proof) => {
+                        setSubmittedProof(proof)
                         await refreshAfterMutation()
                       }}
                       uncertainKind={uncertainKind}
                       onUncertainChange={onUncertainChange}
                     />
                   ) : null}
-                  {canWithdrawRequest(request) ? (
+                  {canAct && canWithdrawRequest(request) ? (
                     <div className="mt-4">
                       {confirmId === request.id ? (
                         <div className="flex flex-wrap items-center gap-3">

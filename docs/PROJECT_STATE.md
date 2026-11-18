@@ -1,5 +1,9 @@
 # Project State
 
+Guest booking request tracking: Manage Booking shows Requests & refunds above
+payments. Email verification unlocks request decisions, amendment payment
+instructions, and refund amounts, including history for cancelled bookings.
+
 Extras scroll behavior (2026-11-17): removed scroll containment from the extras
 list so scrolling can continue onto the page when the cards fit or the list
 reaches either end. Longer lists retain their existing height cap and internal

@@ -24,7 +24,9 @@ function paymentAmounts(request) {
   const amounts = Array.isArray(request?.acceptedPaymentAmounts)
     ? request.acceptedPaymentAmounts
     : request?.requiredPayment
-      ? [request.requiredPayment]
+      ? [request.requiredPayment, request.fullPaymentAmount].filter(
+          (amount) => amount && amount !== '0.00',
+        )
       : []
   return [...new Set(amounts)]
 }
@@ -32,6 +34,7 @@ function paymentAmounts(request) {
 export default function BookingChangePaymentPanel({
   session,
   request,
+  proofStatus,
   onUnauthorized,
   onRefresh,
   uncertainKind,
@@ -131,12 +134,17 @@ export default function BookingChangePaymentPanel({
     setBusy(true)
     setError('')
     try {
-      await submitBookingChangePaymentProof(token, current.id, payload)
+      const proof = await submitBookingChangePaymentProof(token, current.id, payload)
+      if (
+        typeof proof?.id !== 'string' ||
+        proof.bookingChangeId !== current.id ||
+        !['PENDING', 'APPROVED'].includes(proof.status)
+      )
+        throw new Error('Payment proof submission could not be confirmed')
       setSubmitted(true)
       setAttempt(null)
       onUncertainChange?.(null)
-      await onRefresh?.()
-      await loadRequest()
+      await onRefresh?.(proof)
     } catch (failure) {
       if (failure?.status === 401) onUnauthorized()
       if ([400, 422].includes(failure?.status)) {
@@ -144,7 +152,6 @@ export default function BookingChangePaymentPanel({
         onUncertainChange?.(null)
       }
       setError(paymentError(failure))
-      if ([404, 409].includes(failure?.status)) await loadRequest()
     } finally {
       setBusy(false)
     }
@@ -187,13 +194,19 @@ export default function BookingChangePaymentPanel({
             Refresh request
           </button>
         </>
-      ) : submitted ? (
+      ) : submitted || proofStatus === 'PENDING' || proofStatus === 'APPROVED' ? (
         <p className="mt-2 text-sm text-ink/65" role="status">
           Payment proof submitted for staff review. The amendment remains pending until staff
           approves the proof.
         </p>
       ) : (
         <form className="mt-3 grid gap-4" onSubmit={submit}>
+          {proofStatus === 'REJECTED' ? (
+            <p className="ui-field-error" role="status">
+              Staff rejected the previous proof. Check Payments for the reason before uploading a
+              new receipt.
+            </p>
+          ) : null}
           <p className="text-sm text-ink/65">
             Your earlier payments are already accounted for. Pay the additional amount shown for
             this approved change, then upload proof of that payment.

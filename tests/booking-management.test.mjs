@@ -60,6 +60,19 @@ test('only unresolved guest requests offer withdrawal', () => {
     assert.equal(canWithdrawRequest({ ...request, status }), false)
   assert.equal(canWithdrawRequest({ ...request, source: 'STAFF' }), false)
 })
+test('history maps the backend amendment payment amounts', () => {
+  const payment = {
+    ...request,
+    kind: 'AMENDMENT',
+    status: 'AWAITING_PAYMENT',
+    paymentRequiredAmount: '300.00',
+    paymentFullAmount: '700.00',
+  }
+  const parsed = parseGuestBookingChange(payment)
+  assert.equal(parsed.requiredPayment, '300.00')
+  assert.equal(parsed.fullPaymentAmount, '700.00')
+  assert.throws(() => parseGuestBookingChange({ ...payment, paymentRequiredAmount: 300 }))
+})
 test('cancellation previews require the backend null proposal and complete decimal quote', () => {
   const value = {
     kind: 'CANCELLATION',

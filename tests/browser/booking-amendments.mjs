@@ -227,7 +227,11 @@ try {
           body: request.postData(),
           token: request.headers().authorization,
         })
-        data = { id: 'payment-proof-1', status: 'PENDING' }
+        data = {
+          id: 'payment-proof-1',
+          bookingChangeId: path.split('/').at(-2),
+          status: 'PENDING',
+        }
       } else if (path.endsWith('/withdraw')) {
         state.withdrawals.push(path)
         const item = state.pending
@@ -295,12 +299,18 @@ try {
       .getByRole('textbox', { name: 'Booking or payment-request reference' })
       .fill(reference)
     await page.getByRole('button', { name: 'View status', exact: true }).click()
-    const access = page.getByRole('region', { name: 'Booking management', exact: true })
+    const access = page.getByRole('region', {
+      name:
+        bookingStatus === 'CANCELLED'
+          ? 'Verify email for request history'
+          : 'Changes & cancellations',
+      exact: true,
+    })
     const verify = async () => {
       await access.getByRole('button', { name: 'Request email code', exact: true }).click()
       await access.getByLabel('Six-digit email code').fill('012345')
       await access.getByRole('button', { name: 'Verify code', exact: true }).click()
-      await access.getByText('Change & cancellation fees', { exact: true }).waitFor()
+      await access.getByText('Email verified', { exact: true }).waitFor()
     }
     if (bookingStatus === 'CONFIRMED') {
       await verify()
@@ -314,12 +324,12 @@ try {
           .locator('xpath=ancestor::section[1]')
           .boundingBox()
         assert.ok(
-          Math.abs(guests.y - payments.y - payments.height - 20) < 2,
+          Math.abs(guests.y - payments.y - payments.height - 16) < 2,
           'A tall management card must not spread payments and guests apart',
         )
       }
     }
-    const modal = page.getByRole('dialog', { name: 'Change your booking', exact: true })
+    const modal = page.getByRole('region', { name: 'Change your booking', exact: true })
     const open = async () => {
       await access.getByRole('button', { name: 'Request a booking change', exact: true }).click()
       await modal.waitFor()
@@ -526,7 +536,7 @@ try {
     const flow = await setup(375)
     flow.state.pending = { id: 'pending', status: 'AWAITING_CONTACT', kind: 'REVISION_HOLD' }
     await flow.open()
-    await flow.modal.getByText(/A booking request is already waiting/).waitFor()
+    await flow.modal.getByText(/A booking request is already in progress/).waitFor()
     assert.equal(
       await flow.modal.getByRole('button', { name: 'Review changes and fees' }).count(),
       0,
@@ -548,10 +558,8 @@ try {
       feeQuote: null,
       settlement: null,
       paymentDueAt: '2030-01-10T04:00:00Z',
-      acceptedPaymentAmounts: ['1735.79'],
-      requiredPayment: '1735.79',
-      paymentShortfall: '1735.79',
-      fullPaymentAmount: '1735.79',
+      paymentRequiredAmount: '1735.79',
+      paymentFullAmount: '1735.79',
       paymentOption: 'FULL',
       depositPercentage: null,
     }
@@ -570,6 +578,9 @@ try {
     })
     await history.getByRole('button', { name: 'Submit payment proof', exact: true }).click()
     await history.getByText(/Payment proof submitted for staff review/).waitFor()
+    await history.getByRole('button', { name: 'Refresh history' }).click()
+    await history.getByText(/Payment proof submitted for staff review/).waitFor()
+    assert.equal(await history.getByRole('button', { name: 'Submit payment proof' }).count(), 0)
     assert.equal(flow.state.paymentProofs.length, 1)
     assert.match(flow.state.paymentProofs[0].body, /name="amount"[\s\S]*1735\.79/)
     assert.match(flow.state.paymentProofs[0].body, /name="externalReference"[\s\S]*CHANGE-173579/)
@@ -677,19 +688,44 @@ try {
     assert.match(await receipt.innerText(), /Refund agreement details are unavailable/)
     await page.clock.fastForward(901000)
     await access.getByRole('button', { name: 'Request email code', exact: true }).waitFor()
-    assert.equal(await history.count(), 0)
+    await history.getByText(/Verify your email in the booking management panel/).waitFor()
     await flow.done()
   }
   {
     const flow = await setup(375, 'CANCELLED')
     const history = flow.page.getByRole('region', { name: 'Requests & refunds' })
-    await history.getByText(/Online request and refund history is unavailable/).waitFor()
-    assert.equal(await flow.access.count(), 0)
+    await history.getByText(/Verify your email in the booking management panel/).waitFor()
     assert.match(
       await flow.page
         .getByRole('article', { name: 'Printable booking record', includeHidden: true })
         .innerText(),
       /Refund agreement details are unavailable/,
+    )
+    flow.state.history = [
+      {
+        id: 'approved-cancellation',
+        kind: 'CANCELLATION',
+        status: 'APPROVED',
+        source: 'GUEST',
+        bookingVersion: 7,
+        guestReason: null,
+        guestMessage: 'Your cancellation was approved.',
+        createdAt: '2026-10-24T04:00:00Z',
+        decidedAt: '2026-10-24T05:00:00Z',
+        settlement: {
+          agreedAmount: '3000.00',
+          retainedFee: '100.00',
+          refundedAmount: '2000.00',
+          remainingAmount: '1000.00',
+        },
+      },
+    ]
+    await flow.verify()
+    await history.getByText('Your cancellation was approved.').waitFor()
+    await history.getByText('Still to refund', { exact: true }).waitFor()
+    assert.equal(
+      await flow.access.getByRole('button', { name: 'Request cancellation', exact: true }).count(),
+      0,
     )
     await flow.done()
   }

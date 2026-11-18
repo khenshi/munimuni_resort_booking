@@ -600,7 +600,7 @@ export default function ManageBookingPage() {
   )
   const lookupSequence = useRef(0)
   const activeReference = useRef(null)
-  const hasManagementTools = reservation?.status === 'CONFIRMED'
+  const hasManagementTools = ['CONFIRMED', 'CANCELLED'].includes(reservation?.status)
   const paymentAction = reservation ? getBalancePaymentState(reservation, submissions) : null
   const canPayBalance = Boolean(
     paymentAction && !paymentAction.disabled && activeCredentials?.email,
@@ -622,7 +622,7 @@ export default function ManageBookingPage() {
         current &&
         current.bookingReference === nextReservation.bookingReference &&
         current.contactEmail === nextReservation.contact?.email?.trim().toLowerCase() &&
-        nextReservation.status === 'CONFIRMED'
+        ['CONFIRMED', 'CANCELLED'].includes(nextReservation.status)
           ? current
           : null,
       )
@@ -876,6 +876,18 @@ export default function ManageBookingPage() {
                 className={`grid items-start gap-4 ${hasManagementTools ? 'lg:grid-cols-[minmax(0,1fr)_344px]' : ''}`}
               >
                 <div className="grid min-w-0 gap-4">
+                  <BookingRequestHistory
+                    key={`${reservation.bookingReference}-${managementSession?.managementToken ?? 'unverified'}`}
+                    session={managementSession}
+                    reservation={reservation}
+                    submissions={submissions}
+                    revision={bookingRevision}
+                    refresh={refresh}
+                    onUnauthorized={clearManagement}
+                    onRecords={setChangeRecords}
+                    uncertainKind={uncertainKind}
+                    onUncertainChange={setUncertainKind}
+                  />
                   <div id="manage-payments" className="min-w-0 scroll-mt-[88px]">
                     <PaymentProofPanel
                       key={reservation.bookingReference}
@@ -900,34 +912,21 @@ export default function ManageBookingPage() {
                     className="min-w-0 lg:sticky lg:top-[88px]"
                     aria-label="Booking management tools"
                   >
-                    {reservation.status === 'CONFIRMED' ? (
-                      <BookingAccessPanel
-                        key={`${reservation.bookingReference}-${reservation.contact?.email ?? ''}`}
-                        bookingReference={reservation.bookingReference}
-                        contactEmail={reservation.contact?.email}
-                        reservation={reservation}
-                        workspaceTarget={changeWorkspace}
-                        refresh={refresh}
-                        session={managementSession}
-                        setSession={updateManagementSession}
-                        uncertainKind={uncertainKind}
-                        onUncertainChange={setUncertainKind}
-                      />
-                    ) : null}
+                    <BookingAccessPanel
+                      key={`${reservation.bookingReference}-${reservation.contact?.email ?? ''}`}
+                      bookingReference={reservation.bookingReference}
+                      contactEmail={reservation.contact?.email}
+                      reservation={reservation}
+                      workspaceTarget={changeWorkspace}
+                      refresh={refresh}
+                      session={managementSession}
+                      setSession={updateManagementSession}
+                      uncertainKind={uncertainKind}
+                      onUncertainChange={setUncertainKind}
+                    />
                   </aside>
                 ) : null}
               </div>
-              <BookingRequestHistory
-                key={`${reservation.bookingReference}-${managementSession?.managementToken ?? 'unverified'}`}
-                session={managementSession}
-                reservation={reservation}
-                revision={bookingRevision}
-                refresh={refresh}
-                onUnauthorized={clearManagement}
-                onRecords={setChangeRecords}
-                uncertainKind={uncertainKind}
-                onUncertainChange={setUncertainKind}
-              />
             </div>
           ) : null}
           {paymentRequest || (reservation && registration) ? (

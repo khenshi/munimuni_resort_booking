@@ -32,6 +32,7 @@ export default function BookingAccessPanel({
   workspaceTarget,
 }) {
   const email = contactEmail?.trim().toLowerCase() ?? ''
+  const historyOnly = reservation?.status === 'CANCELLED'
   const at = email.lastIndexOf('@')
   const maskedEmail = at > 0 ? `${email.slice(0, 1)}***@${email.slice(at + 1)}` : ''
   const [otp, setOtp] = useState('')
@@ -151,7 +152,7 @@ export default function BookingAccessPanel({
       setSession({ ...result, bookingReference, contactEmail: email })
       setOtp('')
       setMessage('')
-      await loadPolicy(result.managementToken, isCurrent)
+      if (!historyOnly) await loadPolicy(result.managementToken, isCurrent)
     })
   }
 
@@ -164,7 +165,7 @@ export default function BookingAccessPanel({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <h2 id="booking-access-heading" className="m-0 font-body text-xl font-medium text-ink">
-              Changes &amp; cancellations
+              {historyOnly ? 'Verify email for request history' : 'Changes & cancellations'}
             </h2>
             {session ? (
               <span
@@ -189,7 +190,9 @@ export default function BookingAccessPanel({
       </div>
       {!session ? (
         <p className="mt-2 text-sm leading-relaxed text-ink/60">
-          Request a change or cancellation, and track your requests.
+          {historyOnly
+            ? 'Verify your email to see the cancellation decision and refund updates.'
+            : 'Verify your email to request a change or cancellation and track its progress.'}
         </p>
       ) : null}
       <dl className="mt-4 rounded-xl bg-sand-soft/35 px-4 py-3 text-sm">
@@ -270,7 +273,7 @@ export default function BookingAccessPanel({
             </form>
           )}
         </>
-      ) : (
+      ) : historyOnly ? null : (
         <div className="mt-5 border-t border-ink/10 pt-4">
           {policy ? (
             <details>
@@ -313,7 +316,7 @@ export default function BookingAccessPanel({
           )}
         </div>
       )}
-      {reservation
+      {reservation && !historyOnly
         ? ['AMENDMENT', 'CANCELLATION'].map((kind) => (
             <BookingAmendmentPanel
               key={kind}

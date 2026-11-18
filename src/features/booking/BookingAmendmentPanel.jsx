@@ -295,7 +295,7 @@ export default function BookingAmendmentPanel({
 
   const readPending = async () => {
     const results = await Promise.all(
-      ['PENDING', 'AWAITING_CONTACT'].map((status) =>
+      ['PENDING', 'AWAITING_CONTACT', 'AWAITING_PAYMENT'].map((status) =>
         listOpenBookingRequests(session.managementToken, status),
       ),
     )
@@ -580,8 +580,8 @@ export default function BookingAmendmentPanel({
         </div>
       ) : blocked && !attempt ? (
         <p role="status" className="text-sm text-ink/70">
-          A booking request is already waiting for review or contact from the resort. View request
-          history below to check its status or withdraw an eligible request.
+          A booking request is already in progress. Return to Manage Booking and open Requests &
+          refunds for its current status and next steps.
         </p>
       ) : preview ? (
         <section aria-label="Review proposed changes">

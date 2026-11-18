@@ -19,6 +19,15 @@ const fail = () => {
 
 function parsePaymentFields(value) {
   const fields = {}
+  for (const [field, target] of [
+    ['paymentRequiredAmount', 'requiredPayment'],
+    ['paymentFullAmount', 'fullPaymentAmount'],
+  ]) {
+    if (field in value) {
+      if (!nullableMoney(value[field])) fail()
+      fields[target] = value[field]
+    }
+  }
   if ('paymentDueAt' in value) {
     if (!nullableDate(value.paymentDueAt)) fail()
     fields.paymentDueAt = value.paymentDueAt
