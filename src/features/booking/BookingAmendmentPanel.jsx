@@ -215,13 +215,14 @@ export default function BookingAmendmentPanel({
       EXPIRED: 'Payment window expired',
     }[submitted?.status] ?? 'Request received'
 
+  const hasPreview = Boolean(preview)
   useEffect(() => {
-    if ((preview || submitted) && dialog.current) {
+    if ((hasPreview || submitted) && dialog.current) {
       dialog.current.querySelector('[data-amendment-step]')?.focus({ preventScroll: true })
       if (cancellation) dialog.current.scrollTop = 0
       else dialog.current.scrollIntoView?.({ block: 'start', behavior: 'auto' })
     }
-  }, [preview, submitted, cancellation])
+  }, [hasPreview, submitted, cancellation])
 
   useEffect(() => {
     if (expanded && !cancellation) {
@@ -661,7 +662,10 @@ export default function BookingAmendmentPanel({
             </div>
           )}
           {!cancellation && refundTimingOptions.length ? (
-            <fieldset className="mt-5 rounded-xl border border-ink/10 p-4" disabled={Boolean(busy)}>
+            <fieldset
+              className="mt-5 rounded-xl border border-ink/10 p-4"
+              disabled={Boolean(busy || attempt)}
+            >
               <legend className="px-1 text-sm font-semibold">
                 When should staff process your refund?
               </legend>
@@ -674,21 +678,19 @@ export default function BookingAmendmentPanel({
                       name={`${prefix}-refund-timing`}
                       value={option}
                       checked={refundTiming === option}
-                      onChange={() => setRefundTiming(option)}
+                      onChange={() => {
+                        setAcknowledged(false)
+                        void requestPreview(option)
+                      }}
                     />
                     <span>{refundTimingLabel(option)}</span>
                   </label>
                 ))}
               </div>
-              {preview.refundTiming !== refundTiming ? (
-                <button
-                  type="button"
-                  className="ui-button ui-button-secondary mt-3"
-                  disabled={!refundTiming || Boolean(busy)}
-                  onClick={() => void requestPreview(refundTiming)}
-                >
-                  Update refund preview
-                </button>
+              {busy === 'preview' ? (
+                <p className="mt-3 text-xs text-ink/65" role="status">
+                  Updating refund preview…
+                </p>
               ) : null}
             </fieldset>
           ) : null}
@@ -704,10 +706,10 @@ export default function BookingAmendmentPanel({
               We could not confirm the result. Keep this page open and retry the same request before
               making other changes.
             </p>
-          ) : !previewReady ? (
+          ) : busy === 'preview' ? null : !previewReady ? (
             <p className="ui-field-error mt-4" role="status">
               {previewCurrent && !previewChoicesReady
-                ? 'Choose when staff should process your refund, then update the preview before submitting.'
+                ? 'Choose when staff should process your refund before submitting.'
                 : preview.submissionEligibility?.canSubmit === false
                   ? 'This request cannot be submitted in its current state.'
                   : 'This preview expired or your booking changed. Review a fresh preview before submitting.'}

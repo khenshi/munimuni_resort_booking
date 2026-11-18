@@ -2,6 +2,8 @@ import { resolveAutoCheckOutDate } from './booking-utils'
 
 export const EMAIL_REGEX =
   /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/i
+export const PHILIPPINE_NATIONAL_PHONE_PATTERN = '(?:9[0-9]{9}|[2-8][0-9]{8})'
+const philippinePhone = new RegExp(`^\\+63${PHILIPPINE_NATIONAL_PHONE_PATTERN}$`)
 
 export function createInitialBookingFormData({
   prefilledCheckInDate,
@@ -44,13 +46,14 @@ export function sanitizeGuestCountInput(rawValue, maxAllowedGuests) {
   return String(nextGuestCount)
 }
 
-export function sanitizePhoneInput(rawValue) {
+export function sanitizePhoneInput(rawValue, { preserveLength = false } = {}) {
   const normalizedValue = String(rawValue ?? '').trim()
   const nationalNumber = normalizedValue.startsWith('+63')
     ? normalizedValue.slice(3)
     : normalizedValue
-  const digits = nationalNumber.replace(/\D/g, '').replace(/^0+/, '').slice(0, 10)
-  return digits ? `+63${digits}` : ''
+  const digits = nationalNumber.replace(/\D/g, '').replace(/^0+/, '')
+  const phone = preserveLength ? digits : digits.slice(0, 10)
+  return phone ? `+63${phone}` : ''
 }
 
 export function getGuestValidationMessage(guests, maxAllowedGuests) {
@@ -90,8 +93,8 @@ export function getGuestInfoErrors({ firstName, lastName, phone, email }) {
   }
 
   const phoneValue = String(phone ?? '').trim()
-  if (phoneValue && !/^\+63[1-9]\d{9}$/.test(phoneValue)) {
-    errors.phone = 'Enter 10 digits after +63, without a leading 0.'
+  if (phoneValue && !philippinePhone.test(phoneValue)) {
+    errors.phone = 'Enter a valid Philippine mobile or landline number.'
   }
 
   const emailValue = String(email ?? '').trim()

@@ -1,3 +1,5 @@
+import { PHILIPPINE_NATIONAL_PHONE_PATTERN } from '../utils/booking-form-utils'
+
 export default function BookingStepGuestInfo({
   formData,
   guestInfoErrors,
@@ -96,9 +98,7 @@ export default function BookingStepGuestInfo({
             className={`${inputClass} pl-14`}
             inputMode="numeric"
             autoComplete="tel-national"
-            maxLength={10}
-            minLength={10}
-            pattern="[1-9][0-9]{9}"
+            pattern={PHILIPPINE_NATIONAL_PHONE_PATTERN}
             value={formData.phone.startsWith('+63') ? formData.phone.slice(3) : formData.phone}
             onChange={(e) => onChange('phone', e.target.value)}
             onPaste={(event) => {
@@ -112,7 +112,7 @@ export default function BookingStepGuestInfo({
           />
         </div>
         <p className="text-xs text-ink/55" id="phone-help">
-          Philippines (+63) · 10 digits, without the leading 0
+          After +63, enter 10 digits for mobile or 9 for landline, without the leading 0.
         </p>
         {guestInfoErrors?.phone ? (
           <p className={errorClass} id="phone-error" role="alert">

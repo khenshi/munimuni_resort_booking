@@ -25,7 +25,6 @@ export default function BookingStepPayment({
   const canEnterProof = hold && (checkout.active || checkout.recovery?.proofKey)
   const payment = getInitialPayment(quote, formData.paymentOption)
   const reviewItemClass = 'grid content-start gap-1'
-  const labelClass = 'text-xs font-medium text-ink/65'
   const inputClass = 'ui-field text-[13px]'
 
   return (
@@ -166,7 +165,7 @@ export default function BookingStepPayment({
       {canEnterProof ? (
         <>
           <section
-            className="grid min-w-0 grid-cols-2 gap-4 border-t border-ink/10 pt-5 max-[560px]:grid-cols-1"
+            className="grid min-w-0 grid-cols-2 items-start gap-4 border-t border-ink/10 pt-5 max-[560px]:grid-cols-1"
             aria-labelledby="booking-receipt-heading"
           >
             <header className="col-span-full">
@@ -179,7 +178,7 @@ export default function BookingStepPayment({
             </header>
             {/* Transaction reference */}
             <div className="flex min-w-0 flex-col gap-1.5">
-              <label className={labelClass} htmlFor="externalReference">
+              <label className="ui-label leading-5" htmlFor="externalReference">
                 Transaction reference{' '}
                 <span className="text-red-700" aria-hidden="true">
                   *

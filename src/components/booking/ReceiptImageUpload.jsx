@@ -32,7 +32,7 @@ export default function ReceiptImageUpload({
   const hasPreview = file && !getPaymentProofError(file)
   return (
     <div className="min-w-0">
-      <label htmlFor={inputId} className="ui-label">
+      <label htmlFor={inputId} className="ui-label block leading-5">
         {label}
         {required && (
           <span className="ml-1 text-red-700" aria-hidden="true">
@@ -41,7 +41,7 @@ export default function ReceiptImageUpload({
         )}
       </label>
       <div
-        className={`relative mt-2 flex min-h-36 items-center gap-4 rounded-xl border-2 border-dashed p-4 transition-[border-color,background-color] focus-within:border-cyan focus-within:ring-3 focus-within:ring-cyan/15 has-[:disabled]:opacity-50 ${invalid ? 'border-red-500 bg-red-50/50' : 'border-cyan/40 bg-cyan/[.035] hover:border-cyan hover:bg-cyan/[.07]'}`}
+        className={`relative mt-1.5 flex min-h-36 items-center gap-4 rounded-xl border-2 border-dashed p-4 transition-[border-color,background-color] focus-within:border-cyan focus-within:ring-3 focus-within:ring-cyan/15 has-[:disabled]:opacity-50 ${invalid ? 'border-red-500 bg-red-50/50' : 'border-cyan/40 bg-cyan/[.035] hover:border-cyan hover:bg-cyan/[.07]'}`}
       >
         {hasPreview ? (
           <ReceiptPreview file={file} />

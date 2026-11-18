@@ -64,7 +64,7 @@ export default function useBookingPageLogic() {
   const [extrasError, setExtrasError] = useState('')
   const [extrasReloadKey, setExtrasReloadKey] = useState(0)
   const [areExtraQuantitiesValid, setAreExtraQuantitiesValid] = useState(true)
-  const [submitError, setSubmitError] = useState('')
+  const [submitError, setSubmitError] = useState(null)
   const [rejectedPaymentRequest, setRejectedPaymentRequest] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -155,6 +155,13 @@ export default function useBookingPageLogic() {
   const hasGuestInfoErrors = ['firstName', 'lastName', 'phone', 'email'].some((key) =>
     Boolean(guestInfoErrors[key]),
   )
+  const hasValidGuestInfo =
+    Boolean(
+      formData.firstName.trim() &&
+      formData.lastName.trim() &&
+      formData.phone.trim() &&
+      formData.email.trim(),
+    ) && !hasGuestInfoErrors
   const isOvernight = selectedOffer?.type === 'OVERNIGHT'
   const packageType = selectedOffer?.type === 'DAY_TOUR' || isOvernight ? selectedOffer.type : null
   const endDateError =
@@ -329,7 +336,7 @@ export default function useBookingPageLogic() {
     if (hold && !['paymentProof', 'externalReference', 'termsAccepted'].includes(key)) return
     if (key === 'selectedExtras') value = canonicalSelectedExtras(value)
     if (key === 'guests') value = String(value)
-    if (key === 'phone') value = sanitizePhoneInput(value)
+    if (key === 'phone') value = sanitizePhoneInput(value, { preserveLength: true })
     if (formData[key] === value) return
     if (!hold && key !== 'termsAccepted' && formData[key] !== value) submissionKey.current = null
     if (['checkInDate', 'checkOutDate', 'guests', 'selectedExtras', 'voucherCode'].includes(key))
@@ -356,6 +363,13 @@ export default function useBookingPageLogic() {
       'paymentOption',
     ].includes(key)
     const errorKey = key === 'paymentProof' ? 'file' : key
+    if (key !== 'termsAccepted') {
+      setSubmitError((current) =>
+        current?.validation && (!current.fields.length || current.fields.includes(errorKey))
+          ? null
+          : current,
+      )
+    }
     setFieldErrors((current) => {
       if (!current[errorKey]) return current
       const next = { ...current }
@@ -400,7 +414,9 @@ export default function useBookingPageLogic() {
         formData.termsAccepted &&
         formData.paymentProof &&
         !paymentProofError &&
-        !paymentReferenceError,
+        !paymentReferenceError &&
+        !fieldErrors.file &&
+        !fieldErrors.externalReference,
       )
     if (checkInValidationMessage || endDateError || guestValidationMessage) return false
     if (step === 1) {
@@ -416,16 +432,7 @@ export default function useBookingPageLogic() {
         areExtraQuantitiesValid,
       )
     }
-    if (step === 3) {
-      return (
-        Boolean(
-          formData.firstName.trim() &&
-          formData.lastName.trim() &&
-          formData.phone.trim() &&
-          formData.email.trim(),
-        ) && !hasGuestInfoErrors
-      )
-    }
+    if (step === 3) return hasValidGuestInfo
     if (step === 4) {
       return Boolean(
         quote?.availability.available &&
@@ -436,7 +443,7 @@ export default function useBookingPageLogic() {
         !isLoadingExtras &&
         !extrasError &&
         areExtraQuantitiesValid &&
-        !hasGuestInfoErrors,
+        hasValidGuestInfo,
       )
     }
     return false
@@ -448,9 +455,11 @@ export default function useBookingPageLogic() {
     quote,
     isCheckingAvailability,
     formData,
-    hasGuestInfoErrors,
+    hasValidGuestInfo,
     paymentProofError,
     paymentReferenceError,
+    fieldErrors.file,
+    fieldErrors.externalReference,
     extrasCatalogType,
     packageType,
     isLoadingExtras,
@@ -477,11 +486,11 @@ export default function useBookingPageLogic() {
     if (dateError) {
       setQuoteRecord(null)
       setStep(1)
-      setSubmitError(dateError)
+      setSubmitError({ message: dateError, validation: true, fields: [] })
       return
     }
     submissionInFlight.current = true
-    setSubmitError('')
+    setSubmitError(null)
     setFieldErrors({})
     setIsSubmitting(true)
     try {
@@ -492,9 +501,10 @@ export default function useBookingPageLogic() {
       const latestHold = await checkout.refresh()
       if (!latestHold) return
       if (!isActiveCheckoutHold(latestHold) && !checkout.recovery?.proofKey) {
-        setSubmitError(
-          'Your payment window has ended. Do not send payment. Review your booking to start again.',
-        )
+        setSubmitError({
+          message:
+            'Your payment window has ended. Do not send payment. Review your booking to start again.',
+        })
         return
       }
       const payload = buildBookingPaymentPayload(latestHold, formData)
@@ -523,9 +533,10 @@ export default function useBookingPageLogic() {
         setStep(4)
         setQuoteRecord(null)
         setQuoteRevision((revision) => revision + 1)
-        setSubmitError(
-          'This checkout can no longer be used. Review the latest server quote, then start a new payment window with a new proof submission.',
-        )
+        setSubmitError({
+          message:
+            'This checkout can no longer be used. Review the latest server quote, then start a new payment window with a new proof submission.',
+        })
       } else {
         checkout.complete(paymentRequest)
       }
@@ -535,7 +546,7 @@ export default function useBookingPageLogic() {
         submissionKey.current = null
       }
       const apiFields = error?.fieldErrors ?? {}
-      setFieldErrors({
+      const nextFieldErrors = {
         firstName: apiFields.firstName,
         lastName: apiFields.lastName,
         email: apiFields.email,
@@ -546,21 +557,29 @@ export default function useBookingPageLogic() {
         specialRequest: apiFields.specialRequests,
         amount: apiFields.amount ?? apiFields.quotedTotalAmount,
         paymentOption: apiFields.paymentOption,
+        voucherCode: apiFields.voucherCode,
         externalReference: apiFields.externalReference,
         file: apiFields.file,
         selectedExtras: Object.entries(apiFields)
           .filter(([key]) => key.startsWith('selectedExtras'))
           .map(([, message]) => message)
           .join(' '),
-      })
+      }
+      setFieldErrors(nextFieldErrors)
       const isVoucherUnavailable = error?.status === 409 && error?.code === 'VOUCHER_UNAVAILABLE'
-      setSubmitError(
-        isVoucherUnavailable
+      const isVoucherValidationError =
+        error?.status === 400 &&
+        (apiFields.voucherCode || (formData.voucherCode.trim() && !Object.keys(apiFields).length))
+      setSubmitError({
+        message: isVoucherUnavailable
           ? 'This voucher is unavailable. Request a fresh quote before continuing.'
-          : error?.status === 400 && formData.voucherCode.trim()
-            ? publicErrorMessage(error, 'This voucher cannot be applied to this booking.')
+          : isVoucherValidationError
+            ? apiFields.voucherCode ||
+              publicErrorMessage(error, 'This voucher cannot be applied to this booking.')
             : publicErrorMessage(error, 'Your booking and payment could not be submitted.'),
-      )
+        validation: [400, 413, 415, 422].includes(error?.status),
+        fields: Object.keys(nextFieldErrors).filter((key) => nextFieldErrors[key]),
+      })
       if (isVoucherUnavailable) {
         if (hold) checkout.releaseVoucherConflict()
         setQuoteRecord(null)
@@ -575,9 +594,10 @@ export default function useBookingPageLogic() {
         setStep(1)
         return
       }
-      if (error?.status === 400 && formData.voucherCode.trim()) {
+      if (isVoucherValidationError) {
         setQuoteInputError(
-          publicErrorMessage(error, 'This voucher cannot be applied to this booking.'),
+          apiFields.voucherCode ||
+            publicErrorMessage(error, 'This voucher cannot be applied to this booking.'),
         )
         if (!hold) {
           setQuoteRecord(null)
@@ -587,9 +607,10 @@ export default function useBookingPageLogic() {
       }
       if (error?.status === 409) {
         if (hold || checkout.recovery?.startKey) {
-          setSubmitError(
-            'This checkout could not be retried with those details. If you already submitted, retry with the original transaction reference and receipt, or contact the resort. Do not send another payment.',
-          )
+          setSubmitError({
+            message:
+              'This checkout could not be retried with those details. If you already submitted, retry with the original transaction reference and receipt, or contact the resort. Do not send another payment.',
+          })
           return
         }
         submissionKey.current = null
@@ -678,7 +699,7 @@ export default function useBookingPageLogic() {
       quoteError || unavailableReasons.map((reason) => reasonLabels[reason]).join(' '),
     isCheckingAvailability,
     endDateError,
-    submitError,
+    submitError: submitError?.message ?? '',
     isSubmitting: isSubmitting || checkout.isBusy,
     checkout: {
       ...checkout,
@@ -690,7 +711,7 @@ export default function useBookingPageLogic() {
         if (!(await checkout.resetExpired())) return false
       } else checkout.reset()
       submissionKey.current = null
-      setSubmitError('')
+      setSubmitError(null)
       setFieldErrors({})
       setQuoteRecord(null)
       setQuoteRevision((revision) => revision + 1)
